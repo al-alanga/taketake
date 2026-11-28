@@ -182,7 +182,7 @@ begin
   if exists (select 1 from public.loyalty_points_ledger where order_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4' and entry_type = 'reversal') then
     raise exception 'zero-available scenario must not create a reversal row';
   end if;
-end $;
+end $$;
 
 -- Repeated cancellation is rejected and cannot create a duplicate reversal.
 do $$
@@ -192,7 +192,7 @@ begin
   if v_ok then raise exception 'duplicate cancellation unexpectedly succeeded'; end if;
   select count(*) into v_reversals from public.loyalty_points_ledger where order_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2' and entry_type = 'reversal';
   if v_reversals <> 1 then raise exception 'reversal idempotency failed, count %', v_reversals; end if;
-end $;
+end $$;
 
 -- Cross-tenant attempt must be rejected and must not mutate Tenant B's order.
 do $$
