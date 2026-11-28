@@ -51,7 +51,8 @@ test("idempotent retries return the persisted payment state instead of assuming 
   assert.match(submitRoute, /select\("id,status,amount_minor,currency"\)/);
   assert.match(submitRoute, /status: savedPayment\.status/);
   assert.match(submitRoute, /\.eq\("id", paymentId\)[\s\S]*\.eq\("tenant_id", tenantId\)/);
-  assert.match(deferredMigration, /where idempotency_key = p_idempotency_key and tenant_id = p_tenant_id/i);
+  assert.match(deferredMigration, /where idempotency_key = p_idempotency_key/i);
+  assert.match(deferredMigration, /if v_existing_tenant <> p_tenant_id then raise exception/);
   assert.match(deferredMigration, /requested_plan_code, requested_interval_months/i);
 });
 
