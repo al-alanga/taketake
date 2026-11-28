@@ -15,7 +15,7 @@ const faqs = [
   ["O cliente precisa de instalar uma aplicação?", "Não. A proposta é que a loja abra no navegador do telemóvel através de um link, sem exigir a instalação de uma app."],
   ["A loja pode ter a identidade do meu negócio?", "Sim. O TakeTake está a ser concebido para cada negócio apresentar os seus produtos com a sua própria identidade, sem depender de um marketplace."],
   ["O TakeTake já está disponível?", "Ainda está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial e precisam de validação antes da contratação."],
-  ["Os pagamentos online estão incluídos?", "As opções de pagamento, eventuais taxas e as condições de entrega ainda precisam de ser confirmadas. Não assumas uma integração como disponível até ser anunciada como pronta."],
+  ["Os pagamentos online estão incluídos?", "As opções de pagamento, eventuais taxas e as condições de entrega ainda precisam de ser confirmadas. As integrações de pagamento ainda não foram confirmadas como disponíveis."],
 ];
 
 export default function HomePage() {
@@ -25,7 +25,7 @@ export default function HomePage() {
         <div className="shell topbar-inner">
           <a className="wordmark" href="#inicio" aria-label="TakeTake início"><span className="wordmark-icon"><Utensils size={19} /></span><span>take<span>take</span></span></a>
           <nav className="main-nav" aria-label="Navegação principal">
-            <a href="#como-funciona">Como funciona</a><a href="#loja">A loja online</a><a href="#planos">Planos</a><a href="#faq">Perguntas frequentes</a>
+            <a href="#como-funciona">Como funciona</a><a href="#loja">Ver demonstração</a><a href="#planos">Planos</a><a href="#faq">Perguntas frequentes</a>
           </nav>
           <a className="nav-cta" href="#contacto">Falar sobre o TakeTake <ArrowRight size={16} /></a>
         </div>
@@ -33,7 +33,7 @@ export default function HomePage() {
 
       <section className="hero shell">
         <div className="hero-content">
-          <div className="eyebrow"><span className="eyebrow-dot" /> LOJA ONLINE E GESTÃO DE ENCOMENDAS</div>
+          <div className="eyebrow"><span className="eyebrow-dot" /> ENCOMENDAS SIMPLES, NEGÓCIO ORGANIZADO</div>
           <h1>O seu menu online.<br /><span>As suas encomendas.</span><br />Mais controlo.</h1>
           <p className="hero-lead">Dê aos seus clientes uma forma simples de escolher e encomendar. Receba os pedidos num só lugar e ajude a equipa a saber o que preparar.</p>
           <div className="hero-buttons"><a className="btn btn-primary" href="#loja">Explore a loja de exemplo <ArrowRight size={17} /></a><a className="btn btn-secondary" href="#planos">Ver planos e preços</a></div>
@@ -80,7 +80,20 @@ export default function HomePage() {
 
       <section className="contact-section" id="contacto"><div className="shell contact-inner"><div><span className="section-label">PRÓXIMO PASSO</span><h2>Vamos falar sobre as encomendas<br />do seu negócio?</h2><p>Consulte a proposta do TakeTake e acompanhe a evolução do produto. A contratação ainda não está aberta.</p></div><a className="btn btn-light" href="#planos">Rever os planos <ArrowRight size={17} /></a></div></section>
 
-      <footer className="footer"><div className="shell footer-top"><a className="wordmark footer-wordmark" href="#inicio"><span className="wordmark-icon"><Utensils size={18} /></span><span>take<span>take</span></span></a><p>Uma proposta de loja online e gestão de encomendas para negócios de restauração.</p><nav><a href="#loja">Loja de exemplo</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#faq">Perguntas frequentes</a></nav></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Produto em desenvolvimento · Informação sujeita a validação</span><a href="#inicio">Voltar ao início ↑</a></div></footer>
+      <footer className="footer">
+        <div className="shell footer-main">
+          <div className="footer-brand">
+            <a className="wordmark footer-wordmark" href="#inicio" aria-label="TakeTake — início"><span className="wordmark-icon"><Utensils size={18} /></span><span>take<span>take</span></span></a>
+            <p>O menu do seu negócio, apresentado com clareza. Encomendas mais fáceis para os clientes e mais organizadas para a equipa.</p>
+            <a className="footer-contact-link" href="#contacto">Conhecer a proposta <ArrowRight size={15} /></a>
+          </div>
+          <div className="footer-links">
+            <div><h3>Explorar</h3><a href="#loja">Demonstração</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos e preços</a></div>
+            <div><h3>Informação</h3><a href="#faq">Perguntas frequentes</a><a href="#contacto">Contactar</a><a href="#inicio">Voltar ao início</a></div>
+          </div>
+        </div>
+        <div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Uma proposta para negócios de restauração</span></div>
+      </footer>
     </main>
   );
 }
