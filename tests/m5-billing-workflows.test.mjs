@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261128190000_m5_billing_workflows.sql", import.meta.url), "utf8");
+const deferredMigration = readFileSync(new URL("../supabase/migrations/20261128203000_m5_defer_subscription_changes_until_payment_confirmation.sql", import.meta.url), "utf8");
 const submitRoute = readFileSync(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
 const reviewRoute = readFileSync(new URL("../src/app/api/billing/payments/[id]/review/route.ts", import.meta.url), "utf8");
 test("billing submission is atomic, plan-priced, tenant-scoped and idempotent", () => {
@@ -43,4 +44,23 @@ test("admin and tenant billing views expose the plan requested for each payment"
     assert.match(source, /requested_interval_months/);
   }
   for (const source of [adminUi, tenantUi]) assert.match(source, /Plano solicitado/);
+});
+
+
+test("idempotent retries return the persisted payment state instead of assuming a new submission", () => {
+  assert.match(submitRoute, /select\("id,status,amount_minor,currency"\)/);
+  assert.match(submitRoute, /status: savedPayment\.status/);
+  assert.match(submitRoute, /\.eq\("id", paymentId\)[\s\S]*\.eq\("tenant_id", tenantId\)/);
+  assert.match(deferredMigration, /where idempotency_key = p_idempotency_key and tenant_id = p_tenant_id/i);
+  assert.match(deferredMigration, /requested_plan_code, requested_interval_months/i);
+});
+
+test("subscription plan changes are deferred until payment confirmation", () => {
+  const submitFunction = deferredMigration.slice(deferredMigration.indexOf("create or replace function public.submit_billing_payment"), deferredMigration.indexOf("create or replace function public.review_billing_payment"));
+  const reviewFunction = deferredMigration.slice(deferredMigration.indexOf("create or replace function public.review_billing_payment"));
+  assert.match(submitFunction, /requested_plan_code, requested_interval_months/i);
+  assert.doesNotMatch(submitFunction, /update public\.tenant_subscriptions set plan_code/i);
+  assert.match(reviewFunction, /if p_decision = 'confirmed' and v_payment\.subscription_id is not null/i);
+  assert.match(reviewFunction, /status = 'expired'/i);
+  assert.match(reviewFunction, /plan_code = coalesce\(v_payment\.requested_plan_code, plan_code\)/i);
 });
