@@ -31,6 +31,9 @@ export async function POST(request: NextRequest) {
   const phone = clean(input.phone, 30);
   const email = clean(input.email, 254).toLowerCase();
   const interest = clean(input.interest, 160);
+  const selectedPlan = clean(input.selectedPlan, 30);
+  const paymentPreference = clean(input.paymentPreference, 40);
+  const contractIntent = input.contractIntent === true;
   const consent = input.consent === true;
 
   if (name.length < 2 || business.length < 2 || phone.replace(/\s/g, "").length < 7 || !consent) {
@@ -44,10 +47,15 @@ export async function POST(request: NextRequest) {
     "Quero criar uma loja digital para o meu menu",
     "Quero conhecer os planos e preços",
     "Quero melhorar a divulgação do meu negócio",
+    "Quero contratar um plano",
   ];
   if (!allowedInterests.includes(interest)) {
     return json({ error: "Seleccione uma opção válida." }, 400);
   }
+
+  if (!["Commerce", "Growth"].includes(selectedPlan)) return json({ error: "Seleccione um plano válido." }, 400);
+  if (!["M-Pesa mensal", "Transferência bancária", "Outra carteira móvel"].includes(paymentPreference)) return json({ error: "Seleccione uma forma de pagamento válida." }, 400);
+  if (contractIntent && interest !== "Quero contratar um plano") return json({ error: "O pedido de contratação é inválido." }, 400);
 
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -64,6 +72,9 @@ export async function POST(request: NextRequest) {
       phone,
       email: email || null,
       interest,
+      selected_plan: selectedPlan,
+      payment_preference: paymentPreference,
+      contract_intent: contractIntent,
       consent_at: new Date().toISOString(),
       source: "landing",
     });
