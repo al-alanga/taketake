@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOutAction } from "../acesso/actions";
+import { updateOrderStatus } from "../painel/encomendas/actions";
+
+const money=(minor:number,currency="MZN")=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency:currency.trim()}).format(minor/100);
+const statusText:Record<string,string>={accepted:"A preparar",preparing:"Em preparação",ready:"Pronta"};
+
+export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string}>}) {
+ const params=await searchParams; const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/acesso?next=/cozinha");
+ const {data:memberships,error}=await supabase.from("memberships").select("tenant_id,role,tenants(name,currency)").eq("user_id",user.id);
+ if(error||!memberships?.length) redirect("/acesso?erro=permissao");
+ const membership=memberships.find(m=>["owner","manager","staff","kitchen"].includes(m.role));
+ if(!membership) redirect("/painel?erro=permissao");
+ const t=membership.tenants;const tenant=Array.isArray(t)?t[0]:t;
+ const {data:orders}=await supabase.from("orders").select("id,public_reference,customer_note,status,created_at,fulfillment,order_items(product_name_snapshot,quantity)").eq("tenant_id",membership.tenant_id).in("status",["accepted","preparing","ready"]).order("created_at",{ascending:true}).limit(80);
+ return <main className="workspace-page"><header className="workspace-top"><Link className="auth-brand" href="/">TakeTake<span>.</span></Link><nav className="operations-nav"><Link href="/painel/encomendas">Encomendas</Link><Link href="/painel/catalogo">Catálogo</Link></nav><form action={signOutAction}><button className="workspace-signout">Terminar sessão</button></form></header><section className="workspace-welcome"><span className="section-label">PRODUÇÃO</span><h1>Ecrã da cozinha</h1><p>{tenant?.name??"Estabelecimento"} · encomendas activas, por ordem de entrada.</p></section>{params.erro&&<p className="operations-alert">Não foi possível actualizar o estado.</p>}{params.actualizada&&<p className="operations-success">Estado actualizado.</p>}<section className="kitchen-grid">{(orders??[]).map(o=><article className={"kitchen-ticket kitchen-"+o.status} key={o.id}><header><div><span className="section-label">{o.public_reference}</span><h2>{statusText[o.status]??o.status}</h2></div><time>{new Date(o.created_at).toLocaleTimeString("pt-MZ",{hour:"2-digit",minute:"2-digit"})}</time></header><ul>{(o.order_items as {product_name_snapshot:string;quantity:number}[]).map((i,n)=><li key={n}><strong>{i.quantity}×</strong> {i.product_name_snapshot}</li>)}</ul>{o.customer_note&&<p className="kitchen-note">{o.customer_note}</p>}<div className="operations-actions">{o.status==="accepted"&&<form action={updateOrderStatus}><input type="hidden" name="orderId" value={o.id}/><button className="btn btn-primary" name="nextStatus" value="preparing">Iniciar preparação</button></form>}{o.status==="preparing"&&<form action={updateOrderStatus}><input type="hidden" name="orderId" value={o.id}/><button className="btn btn-primary" name="nextStatus" value="ready">Marcar pronta</button></form>}</div></article>)}{!orders?.length&&<div className="workspace-card"><h2>Sem encomendas activas</h2><p>As encomendas aceites aparecerão aqui.</p></div>}</section></main>;
+}
