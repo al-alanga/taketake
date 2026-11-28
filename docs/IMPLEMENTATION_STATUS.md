@@ -211,3 +211,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Permanecem pendentes testes de integração com sessões reais, isolamento entre dois tenants, validação do tracking no ambiente publicado, configuração de email e integração oficial de cobrança M-Pesa.
 - [ ] Nenhum deployment `[MILESTONE]` foi solicitado nesta intervenção; preservar a quota Vercel até ao fecho do marco.
 
+
+
+### Continuação M4 — classificação de falhas no checkout e tracking (2026-11-28)
+- [x] Checkout distingue erros esperados de validação (HTTP 400), recurso/loja não encontrado (HTTP 404) e falhas inesperadas do serviço (HTTP 503).
+- [x] Tracking devolve HTTP 503 quando a RPC de consulta ou a RPC de rate limit falha, em vez de atribuir a falha ao pedido do cliente ou a um erro genérico 500.
+- [x] Acrescentados testes de regressão de contrato para os dois comportamentos.
+- [x] GitHub Actions M4 technical checks passou no commit c1129a760a06637453b83f269e06ad78f8b84b1d: testes, ESLint, TypeScript e build de produção. Evidência: https://github.com/al-alanga/taketake/actions/runs/46154311030
+- [ ] Os testes são maioritariamente verificações estáticas de contrato; ainda não substituem testes HTTP end-to-end contra Supabase nem testes de isolamento com dois tenants e sessões reais.
+- [ ] A integração oficial de cobrança M-Pesa e o ciclo de subscrição continuam por implementar/validar.
+- [ ] Nenhum deployment [MILESTONE] foi solicitado; manter publicações agrupadas até existir evidência suficiente para fechar M4.
