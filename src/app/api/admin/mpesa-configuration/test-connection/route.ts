@@ -3,14 +3,20 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
+function noStoreJson(body: unknown, init?: ResponseInit) {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store, private");
+  return NextResponse.json(body, { ...init, headers });
+}
+
 async function requireAdmin() {
   const userClient = await createClient();
   const { data: { user }, error } = await userClient.auth.getUser();
-  if (error || !user) return { response: NextResponse.json({ error: "authentication_required" }, { status: 401 }) };
+  if (error || !user) return { response: noStoreJson({ error: "authentication_required" }, { status: 401 }) };
   const { data: admin, error: adminError } = await userClient.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-  if (adminError || !admin) return { response: NextResponse.json({ error: "platform_admin_required" }, { status: 403 }) };
+  if (adminError || !admin) return { response: noStoreJson({ error: "platform_admin_required" }, { status: 403 }) };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return { response: NextResponse.json({ error: "server_configuration_unavailable" }, { status: 503 }) };
+  if (!url || !key) return { response: noStoreJson({ error: "server_configuration_unavailable" }, { status: 503 }) };
   return { admin: createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }) };
 }
 
@@ -25,7 +31,7 @@ export async function POST() {
   if ("response" in auth) return auth.response;
   const { data: config, error } = await auth.admin.rpc("admin_get_mpesa_runtime_credentials");
   if (error || !config?.credentials?.api_key || !config?.credentials?.public_key) {
-    return NextResponse.json({ error: "mpesa_not_configured", message: "Guarde as credenciais e active a integração antes de testar." }, { status: 409 });
+    return noStoreJson({ error: "mpesa_not_configured", message: "Guarde as credenciais e active a integração antes de testar." }, { status: 409 });
   }
   try {
     const encryptedKey = publicEncrypt({
@@ -52,7 +58,7 @@ export async function POST() {
     const providerCode = String(providerResponse.output_ResponseCode ?? providerResponse.responseCode ?? "");
     const sessionPresent = Boolean(providerResponse.output_SessionID ?? providerResponse.sessionId ?? providerResponse.SessionID);
     const successful = response.ok && (sessionPresent || providerCode === "INS-0" || providerCode === "0");
-    return NextResponse.json({
+    return noStoreJson({
       success: successful,
       environment: config.environment,
       httpStatus: response.status,
@@ -62,7 +68,7 @@ export async function POST() {
       providerCode: providerCode || undefined,
     }, { status: successful ? 200 : 502, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({
+    return noStoreJson({
       success: false,
       environment: config.environment,
       message: "Não foi possível estabelecer a ligação à API M-Pesa. Verifique host, credenciais e acesso de rede.",
