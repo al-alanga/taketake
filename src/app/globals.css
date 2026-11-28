@@ -185,3 +185,98 @@ h2{font-size:clamp(31px,3.5vw,45px);line-height:1.17;letter-spacing:-2px;margin:
 .intent-status svg{flex-shrink:0}
 @media(max-width:900px){.intent-grid{gap:10px}.intent-card{padding:20px 17px}.intent-card h3{font-size:15px}}
 @media(max-width:760px){.hero-intent{margin-top:22px}.hero-intent>div{display:grid;grid-template-columns:1fr}.hero-intent a{justify-content:space-between;padding:11px 12px}.intent-section{padding-top:61px;padding-bottom:65px}.intent-grid{grid-template-columns:1fr;gap:10px}.intent-card{min-height:0;padding:20px}.intent-card-icon{margin-bottom:14px}.intent-card h3{font-size:16px;max-width:none}.intent-card p{margin-bottom:17px}.intent-card-link{margin-top:0}.intent-status{font-size:9px;align-items:flex-start;text-align:left}}
+
+
+/* White, discovery-led visual direction adapted to TakeTake */
+:root{--ink:#17221d;--muted:#66716a;--paper:#ffffff;--white:#fff;--line:#e8ece8;--orange:#ed6a3b;--orange-dark:#d9582b;--sage:#eff4ef;--green:#234f3b}
+body{background:#fff;color:#17221d}
+.site-header{max-width:1320px;height:82px;border-bottom:1px solid #edf0ed}
+.section-wrap{max-width:1320px}
+.brand-mark{border-radius:9px;background:#ed6a3b}
+.desktop-nav{gap:29px;color:#536158}
+.button{border-radius:7px}
+.button-dark{background:#183d2d}
+.button-dark:hover{background:#24533d}
+.button-primary{background:#ed6a3b;box-shadow:none}
+.button-primary:hover{background:#d9582b}
+.hero{min-height:620px;padding-top:56px;padding-bottom:62px;gap:54px}
+.hero-overline,.section-kicker{color:#647269;letter-spacing:1.05px}
+.hero-overline{border-bottom-color:#ed6a3b}
+h1{font-size:clamp(44px,4.7vw,63px);letter-spacing:-3.2px;line-height:1.08}
+h1 span{color:#ed6a3b}
+.hero-description{color:#66716a;max-width:470px}
+.hero-visual{height:455px}
+.hero-visual:before{width:430px;height:380px;background:#f3f6f2;border-radius:28px;transform:rotate(0)}
+.hero-visual:after{right:0;top:0;background-image:radial-gradient(#d8e1d9 1px,transparent 1px)}
+.app-window{transform:none;border-color:#e4eae5;border-radius:12px;box-shadow:0 20px 55px #153b2810}
+.store-chip{border-radius:8px;animation:none}
+.proof-band{background:#fff;border-top:1px solid #edf0ed;border-bottom:1px solid #edf0ed}
+.proof-band-inner{min-height:75px}
+.proof-band-inner>span{color:#79857c}
+.proof-band-inner strong{color:#425047}
+.menu-showcase{padding-top:88px;padding-bottom:88px}
+.menu-demo{box-shadow:none;border-color:#e6ebe6;border-radius:12px}
+.menu-demo-header{padding:17px 24px}
+.menu-demo-intro{background:#f8faf8}
+.menu-product-card{border-radius:9px;box-shadow:none}
+.menu-product-card:hover{box-shadow:0 8px 22px #183d2d0b}
+.menu-product-image>span{border-radius:4px}
+.showcase-note{color:#78847b}
+.capabilities-section{padding-top:82px;padding-bottom:90px}
+.capabilities-grid{gap:0;border-top:1px solid #e6ebe6;border-left:1px solid #e6ebe6}
+.capability-card{border:0;border-right:1px solid #e6ebe6;border-bottom:1px solid #e6ebe6;border-radius:0;min-height:200px;padding:24px;background:#fff}
+.capability-card:hover{background:#f9fbf9;border-color:#e6ebe6;transform:none}
+.capability-icon{background:#f1f5f1;color:#29533c;border-radius:8px}
+.capability-number{color:#a3ada5}
+.capability-card h3{font-size:15px}
+.workflow-section{background:#f5f8f5}
+.workflow-layout{gap:80px}
+.workflow-intro .text-link{color:#234f3b}
+.step-row{border-bottom-color:#dfe7df}
+.step-number{border-radius:8px;background:#fff;border-color:#dfe7df;color:#234f3b}
+.workflow-note{color:#53675a}
+.pricing-section{background:#fff;border-top:1px solid #edf0ed}
+.pricing-card{border-radius:10px;border-color:#e2e9e3;box-shadow:none}
+.pricing-featured{border:1px solid #234f3b;box-shadow:0 12px 30px #183d2d0a}
+.popular-label{border-radius:5px;background:#edf4ed;color:#234f3b}
+.plan-audience{color:#315c43}
+.pricing-card li svg{color:#2d6b45}
+.faq-section{background:#f6f8f6}
+.faq-layout{gap:80px}
+.faq-list{border-color:#e0e7e1}
+.faq-item{border-color:#e0e7e1}
+.faq-item summary{font-size:13px}
+.contact-section{padding-top:62px;padding-bottom:54px}
+.contact-panel{background:#183d2d;border-radius:12px;padding:36px 38px}
+.contact-symbol{background:#2a523d;color:#ffd0b8;border-radius:10px}
+.contact-panel .section-kicker{color:#f5b398}
+.product-footer{background:#f8faf8;color:#17221d;border-top:1px solid #e6ebe6}
+.footer-brand{color:#17221d}
+.footer-about>p,.footer-location,.footer-column a{color:#68746b}
+.footer-column h3,.footer-cta h3{color:#17221d}
+.footer-column a:hover{color:#d9582b}
+.footer-cta{background:#fff;border:1px solid #e0e8e1;border-radius:9px}
+.footer-cta-label{color:#d9582b}
+.footer-cta .button-light{background:#183d2d;color:#fff}
+.footer-bottom{border-top:1px solid #e3e9e4;color:#79857c}
+.footer-bottom a{color:#425047}
+.footer-product-status i{background:#d49a50}
+.hero-intent{display:none}
+.intent-section{display:none}
+@media(max-width:760px){
+ .site-header{height:70px}
+ .hero{padding-top:44px;padding-bottom:45px;gap:4px}
+ .hero-visual:before{width:95%;height:90%;border-radius:18px}
+ .menu-showcase{padding-top:62px;padding-bottom:65px}
+ .capabilities-section{padding-top:62px;padding-bottom:66px}
+ .capabilities-grid{grid-template-columns:1fr}
+ .capability-card{min-height:0;padding:19px;border-right:1px solid #e6ebe6}
+ .workflow-section{padding:66px 0}
+ .workflow-layout{gap:25px}
+ .pricing-section{padding-top:70px;padding-bottom:72px}
+ .faq-section{padding:66px 0}
+ .faq-layout{gap:25px}
+ .contact-section{padding-top:32px;padding-bottom:35px}
+ .contact-panel{padding:25px 20px}
+ .product-footer{margin-top:0}
+}
