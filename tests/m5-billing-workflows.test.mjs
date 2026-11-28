@@ -151,3 +151,17 @@ test("latest billing review creates or changes subscriptions only on confirmatio
   assert.match(latest, /revoke all on function public\.review_billing_payment[\s\S]*from public, anon, authenticated/);
   assert.match(latest, /grant execute on function public\.review_billing_payment[\s\S]*to service_role/);
 });
+
+test("M5 billing foreign keys have covering indexes for review and subscription joins", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261128213000_m5_billing_foreign_key_indexes.sql", import.meta.url), "utf8");
+  for (const indexName of [
+    "billing_payments_requested_plan_code_idx",
+    "billing_payments_reviewed_by_idx",
+    "billing_payments_submitted_by_idx",
+    "billing_payments_tenant_subscription_fk_idx",
+    "mpesa_configuration_updated_by_idx",
+    "tenant_subscriptions_plan_code_idx",
+  ]) {
+    assert.match(migration, new RegExp("create index if not exists " + indexName));
+  }
+});
