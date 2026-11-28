@@ -32,7 +32,7 @@ export default function HomePage() {
   const clearCart = () => setCart({});
   const submitLead = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!leadForm.consent) return;
+    if (leadForm.name.trim().length < 2 || leadForm.business.trim().length < 2 || leadForm.phone.replace(/\\s/g, "").length < 7 || !leadForm.consent || (leadForm.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(leadForm.email))) {\n      setLeadStatus("error");\n      return;\n    }
     setLeadStatus("sending");
     try {
       const response = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(leadForm) });
