@@ -210,3 +210,15 @@ test("idempotency key is bound to tenant, plan, method, proof and submitter afte
   assert.match(transactionalTest, /duplicate review unexpectedly succeeded/i);
   assert.match(transactionalTest, /rollback;/i);
 });
+
+test("only one unresolved payment can exist per tenant and the API explains the conflict", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261128223000_m5_single_pending_payment_per_tenant.sql", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
+  const form = readFileSync(new URL("../src/app/painel/faturacao/BillingPaymentForm.tsx", import.meta.url), "utf8");
+  assert.match(migration, /status = 'submitted'[\\s\\S]*raise exception 'payment_already_pending'/i);
+  assert.match(route, /payment_already_pending/);
+  assert.match(route, /status = code === "payment_already_pending" \? 409/);
+  assert.match(form, /payment_already_pending:"Já existe um pagamento pendente/);
+  const transactionalTest = readFileSync(new URL("../supabase/tests/m5_billing_lifecycle.sql", import.meta.url), "utf8");
+  assert.match(transactionalTest, /second pending payment was accepted/i);
+});
