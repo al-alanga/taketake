@@ -57,3 +57,22 @@ test("tracking source IP does not prefer the untrusted x-real-ip header", async 
   const source = await read("../src/app/api/orders/track/route.ts");
   assert.doesNotMatch(source, /headers\.get\("x-real-ip"\)/);
 });
+
+test("transactional checkout SQL scopes tenant, requires published products, and calculates prices server-side", async () => {
+  const source = await read("../supabase/migrations/0008_public_checkout.sql");
+  assert.match(source, /where t\.slug = p_slug and t\.status in \('trial', 'active'\)/);
+  assert.match(source, /p\.tenant_id = v_tenant\.id and p\.status = 'published'/);
+  assert.match(source, /v_subtotal := v_subtotal \+ \(v_product\.price_minor \* v_qty\)/);
+  assert.match(source, /insert into public\.order_items/);
+  assert.match(source, /security definer/i);
+  assert.match(source, /set search_path = ''/i);
+  assert.match(source, /grant execute on function[\s\S]*to service_role/i);
+});
+
+test("public tracking SQL looks up orders only by the stored token hash", async () => {
+  const source = await read("../supabase/migrations/0009_public_order_tracking.sql");
+  assert.match(source, /p_tracking_token_hash/);
+  assert.match(source, /tracking_token_hash = p_tracking_token_hash/);
+  assert.match(source, /revoke all on function[\s\S]*from public, anon, authenticated/i);
+  assert.match(source, /grant execute on function[\s\S]*to service_role/i);
+});
