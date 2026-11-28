@@ -298,3 +298,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] CI do commit `c12054a` passou: https://github.com/al-alanga/taketake/actions/runs/46158310648. Esta execução confirma os testes automatizados disponíveis, lint, typecheck e build; não equivale à execução do teste de integração com sessões reais.
 - [ ] Na fase posterior, configurar num ambiente seguro `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `M4_TENANT_A_ID`, `M4_TENANT_B_ID`, `M4_TENANT_A_EMAIL`, `M4_TENANT_A_PASSWORD`, `M4_TENANT_B_EMAIL`, `M4_TENANT_B_PASSWORD`. Usar contas dedicadas; nunca guardar credenciais no repositório nem usar a chave service-role neste teste.
 - [ ] Não foi solicitado deployment `[MILESTONE]`.
+
+
+### M4 — cobertura automatizada dos guardrails operacionais (2026-11-28)
+- [x] Adicionado `tests/m4-operational-guardrails.test.mjs` para cobrir por testes de contrato: transição de estado apenas via RPC protegida e com tenant explícito; restrição de gestão de catálogo a owner/manager; provisionamento/convites apenas por administrador da plataforma; fila da cozinha limitada ao tenant e aos estados activos.
+- [x] Esta cobertura faz parte de `npm test` e não depende de credenciais, sessões reais ou dados de produção.
+- [x] A integração com duas lojas continua como teste opt-in para uma fase posterior, sem bloquear o desenvolvimento corrente.
+- [ ] Confirmar CI deste commit antes de considerar a nova cobertura consolidada.
+- [ ] Nenhum deployment `[MILESTONE]` solicitado.
