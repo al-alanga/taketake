@@ -315,3 +315,12 @@ main{overflow:hidden;background:#fff}
 .admin-invite-section>p{font-size:12px;line-height:1.8;color:var(--tt-muted)}
 .admin-provision-form select{width:100%;min-height:44px;box-sizing:border-box;border:1px solid #dce5dc;border-radius:7px;padding:11px 12px;background:#fff;color:var(--tt-ink);font:inherit;font-size:13px}
 .admin-provision-form select:focus{outline:2px solid #ed754455;border-color:var(--tt-orange)}
+
+/* Discreet internal access in the public landing header */
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-shrink:0}
+.team-access-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#536358;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap;padding:10px 0;transition:color .15s}
+.team-access-link:hover{color:var(--tt-orange)}
+.team-access-link svg{color:#748477}
+@media(max-width:980px){.topbar-inner{gap:16px}.topbar-actions{gap:10px}.team-access-link{font-size:10px}.main-nav{gap:15px}}
+@media(max-width:760px){.topbar{height:auto;min-height:72px}.topbar-inner{min-height:72px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;box-sizing:border-box}.main-nav{order:3;width:100%;justify-content:flex-start;overflow-x:auto;padding:5px 0 2px;gap:20px}.topbar-actions{margin-left:auto;gap:11px}.team-access-link{font-size:10px}.nav-cta{padding:10px 11px;font-size:10px}}
+@media(max-width:420px){.topbar-actions{gap:8px}.team-access-link{font-size:0;gap:0;width:34px;height:34px;padding:0;border:1px solid #e5ebe5;border-radius:6px}.team-access-link svg{width:16px;height:16px}.nav-cta{font-size:9px;padding:9px 10px}}
