@@ -92,3 +92,8 @@ test("checkout SQL rejects untrusted callers and limits order input size", async
   assert.match(source, /revoke all on function public\.create_public_order[\s\S]*from public, anon, authenticated/i);
   assert.match(source, /grant execute on function public\.create_public_order[\s\S]*to service_role/i);
 });
+
+test("audit trigger function cannot be called directly by API roles", async () => {
+  const source = await read("../supabase/migrations/0012_restrict_audit_trigger_exec.sql");
+  assert.match(source, /revoke all on function public\.audit_order_status_change\(\) from public, anon, authenticated/i);
+});
