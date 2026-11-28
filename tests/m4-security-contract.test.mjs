@@ -192,3 +192,9 @@ test("checkout maps expected SQL validation errors separately from unexpected se
   assert.match(source, /temporariamente indisponível[\s\S]*?503/);
   assert.doesNotMatch(source, /if \(error \|\| !Array\.isArray\(data\)[\s\S]{0,250}return json\(\{ error: "Não foi possível registar a encomenda[\s\S]*?400/);
 });
+
+test("tracking reports backend RPC errors as service unavailable, not a server exception", async () => {
+  const source = await read("../src/app/api/orders/track/route.ts");
+  assert.match(source, /if \(error\)[\s\S]*?temporariamente indisponível[\s\S]*?503/);
+  assert.doesNotMatch(source, /Não foi possível consultar a encomenda\."\s*\},\s*500/);
+});
