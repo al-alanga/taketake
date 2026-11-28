@@ -68,3 +68,31 @@ test("platform invitations never expose service-role key to public client variab
   assert.match(source, /auth\.admin\.inviteUserByEmail/);
   assert.match(source, /from\("memberships"\)\.upsert/);
 });
+
+test("application and database enforce the same guarded order state machine", async () => {
+  const app = await read("../src/app/painel/encomendas/actions.ts");
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  for (const transition of [
+    ["received", "accepted"],
+    ["received", "cancelled"],
+    ["accepted", "preparing"],
+    ["accepted", "cancelled"],
+    ["preparing", "ready"],
+    ["preparing", "cancelled"],
+    ["ready", "completed"],
+    ["ready", "cancelled"],
+  ]) {
+    const [from, to] = transition;
+    assert.ok(app.includes(`${from}: [`), `application must define source state ${from}`);
+    assert.ok(app.includes(`"${to}"`), `application must recognise target state ${to}`);
+    assert.ok(
+      migration.includes(`v_current_status = '${from}'::public.order_status`) &&
+      migration.includes(`'${to}'::public.order_status`),
+      `database RPC must guard transition ${from} -> ${to}`,
+    );
+  }
+  assert.match(migration, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(migration, /revoke update \(status, updated_at\)[\s\S]*?from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
+  assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/i);
+});
