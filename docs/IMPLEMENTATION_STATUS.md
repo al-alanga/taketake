@@ -9,7 +9,7 @@ Atualizado: 2026-11-28
 
 ## Em main
 - [x] Landing page responsiva, fundo branco, demonstração ilustrativa e formulário de interesse.
-- [x] CTA de contratação directa nos planos Commerce/Growth; formulário recolhe plano, intenção de contratação e preferência de pagamento mensal por M-Pesa ou alternativas.
+- [x] CTA de contratação directa nos planos Commerce/Growth; formulário recolhe plano, intenção de contratação e modalidade de pagamento: M-Pesa por API online, M-Pesa por carteira manual, e-Mola por carteira manual ou transferência bancária com comprovativo.
 - [ ] Activar checkout de subscrição e cobrança M-Pesa recorrente apenas após integração oficial, credenciais de produção, confirmação de pagamento por callback e testes de reconciliação. O formulário actual regista um pedido, não cobra nem activa automaticamente o serviço.
 - [x] O acesso interno no cabeçalho da landing page aponta para `/admin/acesso` e está identificado como “Acesso de gestão”.
 - [x] Conta `al.andrelangaa@gmail.com` verificada em `auth.users` e adicionada a `public.platform_admins`; privilégios são atribuídos por UUID de utilizador e não apenas pelo email introduzido no formulário.
@@ -61,3 +61,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - O cliente pode indicar M-Pesa mensal, transferência bancária ou outra carteira móvel.
 - A API valida plano, preferência de pagamento e intenção; grava os campos em `leads` (requer migração `0006_lead_contract_preferences.sql`).
 - Limite explícito: ainda não há cobrança, débito recorrente, subscrição activa nem confirmação automática de pagamento. Implementar integração oficial do operador e webhook idempotente antes de cobrar.
+
+
+## Modalidades de pagamento (2026-11-28)
+- Landing page distingue M-Pesa por API online de M-Pesa/e-Mola como carteiras móveis manuais.
+- M-Pesa API: futuro fluxo de cobrança online, só considerar pago após confirmação autenticada do operador.
+- M-Pesa carteira, e-Mola e transferência bancária: fluxo manual com referência e comprovativo, revisão administrativa e registo do resultado.
+- Não activar plano nem renovar período apenas com base no upload do comprovativo. Validar valor, destinatário, referência e transacção antes de activar.
+- Ainda não há integração de API, armazenamento de comprovativos nem painel de revisão implementados nesta alteração; esses são os próximos blocos.
