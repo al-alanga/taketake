@@ -94,8 +94,15 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
       .eq("id", before[0].id)
       .eq("tenant_id", env.tenantBId)
       .select("id");
-    assert.ifError(mutationError);
-    assert.equal(changed?.length ?? 0, 0, "Tenant A must not update tenant B orders");
+    if (mutationError) {
+      assert.equal(
+        mutationError.code,
+        "42501",
+        "Cross-tenant mutation may only fail because database privileges or RLS deny it",
+      );
+    } else {
+      assert.equal(changed?.length ?? 0, 0, "Tenant A must not update tenant B orders");
+    }
 
     const { data: after, error: afterError } = await tenantB
       .from("orders")
