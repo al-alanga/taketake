@@ -33,7 +33,7 @@ export default async function WorkspacePage() {
       <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">ESTABELECIMENTO</span><h2>{tenant?.name ?? "O seu estabelecimento"}</h2></div><span className="workspace-status">{tenant?.status ?? "configuração pendente"}</span></div>
         <dl className="workspace-details"><div><dt>Endereço</dt><dd>{tenant?.slug ? `/${tenant.slug}` : "—"}</dd></div><div><dt>Moeda</dt><dd>{tenant?.currency ?? "MZN"}</dd></div><div><dt>O seu perfil</dt><dd>{membership.role}</dd></div></dl>
-        <div className="workspace-next"><h3>Próxima etapa</h3><p>O espaço está criado. A seguir vamos implementar a identidade visual da loja, categorias e produtos.</p><span>Catálogo e publicação — bloco B1</span></div>
+        <div className="workspace-next"><h3>Gestão do catálogo</h3><p>Crie categorias, adicione produtos e publique o menu digital do seu estabelecimento.</p><Link className="btn btn-primary" href="/painel/catalogo">Gerir catálogo <span aria-hidden="true">→</span></Link></div>
       </section>
     </main>
   );
