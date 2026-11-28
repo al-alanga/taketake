@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import StorefrontCheckout from "./storefront-checkout";
@@ -57,7 +58,7 @@ export default async function StorefrontPage({ params }: { params: Promise<{ slu
             {visibleCategories.map((category) => {
               const items = visibleProducts.filter((product) => product.category_id === category.id);
               if (!items.length) return null;
-              return <section className="storefront-category-section" id={`categoria-${category.id}`} key={category.id}><h3>{category.name}</h3><div className="storefront-product-grid">{items.map((product) => <article className="storefront-product-card" key={product.id}><div className="storefront-product-image">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" /> : <span aria-hidden="true">✳</span>}</div><div className="storefront-product-info"><h4>{product.name}</h4>{product.description && <p>{product.description}</p>}<strong>{formatPrice(product.price_minor, tenant.currency)}</strong></div></article>)}</div></section>;
+              return <section className="storefront-category-section" id={`categoria-${category.id}`} key={category.id}><h3>{category.name}</h3><div className="storefront-product-grid">{items.map((product) => <article className="storefront-product-card" key={product.id}><div className="storefront-product-image">{product.image_url ? <Image src={product.image_url} alt="" width={640} height={420} sizes="(max-width: 700px) 90vw, 360px" loading="lazy" unoptimized /> : <span aria-hidden="true">✳</span>}</div><div className="storefront-product-info"><h4>{product.name}</h4>{product.description && <p>{product.description}</p>}<strong>{formatPrice(product.price_minor, tenant.currency)}</strong></div></article>)}</div></section>;
             })}
             {visibleProducts.some((product) => !product.category_id || !visibleCategories.some((category) => category.id === product.category_id)) && <section className="storefront-category-section"><h3>Outras opções</h3><div className="storefront-product-grid">{visibleProducts.filter((product) => !product.category_id || !visibleCategories.some((category) => category.id === product.category_id)).map((product) => <article className="storefront-product-card" key={product.id}><div className="storefront-product-image">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" /> : <span aria-hidden="true">✳</span>}</div><div className="storefront-product-info"><h4>{product.name}</h4>{product.description && <p>{product.description}</p>}<strong>{formatPrice(product.price_minor, tenant.currency)}</strong></div></article>)}</div></section>}
           </div>
