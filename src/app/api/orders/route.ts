@@ -72,9 +72,21 @@ export async function POST(request: NextRequest) {
     p_items: items,
     p_tracking_token_hash: trackingHash,
   });
-  if (error || !Array.isArray(data) || !data[0]) {
-    console.error("Public checkout failed:", error?.code ?? "empty_result");
-    return json({ error: "Não foi possível registar a encomenda. Confirme os dados e tente novamente." }, 400);
+  if (error) {
+    console.error("Public checkout failed:", error.code);
+    // Expected validation/business errors are client errors; unexpected database
+    // failures must not be misreported as invalid customer input.
+    if (["22023", "22003"].includes(error.code)) {
+      return json({ error: "Verifique os dados da encomenda e as quantidades." }, 400);
+    }
+    if (error.code === "P0002") {
+      return json({ error: "A loja ou um dos artigos já não está disponível." }, 404);
+    }
+    return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
+  }
+  if (!Array.isArray(data) || !data[0]) {
+    console.error("Public checkout returned no order");
+    return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
   }
   const order = data[0] as { order_id: string; public_reference: string; total_minor: number };
   return json({
