@@ -110,3 +110,20 @@ test("admin proof access is platform-admin-only, short-lived and non-cacheable",
   assert.match(proofRoute, /Cache-Control.*no-store/);
   assert.match(proofRoute, /invalid_payment_id/);
 });
+
+test("M-Pesa administration keeps credentials server-side and restricts gateway hosts", () => {
+  const configRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
+  const connectionRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/test-connection/route.ts", import.meta.url), "utf8");
+  const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261128194000_m5_mpesa_host_allowlist.sql", import.meta.url), "utf8");
+  assert.match(configRoute, /from\("platform_admins"\)/);
+  assert.match(configRoute, /admin_get_mpesa_configuration/);
+  assert.doesNotMatch(configRoute, /admin_get_mpesa_runtime_credentials/);
+  assert.match(configRoute, /\["api\.sandbox\.vm\.co\.mz", "api\.vm\.co\.mz"\]/);
+  assert.match(configRoute, /Cache-Control.*no-store/);
+  assert.match(allowlistMigration, /api_host in \('api\.sandbox\.vm\.co\.mz', 'api\.vm\.co\.mz'\)/);
+  assert.match(connectionRoute, /admin_get_mpesa_runtime_credentials/);
+  assert.match(connectionRoute, /AbortSignal\.timeout\(12000\)/);
+  assert.match(connectionRoute, /cache: "no-store"/);
+  assert.match(connectionRoute, /Cache-Control.*no-store/);
+  assert.doesNotMatch(connectionRoute, /console\.(log|error)\(raw/);
+});
