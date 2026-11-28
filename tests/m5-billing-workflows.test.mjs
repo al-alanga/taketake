@@ -142,7 +142,8 @@ test("latest billing migration serializes idempotent submissions and rejects cro
 test("latest billing review creates or changes subscriptions only on confirmation and is service-role-only", () => {
   const latest = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
   const reviewFunction = latest.slice(latest.indexOf("create or replace function public.review_billing_payment"));
-  assert.match(reviewFunction, /if auth\.role\(\) <> 'service_role' then raise exception 'service_role_required'/);
+  assert.match(latest, /revoke all on function public\.review_billing_payment[\s\S]*from public, anon, authenticated/);
+  assert.match(latest, /grant execute on function public\.review_billing_payment[\s\S]*to service_role/);
   assert.match(reviewFunction, /if v_payment\.status <> 'submitted' then raise exception 'payment_not_reviewable'/);
   assert.match(reviewFunction, /if p_decision = 'confirmed' then[\s\S]*insert into public\.tenant_subscriptions/);
   assert.match(reviewFunction, /if p_decision = 'rejected' then left\(coalesce\(p_failure_code/);
