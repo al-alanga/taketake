@@ -40,9 +40,10 @@ export async function POST(request: NextRequest) {
     return json({ error: "O endereço de email não é válido." }, 400);
   }
   const allowedInterests = [
-    "Quero conhecer os planos",
-    "Quero saber quando estará disponível",
-    "Quero discutir as necessidades do meu negócio",
+    "Quero organizar as encomendas",
+    "Quero criar uma loja digital para o meu menu",
+    "Quero conhecer os planos e preços",
+    "Quero melhorar a divulgação do meu negócio",
   ];
   if (!allowedInterests.includes(interest)) {
     return json({ error: "Seleccione uma opção válida." }, 400);
