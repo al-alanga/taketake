@@ -84,15 +84,15 @@ export default function HomePage() {
         <div className="shell footer-main">
           <div className="footer-brand">
             <a className="wordmark footer-wordmark" href="#inicio" aria-label="TakeTake — início"><span className="wordmark-icon"><Utensils size={18} /></span><span>take<span>take</span></span></a>
-            <p>O menu do seu negócio, apresentado com clareza. Encomendas mais fáceis para os clientes e mais organizadas para a equipa.</p>
-            <a className="footer-contact-link" href="#contacto">Conhecer a proposta <ArrowRight size={15} /></a>
+            <p>Apresente o menu do seu negócio com clareza e dê aos clientes um percurso mais simples para fazer encomendas.</p>
+            <a className="footer-contact-link" href="#planos">Ver planos e disponibilidade <ArrowRight size={15} /></a>
           </div>
           <div className="footer-links">
-            <div><h3>Explorar</h3><a href="#loja">Demonstração</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos e preços</a></div>
-            <div><h3>Informação</h3><a href="#faq">Perguntas frequentes</a><a href="#contacto">Contactar</a><a href="#inicio">Voltar ao início</a></div>
+            <div><h3>TakeTake</h3><a href="#loja">Ver a demonstração</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos e preços</a></div>
+            <div><h3>Antes de avançar</h3><a href="#faq">Perguntas frequentes</a><a href="#contacto">Estado da proposta</a><a href="#inicio">Voltar ao início</a></div>
           </div>
         </div>
-        <div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Uma proposta para negócios de restauração</span></div>
+        <div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Feito para negócios de restauração</span><a href="#inicio" aria-label="Voltar ao início da página">Voltar ao início ↑</a></div>
       </footer>
     </main>
   );
