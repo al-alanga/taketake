@@ -49,8 +49,8 @@ export default function HomePage() {
             {menuItems.slice(0,2).map((item) => <div className="phone-product" key={item.name}><img src={item.image} alt="" /><div><b>{item.name}</b><small>{item.detail}</small><strong>{item.price}</strong></div><span className="phone-add">+</span></div>)}
             <div className="phone-cart"><span><ShoppingBag size={15} /> Exemplo de pedido</span><b>1.100 MT <ArrowRight size={14} /></b></div>
           </div>
-          <div className="demo-float demo-float-bottom"><span className="float-check"><Check size={14} /></span><span><b>Pedidos organizados</b><small>Exemplo ilustrativo do painel</small></span></div>
-          <span className="demo-disclaimer">PRÉ-VISUALIZAÇÃO ILUSTRATIVA · NÃO É UMA LOJA ACTIVA</span>
+          <div className="demo-float demo-float-bottom"><span className="float-check"><Check size={14} /></span><span><b>Pedidos organizados</b><small>Encomendas num só lugar</small></span></div>
+          
         </div>
       </section>
 
@@ -67,7 +67,7 @@ export default function HomePage() {
 
       <section className="store-section" id="loja"><div className="shell store-layout">
         <div className="store-copy"><span className="section-label">VEJA A EXPERIÊNCIA</span><h2>Uma loja que apresenta<br />os seus produtos com clareza.</h2><p>Uma pré-visualização de como um menu online pode organizar categorias, fotografias, descrições e preços. Os produtos apresentados são fictícios.</p><ul><li><Check size={16} /> Produtos organizados por categoria</li><li><Check size={16} /> Preços e descrições fáceis de consultar</li><li><Check size={16} /> Experiência pensada para ecrãs pequenos</li></ul><a className="inline-link" href="#como-funciona">Perceber como funciona <ArrowRight size={16} /></a></div>
-        <div className="catalog-preview"><div className="catalog-top"><div><span className="catalog-avatar"><Utensils size={18} /></span><span><b>Casa do Sabor</b><small>Menu de exemplo</small></span></div><span className="catalog-tag">DEMONSTRAÇÃO</span></div><div className="catalog-heading"><small>ESCOLHA OS SEUS FAVORITOS</small><h3>Popular nesta semana</h3><p>Uma amostra ilustrativa do menu.</p></div><div className="catalog-items">{menuItems.map(item => <article className="catalog-item" key={item.name}><img src={item.image} alt={item.name} loading="lazy" /><div><small>EXEMPLO DE PRODUTO</small><h4>{item.name}</h4><p>{item.detail}</p><b>{item.price}</b></div><span className="catalog-plus">+</span></article>)}</div><div className="catalog-bottom"><span><Smartphone size={15} /> Vista adaptada a telemóvel</span><span>Preços fictícios</span></div></div>
+        <div className="catalog-preview"><div className="catalog-top"><div><span className="catalog-avatar"><Utensils size={18} /></span><span><b>Casa do Sabor</b><small>Menu de exemplo</small></span></div><span className="catalog-tag">DEMONSTRAÇÃO</span></div><div className="catalog-heading"><small>ESCOLHA OS SEUS FAVORITOS</small><h3>Popular nesta semana</h3><p>Uma amostra ilustrativa do menu.</p></div><div className="catalog-items">{menuItems.map(item => <article className="catalog-item" key={item.name}><img src={item.image} alt={item.name} loading="lazy" /><div><small>EXEMPLO DE PRODUTO</small><h4>{item.name}</h4><p>{item.detail}</p><b>{item.price}</b></div><span className="catalog-plus">+</span></article>)}</div><div className="catalog-bottom"><span><Smartphone size={15} /> Vista adaptada a telemóvel</span><span>Menu de demonstração</span></div></div>
       </div></section>
 
       <section className="section shell process-section" id="como-funciona"><div className="process-heading"><div><span className="section-label">COMO FUNCIONA</span><h2>Três passos para organizar<br />o percurso da encomenda.</h2></div><p>Uma ideia simples: facilitar a escolha ao cliente e dar à equipa uma referência comum para acompanhar os pedidos.</p></div>
