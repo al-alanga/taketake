@@ -77,3 +77,10 @@ test("first-time rejected payment does not create a subscription before confirma
   assert.match(reviewFunction, /if v_payment\.subscription_id is null then[\s\S]*insert into public\.tenant_subscriptions/i);
   assert.match(reviewFunction, /status = p_decision/);
 });
+
+test("billing history refreshes immediately after a payment is submitted", () => {
+  const history = readFileSync(new URL("../src/app/painel/faturacao/BillingHistory.tsx", import.meta.url), "utf8");
+  assert.match(history, /addEventListener\("billing-payment-submitted"/);
+  assert.match(history, /removeEventListener\("billing-payment-submitted"/);
+  assert.match(history, /const onPaymentSubmitted=\(\)=>refresh\(\)/);
+});
