@@ -37,10 +37,13 @@ declare
 begin
   if length(trim(coalesce(p_customer_name, ''))) not between 2 and 120
     or length(trim(coalesce(p_customer_phone, ''))) not between 7 and 40
+    or p_fulfillment is null
     or p_fulfillment not in ('pickup', 'delivery')
     or (p_fulfillment = 'delivery' and length(trim(coalesce(p_delivery_address, ''))) < 5)
-    or length(coalesce(p_tracking_token_hash, '')) <> 64
-    or jsonb_typeof(p_items) <> 'array'
+    or p_tracking_token_hash is null
+    or length(p_tracking_token_hash) <> 64
+    or p_items is null
+    or jsonb_typeof(p_items) is distinct from 'array'
     or jsonb_array_length(p_items) < 1
     or jsonb_array_length(p_items) > 50 then
     raise exception 'invalid_order_input' using errcode = '22023';
