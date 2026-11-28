@@ -56,7 +56,7 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
             <button className="btn btn-primary" type="submit">Enviar convite</button>
           </form>
         </section>
-        <div className="workspace-next"><h3>Segurança e próximos passos</h3><p>O servidor verifica a sessão e o papel administrativo; a função SQL repete a verificação e cria a loja, a associação do proprietário e o registo de auditoria numa única transacção. O convite por email e a gestão de membros continuam pendentes.</p></div>
+        <div className="workspace-next"><h3>Segurança e próximos passos</h3><p>O servidor verifica a sessão e o papel administrativo; a função SQL repete a verificação e cria a loja, a associação do proprietário e o registo de auditoria numa única transacção. O envio de convites exige a chave de serviço do Supabase e o email transaccional configurado.</p></div>
       </section>
     </main>
   );
