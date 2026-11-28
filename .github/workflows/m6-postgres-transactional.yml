@@ -1,0 +1,49 @@
+name: M6 PostgreSQL transactional validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261128232000_m6_customer_aggregate_lifecycle.sql'
+      - 'supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql'
+      - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
+      - 'tests/sql/m6-loyalty-transactional.sql'
+      - '.github/workflows/m6-postgres-transactional.yml'
+  push:
+    branches: ['m6-close-loyalty-reversal-guard']
+    paths:
+      - 'supabase/migrations/20261128232000_m6_customer_aggregate_lifecycle.sql'
+      - 'supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql'
+      - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
+      - 'tests/sql/m6-loyalty-transactional.sql'
+      - '.github/workflows/m6-postgres-transactional.yml'
+
+jobs:
+  postgres-transactional:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: m6_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d m6_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: m6_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Execute migrations and transactional lifecycle scenarios
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/m6-loyalty-transactional.sql
