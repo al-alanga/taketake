@@ -369,8 +369,14 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Removido o formatador monetário não utilizado do ecrã da cozinha.
 - [x] Corrigido o valor CSS `align-items:end` para `align-items:flex-end`, eliminando o aviso Autoprefixer correspondente.
 - [x] Nomeada a variável da configuração ESLint para eliminar o aviso `import/no-anonymous-default-export`.
-- [ ] Avisos de `<img>` nas páginas de demonstração, montra e catálogo ainda requerem uma migração cuidadosa para imagens optimizadas, sem quebrar URLs HTTPS fornecidas pelos restaurantes.
+- [x] Os avisos de `<img>` nas páginas de demonstração, montra e catálogo foram tratados com `next/image`, dimensões e `sizes` explícitos. Foi mantido `unoptimized` para preservar URLs externas arbitrárias fornecidas pelos restaurantes sem exigir allowlist de hosts; a optimização por servidor fica pendente até existir política de domínios de imagem.
 - [ ] O teste JWT real continua dependente de contas de teste e fixtures dedicadas, guardadas como secrets no GitHub Actions. Não criar utilizadores nem dados de teste na base de produção sem ambiente/contas dedicadas.
 - [ ] Os testes HTTP de checkout/tracking, 429, rollback e transições por papel precisam de deployment do código actual. Não executados contra deployments antigos, pois isso não validaria os commits actuais; respeitar o deployment agrupado de marco `[MILESTONE]`.
 - [ ] Não activar cobrança M-Pesa/subscrições nem convites reais neste bloco: continuam dependentes de credenciais oficiais, configuração SMTP e validação operacional.
 - [ ] A CI final dos commits desta intervenção ainda precisa de confirmação antes de declarar estes ajustes tecnicamente consolidados.
+
+### Continuação — imagens e validação CI (2026-11-28)
+- [x] Substituídos os elementos `img` da landing page, storefront pública e gestão de catálogo por `next/image`, com dimensões/sizes adequados para reduzir avisos e preservar o layout.
+- [x] URLs externos continuam sem restrição a uma lista de domínios, usando `unoptimized` por segurança de compatibilidade; isto remove os avisos de lint de `<img>`, mas não afirma optimização de transferência no servidor.
+- [x] Execuções CI após alterações: [c3a06d5](https://github.com/al-alanga/taketake/actions/runs/46162043545), [950776a](https://github.com/al-alanga/taketake/actions/runs/46162046141), [9a385ee](https://github.com/al-alanga/taketake/actions/runs/46162048937). À hora desta anotação, as três estavam ainda em execução, sem conclusão publicada.
+- [ ] Validar o resultado final do CI no commit mais recente antes de declarar o bloco fechado.
