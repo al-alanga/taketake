@@ -88,7 +88,7 @@ export default function HomePage() {
           <a href="#funcionamento">Como funciona</a>
           <a href="#precos">Preços</a>
         </nav>
-        <a className="button button-dark header-cta" href="#contacto">Pedir apresentação <ArrowRight size={16} /></a>
+        <a className="button button-dark header-cta" href="#precos">Ver preços <ArrowRight size={16} /></a>
       </header>
 
       <section className="hero section-wrap" id="inicio">
@@ -221,8 +221,8 @@ export default function HomePage() {
       <section className="section-wrap contact-section" id="contacto">
         <div className="contact-panel">
           <div className="contact-symbol"><MessageCircle size={24} /></div>
-          <div><span className="section-kicker">CONHEÇA ANTES DE DECIDIR</span><h2>Veja como o TakeTake pode funcionar no seu negócio.</h2><p>Peça uma apresentação e esclareça o que cada plano inclui antes de decidir investir.</p></div>
-          <a className="button button-light" href="mailto:contacto@taketake.co.mz?subject=Apresenta%C3%A7%C3%A3o%20TakeTake">Pedir apresentação <ArrowRight size={17} /></a>
+          <div><span className="section-kicker">CONHEÇA ANTES DE DECIDIR</span><h2>Veja como o TakeTake pode funcionar no seu negócio.</h2><p>Compare os planos e confirme as funcionalidades disponíveis antes de decidir investir.</p></div>
+          <a className="button button-light" href="#precos">Comparar planos <ArrowRight size={17} /></a>
         </div>
         <div className="contact-footnote"><Clock3 size={15} /> O TakeTake está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial, não uma oferta de serviço já disponível.</div>
       </section>
