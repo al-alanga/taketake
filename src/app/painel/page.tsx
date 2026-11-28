@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOutAction } from "../acesso/actions";
+
+export default async function WorkspacePage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/acesso?next=/painel");
+
+  const { data: membership, error } = await supabase
+    .from("memberships")
+    .select("role, tenant_id, tenants(id,name,slug,status,currency)")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    return <main className="workspace-page"><section className="workspace-card"><h1>Não foi possível carregar o espaço de trabalho.</h1><p>Verifique se as migrações do Supabase foram aplicadas e tente novamente.</p><Link href="/">Voltar ao site</Link></section></main>;
+  }
+  if (!membership) redirect("/configurar");
+  const tenantValue = membership.tenants;
+  const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
+
+  return (
+    <main className="workspace-page">
+      <header className="workspace-top"><Link className="auth-brand" href="/">TakeTake<span>.</span></Link><form action={signOutAction}><button className="workspace-signout" type="submit">Terminar sessão</button></form></header>
+      <section className="workspace-welcome">
+        <span className="section-label">ESPAÇO DE TRABALHO</span>
+        <h1>Olá, bem-vindo ao TakeTake.</h1>
+        <p>Este é o ponto de partida para gerir o seu estabelecimento. Os módulos operacionais serão ligados progressivamente.</p>
+      </section>
+      <section className="workspace-card">
+        <div className="workspace-card-heading"><div><span className="section-label">ESTABELECIMENTO</span><h2>{tenant?.name ?? "O seu estabelecimento"}</h2></div><span className="workspace-status">{tenant?.status ?? "configuração pendente"}</span></div>
+        <dl className="workspace-details"><div><dt>Endereço</dt><dd>{tenant?.slug ? `/${tenant.slug}` : "—"}</dd></div><div><dt>Moeda</dt><dd>{tenant?.currency ?? "MZN"}</dd></div><div><dt>O seu perfil</dt><dd>{membership.role}</dd></div></dl>
+        <div className="workspace-next"><h3>Próxima etapa</h3><p>O espaço está criado. A seguir vamos implementar a identidade visual da loja, categorias e produtos.</p><span>Catálogo e publicação — bloco B1</span></div>
+      </section>
+    </main>
+  );
+}
