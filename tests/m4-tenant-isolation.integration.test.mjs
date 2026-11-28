@@ -64,6 +64,7 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     for (const table of ["orders", "products", "categories"]) {
       const ownRows = await client.from(table).select("tenant_id").eq("tenant_id", ownTenantId);
       assert.ifError(ownRows.error);
+      assert.ok(ownRows.data.length > 0, label + " needs a dedicated " + table + " fixture to prove isolation");
       assert.ok(
         ownRows.data.every((row) => row.tenant_id === ownTenantId),
         `${label} received a foreign tenant row from ${table}`,
@@ -79,9 +80,18 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
   await t.test("authenticated API users cannot update order status directly", async () => {
+    const { data: orders, error: selectError } = await tenantA
+      .from("orders")
+      .select("id")
+      .eq("tenant_id", env.tenantAId)
+      .limit(1);
+    assert.ifError(selectError);
+    assert.ok(orders?.length, "Configure at least one dedicated order fixture for tenant A");
+
     const { error } = await tenantA
       .from("orders")
       .update({ status: "received" })
+      .eq("id", orders[0].id)
       .eq("tenant_id", env.tenantAId);
     assert.ok(error, "Direct status UPDATE must be denied by database grants");
   });
