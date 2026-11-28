@@ -33,7 +33,7 @@ export async function POST() {
       padding: constants.RSA_PKCS1_PADDING,
     }, Buffer.from(config.credentials.api_key, "utf8")).toString("base64");
     const prefix = config.environment === "sandbox" ? "/sandbox" : "/openapi";
-    const endpoint = `https://${config.api_host}${prefix}/ipg/v2/vodacomMZ/getSession/`;
+    const endpoint = `https://${config.api_host}:18352${prefix}/ipg/v2/vodacomMZ/getSession/`;
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
