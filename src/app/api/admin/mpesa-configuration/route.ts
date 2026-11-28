@@ -33,10 +33,10 @@ export async function PUT(request: Request) {
   const publicKey = typeof input.publicKey === "string" ? input.publicKey.trim() : "";
   const enabled = input.enabled === true;
   if ((environment !== "sandbox" && environment !== "production") || !/^[a-zA-Z0-9_-]{1,40}$/.test(serviceProviderCode)
-    || !/^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(apiHost) || !/^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(apiOrigin)
+    || !["api.sandbox.vm.co.mz", "api.vm.co.mz"].includes(apiHost) || !/^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(apiOrigin)
     || (apiKey.length > 0 && apiKey.length > 4096) || (publicKey.length > 0 && publicKey.length > 12000)) return NextResponse.json({ error: "invalid_configuration" }, { status: 400 });
-  if (environment === "sandbox" && !apiHost.startsWith("api.sandbox.")) return NextResponse.json({ error: "sandbox_host_required" }, { status: 400 });
-  if (environment === "production" && apiHost.startsWith("api.sandbox.")) return NextResponse.json({ error: "production_host_required" }, { status: 400 });
+  if (environment === "sandbox" && apiHost !== "api.sandbox.vm.co.mz") return NextResponse.json({ error: "sandbox_host_required" }, { status: 400 });
+  if (environment === "production" && apiHost !== "api.vm.co.mz") return NextResponse.json({ error: "production_host_required" }, { status: 400 });
   if ((apiKey.length === 0) !== (publicKey.length === 0)) return NextResponse.json({ error: "provide_both_credentials_or_leave_both_blank" }, { status: 400 });
   const { data, error } = await auth.admin.rpc("admin_save_mpesa_configuration", {
     p_environment: environment, p_service_provider_code: serviceProviderCode, p_api_host: apiHost, p_api_origin: apiOrigin,
