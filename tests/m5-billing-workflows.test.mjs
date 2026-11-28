@@ -33,3 +33,14 @@ test("proof upload URL is authenticated, tenant-scoped, private and size/type li
   assert.match(route, /10 \* 1024 \* 1024/); assert.match(route, /createSignedUploadUrl/);
   assert.match(migration, /values \('billing-proofs', 'billing-proofs', false/i);
 });
+test("admin and tenant billing views expose the plan requested for each payment", () => {
+  const adminApi = readFileSync(new URL("../src/app/api/admin/billing-payments/route.ts", import.meta.url), "utf8");
+  const adminUi = readFileSync(new URL("../src/app/admin/billing/BillingPaymentsAdmin.tsx", import.meta.url), "utf8");
+  const tenantApi = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  const tenantUi = readFileSync(new URL("../src/app/painel/faturacao/BillingHistory.tsx", import.meta.url), "utf8");
+  for (const source of [adminApi, tenantApi]) {
+    assert.match(source, /requested_plan_code/);
+    assert.match(source, /requested_interval_months/);
+  }
+  for (const source of [adminUi, tenantUi]) assert.match(source, /Plano solicitado/);
+});

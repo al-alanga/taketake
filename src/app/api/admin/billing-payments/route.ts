@@ -17,7 +17,7 @@ export async function GET() {
   const auth = await getAdminClient();
   if ("response" in auth) return auth.response;
   const { data, error } = await auth.admin.from("billing_payments")
-    .select("id,tenant_id,subscription_id,amount_minor,currency,method,status,provider,provider_reference,proof_storage_path,created_at,reviewed_at")
+    .select("id,tenant_id,subscription_id,amount_minor,currency,requested_plan_code,requested_interval_months,method,status,provider,provider_reference,proof_storage_path,created_at,reviewed_at")
     .order("created_at", { ascending: false }).limit(100);
   if (error) return NextResponse.json({ error: "billing_payments_read_failed" }, { status: 500 });
   return NextResponse.json({ payments: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
