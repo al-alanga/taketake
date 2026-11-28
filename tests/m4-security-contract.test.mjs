@@ -223,7 +223,8 @@ test("public tracking uses the same validated forwarded-IP contract for rate lim
 
 test("tenant API grants are least-privilege and permit only operational order status updates", async () => {
   const migration = await read("../supabase/migrations/0013_api_table_grants.sql");
-  assert.match(migration, /revoke truncate, references, trigger on table[\s\S]*?from anon, authenticated, service_role/i);
+  assert.match(migration, /revoke all privileges on table[\s\S]*?from public, anon, authenticated/i);
+  assert.match(migration, /revoke truncate, references, trigger on table[\s\S]*?from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant select on table public\.tenants, public\.products, public\.categories to anon/i);
   assert.match(migration, /grant select on table[\s\S]*?public\.orders, public\.order_items, public\.audit_logs[\s\S]*?to authenticated/i);
   assert.match(migration, /grant insert, delete on table public\.memberships to authenticated/i);
