@@ -50,8 +50,9 @@ export async function POST(request: Request) {
     p_idempotency_key: idempotencyKey, p_proof_storage_path: proofPath, p_submitted_by: user.id,
   });
   if (error || !paymentId) {
-    const code = error?.code === "P0002" ? "plan_unavailable" : error?.code === "23505" ? "idempotency_conflict" : "payment_submission_failed";
-    return noStoreJson({ error: code }, { status: error?.code === "P0002" ? 404 : 400 });
+    const code = error?.message?.includes("payment_already_pending") ? "payment_already_pending" : error?.code === "P0002" ? "plan_unavailable" : error?.code === "23505" ? "idempotency_conflict" : "payment_submission_failed";
+    const status = code === "payment_already_pending" ? 409 : code === "plan_unavailable" ? 404 : 400;
+    return noStoreJson({ error: code }, { status });
   }
   const { data: savedPayment, error: savedPaymentError } = await admin.from("billing_payments")
     .select("id,status,amount_minor,currency")
