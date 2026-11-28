@@ -1,0 +1,59 @@
+name: M4 dependency audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/m4-dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies and generate lockfile for audit
+        run: npm install
+      - name: Report dependency advisories
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const vulns = report.vulnerabilities || {};
+          const summary = report.metadata?.vulnerabilities || {};
+          console.log('Audit totals:', JSON.stringify(summary));
+          for (const [name, v] of Object.entries(vulns)) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: v.severity,
+              direct: v.isDirect,
+              range: v.range,
+              fixAvailable: v.fixAvailable,
+              via: (v.via || []).map(x => typeof x === 'string' ? x : ({
+                name: x.name, title: x.title, url: x.url, range: x.range
+              }))
+            }));
+          }
+          const fs2 = require('node:fs');
+          fs2.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            '## Dependency audit\n\n' +
+            '- Critical: ' + (summary.critical || 0) + '\n' +
+            '- High: ' + (summary.high || 0) + '\n' +
+            '- Moderate: ' + (summary.moderate || 0) + '\n' +
+            '- Low: ' + (summary.low || 0) + '\n\n' +
+            'Review package advisories in this job log before changing dependency versions.\n');
+          if ((summary.high || 0) > 0 || (summary.critical || 0) > 0) process.exit(1);
+          NODE
