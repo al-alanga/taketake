@@ -12,6 +12,7 @@ export default function MpesaConfigurationForm() {
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   async function load() {
@@ -30,6 +31,16 @@ export default function MpesaConfigurationForm() {
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
+  async function testConnection() {
+    setTesting(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/mpesa-configuration/test-connection", { method: "POST", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message ?? data.error ?? "Não foi possível testar a ligação.");
+      setMessage(data.message);
+    } catch (e) { setError(e instanceof Error ? e.message : "Falha no teste de ligação."); }
+    finally { setTesting(false); }
+  }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
     try {
@@ -52,7 +63,8 @@ export default function MpesaConfigurationForm() {
       <label>Public Key / chave pública do operador {config.configured ? "(deixe vazio para manter a actual)" : ""}<textarea name="publicKey" value={publicKey} onChange={e => setPublicKey(e.target.value)} maxLength={12000} autoComplete="off" required={!config.configured} rows={4} /></label>
       <label className="admin-mpesa-toggle"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Activar integração depois de guardar</label>
       <p className="workspace-next">País: Moçambique (MZ) · Moeda: MZN. Activar não efectua pagamentos automaticamente. Teste primeiro em Sandbox e confirme o acesso às APIs com a Vodacom.</p>
-      <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "A guardar…" : "Guardar configuração"}</button>
+      <button className="btn btn-primary" type="submit" disabled={saving || testing}>{saving ? "A guardar…" : "Guardar configuração"}</button>
+      <button className="btn btn-secondary" type="button" onClick={testConnection} disabled={testing || saving || !config.configured || !enabled}>{testing ? "A testar ligação…" : "Testar ligação à API"}</button>
     </form>}
     {message && <p className="auth-success" role="status">{message}</p>}{error && <p className="auth-alert" role="alert">{error}</p>}
     {config.updated_at && <p><small>Última actualização: {new Date(config.updated_at).toLocaleString("pt-MZ")}</small></p>}
