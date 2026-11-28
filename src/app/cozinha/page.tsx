@@ -5,7 +5,6 @@ import { signOutAction } from "../acesso/actions";
 import { updateOrderStatus } from "../painel/encomendas/actions";
 import OperationsRefresh from "./operations-refresh";
 
-const money=(minor:number,currency="MZN")=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency:currency.trim()}).format(minor/100);
 const statusText:Record<string,string>={accepted:"A preparar",preparing:"Em preparação",ready:"Pronta"};
 
 export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string}>}) {
