@@ -91,3 +91,12 @@ test("tenant billing history selects an authorised billing membership determinis
   assert.match(historyApi, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
   assert.match(historyApi, /\.eq\("tenant_id",membership\.tenant_id\)/);
 });
+
+test("billing plans and billing history resolve the same authorised tenant deterministically", () => {
+  const plansApi = readFileSync(new URL("../src/app/api/billing/plans/route.ts", import.meta.url), "utf8");
+  const historyApi = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  for (const source of [plansApi, historyApi]) {
+    assert.match(source, /\.in\("role", \["owner", "manager"\]\)/);
+    assert.match(source, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
+  }
+});
