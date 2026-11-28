@@ -52,3 +52,20 @@ test("team invitation validates role, tenant UUID and email before privileged op
     "platform admin identity must be verified before privileged invitation",
   );
 });
+
+test("catalog inputs reject unsafe image URLs and scope every mutation to the tenant", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /!\/^https:\\/\\//i\.test\(imageUrl\)/);
+  assert.match(source, /price > 10000000/);
+  assert.match(source, /\.eq\("id",\s*productId\)\.eq\("tenant_id",\s*tenantId\)/);
+  assert.match(source, /\.eq\("id",\s*categoryId\)\.eq\("tenant_id",\s*tenantId\)/);
+  assert.match(source, /\["draft", "published", "archived"\]\.includes\(status\)/);
+});
+
+test("platform invitations never expose service-role key to public client variables", async () => {
+  const source = await read("../src/app/admin/actions.ts");
+  assert.match(source, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /process\.env\.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(source, /auth\.admin\.inviteUserByEmail/);
+  assert.match(source, /from\("memberships"\)\.upsert/);
+});
