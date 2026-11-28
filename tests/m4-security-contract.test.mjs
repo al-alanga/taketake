@@ -76,3 +76,19 @@ test("public tracking SQL looks up orders only by the stored token hash", async 
   assert.match(source, /revoke all on function[\s\S]*from public, anon, authenticated/i);
   assert.match(source, /grant execute on function[\s\S]*to service_role/i);
 });
+
+test("checkout and tracking fail closed when the rate-limit RPC returns an error", async () => {
+  const checkout = await read("../src/app/api/orders/route.ts");
+  const tracking = await read("../src/app/api/orders/track/route.ts");
+  assert.match(checkout, /if \(rateLimitError\)[\s\S]*?503/);
+  assert.match(tracking, /if \(rateError\)[\s\S]*?503/);
+});
+
+test("checkout SQL rejects untrusted callers and limits order input size", async () => {
+  const source = await read("../supabase/migrations/0008_public_checkout.sql");
+  assert.match(source, /jsonb_array_length\(p_items\) > 50/);
+  assert.match(source, /length\(trim\(coalesce\(p_customer_name, ''\)\)\) not between 2 and 120/);
+  assert.match(source, /length\(trim\(coalesce\(p_customer_phone, ''\)\)\) not between 7 and 40/);
+  assert.match(source, /revoke all on function public\.create_public_order[\s\S]*from public, anon, authenticated/i);
+  assert.match(source, /grant execute on function public\.create_public_order[\s\S]*to service_role/i);
+});
