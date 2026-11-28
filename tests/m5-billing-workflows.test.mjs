@@ -184,3 +184,14 @@ test("all billing, proof and M-Pesa admin responses are non-cacheable", () => {
     assert.equal((source.match(/NextResponse\.json\(/g) ?? []).length, 1, route + " should centralize all JSON responses");
   }
 });
+test("billing plans and billing page use deterministic authorised tenant resolution and no-store responses", () => {
+  const plansApi = readFileSync(new URL("../src/app/api/billing/plans/route.ts", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/app/painel/faturacao/page.tsx", import.meta.url), "utf8");
+  assert.match(plansApi, /function noStoreJson\(body: unknown, init\?: ResponseInit\)/);
+  assert.match(plansApi, /headers\.set\("Cache-Control", "no-store, private"\)/);
+  assert.equal((plansApi.match(/NextResponse\.json\(/g) ?? []).length, 1);
+  for (const source of [plansApi, page]) {
+    assert.match(source, /\.in\("role",\s*\["owner",\s*"manager"\]\)/);
+    assert.match(source, /\.order\("tenant_id",\s*\{\s*ascending:\s*true\s*\}\)\.limit\(1\)/);
+  }
+});
