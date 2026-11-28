@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, ChefHat, ClipboardList, Clock3, QrCode, ShoppingBag, Smartphone, Store, Utensils } from "lucide-react";
 
 const menuItems = [
@@ -120,7 +121,7 @@ export default function HomePage() {
             <div><h3>Antes de avançar</h3><a href="#faq">Perguntas frequentes</a><a href="#contacto">Estado da proposta</a><a href="#inicio">Voltar ao início</a></div>
           </div>
         </div>
-        <div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Feito para negócios de restauração</span><a href="#inicio" aria-label="Voltar ao início da página">Voltar ao início ↑</a></div>
+        <div className="shell footer-bottom"><span>© {new Date().getFullYear()} TakeTake</span><span>Feito para negócios de restauração</span><Link href="/admin/acesso" className="footer-internal-link">Administração do sistema</Link><Link href="/acesso" className="footer-internal-link">Acesso da equipa</Link><a href="#inicio" aria-label="Voltar ao início da página">Voltar ao início ↑</a></div>
       </footer>
     </main>
   );
