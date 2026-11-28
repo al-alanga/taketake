@@ -15,10 +15,10 @@ const plans = [
 ];
 
 const faqs = [
-  ["O cliente precisa de instalar uma aplicação?", "Não. A proposta é que a loja abra no navegador do telemóvel através de um link, sem exigir a instalação de uma app."],
-  ["A loja pode ter a identidade do meu negócio?", "Sim. A proposta é permitir que cada negócio apresente os seus produtos com identidade própria, sem depender de um marketplace."],
+  ["O cliente precisa de instalar uma aplicação?", "Não. A experiência prevista é abrir a loja no navegador do telemóvel através de um link, sem exigir a instalação de uma aplicação."],
+  ["A loja pode ter a identidade do meu negócio?", "Essa é a direcção prevista para o produto: cada negócio apresentar os seus produtos com identidade própria, sem depender de um marketplace."],
   ["O TakeTake já está disponível?", "Ainda está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial e precisam de validação antes da contratação."],
-  ["Os pagamentos online estão incluídos?", "As opções de pagamento, eventuais taxas e as condições de entrega ainda precisam de ser confirmadas. As integrações de pagamento ainda não foram confirmadas como disponíveis."],
+  ["Os pagamentos online estão incluídos?", "Ainda não. As opções de pagamento, eventuais taxas e condições de entrega precisam de ser confirmadas; as integrações não estão confirmadas como disponíveis."],
 ];
 
 export default function HomePage() {
@@ -50,16 +50,16 @@ export default function HomePage() {
           <div className="hero-reassurance"><span><Check size={15} /> A sua marca, não um marketplace</span><span><Check size={15} /> Abre no navegador do telemóvel</span></div>
         </div>
         <div className="hero-demo" aria-label="Exemplo ilustrativo de uma loja e painel de encomendas">
-          <div className="demo-float demo-float-top"><span className="float-icon"><ShoppingBag size={17} /></span><span><b>Nova encomenda</b><small>Pedido recebido no painel</small></span><span className="float-check"><Check size={14} /></span></div>
+          <div className="demo-float demo-float-top"><span className="float-icon"><ShoppingBag size={17} /></span><span><b>Pré-visualização da loja</b><small>Exemplo de interface do TakeTake</small></span><span className="float-check"><Check size={14} /></span></div>
           <div className="phone-frame">
             <div className="phone-top"><span>9:41</span><span className="phone-speaker" /><span>•••</span></div>
-            <div className="phone-store-head"><div className="store-logo"><Utensils size={19} /></div><div><b>Casa do Sabor</b><small>Exemplo de loja · Maputo</small></div><span className="store-status">ABERTO*</span></div>
+            <div className="phone-store-head"><div className="store-logo"><Utensils size={19} /></div><div><b>Casa do Sabor</b><small>Exemplo de loja · Maputo</small></div><span className="store-status">EXEMPLO</span></div>
             <div className="phone-welcome"><small>FEITO COM SABOR</small><h3>O que vai querer hoje?</h3><p>Escolha os seus favoritos.</p></div>
             <div className="phone-tabs"><b>Mais pedidos</b><span>Pratos</span><span>Bebidas</span></div>
             {menuItems.slice(0,2).map((item) => <div className="phone-product" key={item.name}><img src={item.image} alt="" /><div><b>{item.name}</b><small>{item.detail}</small><strong>{item.price}</strong></div><span className="demo-quantity">{cart[item.name] ?? 0}</span><button className="phone-add" type="button" onClick={() => addItem(item.name)} aria-label={`Adicionar ${item.name} ao pedido`}>+</button></div>)}
             <div className="phone-cart" aria-live="polite"><span><ShoppingBag size={15} /> {cartCount ? `${cartCount} ${cartCount === 1 ? "artigo" : "artigos"} no pedido` : "Experimente adicionar"}</span><b>{cartTotal.toLocaleString("pt-MZ")} MT</b>{cartCount > 0 && <button type="button" className="cart-clear" onClick={clearCart}>Limpar</button>}</div>
           </div>
-          <div className="demo-float demo-float-bottom"><span className="float-check"><Check size={14} /></span><span><b>Pedidos organizados</b><small>Encomendas num só lugar</small></span></div>
+          <div className="demo-float demo-float-bottom"><span className="float-check"><Check size={14} /></span><span><b>Resumo do pedido</b><small>Interacção ilustrativa</small></span></div>
           
         </div>
       </section>
@@ -81,7 +81,7 @@ export default function HomePage() {
       </div></section>
 
       <section className="section shell process-section" id="como-funciona"><div className="process-heading"><div><span className="section-label">COMO FUNCIONA</span><h2>Três passos para organizar<br />o percurso da encomenda.</h2></div><p>Uma ideia simples: facilitar a escolha ao cliente e dar à equipa uma referência comum para acompanhar os pedidos.</p></div>
-        <div className="process-grid"><article><span className="process-num">01</span><span className="process-icon"><Store size={22} /></span><h3>Prepare a sua loja</h3><p>Organize os produtos, as fotografias, os preços e as opções que o negócio disponibiliza.</p></article><article><span className="process-num">02</span><span className="process-icon"><QrCode size={22} /></span><h3>Partilhe o link</h3><p>Divulgue a loja nas redes sociais, em mensagens ou em materiais com QR Code.</p></article><article><span className="process-num">03</span><span className="process-icon"><ClipboardList size={22} /></span><h3>Acompanhe os pedidos</h3><p>Use uma visão organizada para consultar as encomendas e apoiar a preparação.</p></article></div>
+        <div className="process-grid"><article><span className="process-num">01</span><span className="process-icon"><Store size={22} /></span><h3>Prepare a sua loja</h3><p>Organize os produtos, as fotografias, os preços e as opções que o negócio disponibiliza.</p></article><article><span className="process-num">02</span><span className="process-icon"><QrCode size={22} /></span><h3>Partilhe o link</h3><p>Divulgue a loja nas redes sociais, em mensagens ou em materiais com QR Code.</p></article><article><span className="process-num">03</span><span className="process-icon"><ClipboardList size={22} /></span><h3>Acompanhe os pedidos</h3><p>A proposta é disponibilizar uma visão organizada para consultar as encomendas e apoiar a preparação.</p></article></div>
       </section>
 
       <section className="pricing-section" id="planos"><div className="shell"><div className="pricing-intro"><span className="section-label">PLANOS EM PROPOSTA</span><h2>Um ponto de partida claro<br />para o seu negócio.</h2><p>Valores de referência para discutir o âmbito do produto. Os planos e funcionalidades ainda precisam de validação antes de qualquer contratação.</p></div><div className="pricing-grid">{plans.map(plan => <article className={`price-card ${plan.featured ? "price-card-featured" : ""}`} key={plan.name}>{plan.featured && <span className="plan-ribbon">PARA CRESCER</span>}<span className="plan-name">{plan.name}</span><h3>{plan.note}</h3><p>{plan.description}</p><div className="price-value"><small>MT</small> {plan.price}<span>/ mês</span></div><div className="price-rule" /><span className="features-label">FUNCIONALIDADES PROPOSTAS</span><ul>{plan.features.map(feature => <li key={feature}><Check size={16} />{feature}</li>)}</ul><a className={`btn ${plan.featured ? "btn-primary" : "btn-secondary"}`} href="#contacto">Tenho interesse <ArrowRight size={16} /></a></article>)}</div><p className="pricing-note"><Clock3 size={15} /> Valores indicativos em meticais. Pagamentos online, taxas de transacção e condições de entrega devem ser confirmados antes da contratação.</p></div></section>
