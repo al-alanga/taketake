@@ -32,13 +32,13 @@
 | Area | Status | Evidence / limitation |
 |---|---|---|
 | Billing schema, RLS and grants | Implemented | Live migration applied; direct browser-role grants revoked |
-| Manual payment submission and review | Implemented; automated checks passed | [M5 workflow for merchant submission](https://github.com/al-alanga/taketake/actions/runs/46175943358); a real manual-payment transaction is still required |
+| Manual payment submission and review | Implemented; automated checks passed | [latest M5 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459933); a real manual-payment transaction is still required |
 | Private proof handling | Implemented | Live storage bucket verified private with a 10 MiB limit and PDF/JPG/PNG/WEBP MIME allowlist; access uses signed upload/download links |
-| Requested plan and subscription lifecycle | Implemented | Automated regression tests and live migration; plan activation occurs only after confirmation |
+| Requested plan and subscription lifecycle | Implemented | Automated regression tests, live migration, and rolled-back database-path checks; first-time subscription creation and activation occur only after confirmation |
 | M-Pesa Super Admin configuration | Implemented | Vault-backed secrets; host allowlist and environment checks |
 | Audit trail | Implemented | Automated tests assert secret values are not audit metadata |
-| Automated M5 checks | Passed | [Latest M5 workflow](https://github.com/al-alanga/taketake/actions/runs/46175943358): regression/M5 tests, ESLint, TypeScript and production build passed |
-| M4 automated and authenticated multi-tenant checks | Passed | [M4 workflow](https://github.com/al-alanga/taketake/actions/runs/46175943394): regression, authenticated integration, ESLint, TypeScript and production build passed |
+| Automated M5 checks | Passed | [latest M5 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459933): regression/M5 tests, ESLint, TypeScript and production build passed |
+| M4 automated and authenticated multi-tenant checks | Passed | [latest M4 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459872): regression, authenticated integration, ESLint, TypeScript and production build passed |
 | Live M-Pesa authentication | Pending | Requires valid sandbox credentials for the assigned Vodacom account |
 | Online payment initiation/callback | Intentionally gated | Must follow the provider's verified API and callback contract; do not guess protocol details |
 | Real sandbox end-to-end payment | Pending | Requires provider access and successful reconciliation |
@@ -52,6 +52,14 @@
 4. Run an end-to-end sandbox transaction and verify the payment ledger, audit trail and subscription state transition.
 5. Run a real manual-payment E2E in a controlled test tenant, including proof upload, platform-admin review and the resulting subscription state.
 6. Re-run the full M5 checks and create one `[MILESTONE]` deployment when Vercel quota permits.
+
+## Latest progress note (2026-11-28)
+
+- Commit `94068d5a7970bb2ea5aaeae90f793e3e6b45a966` passed the M5 workflow: regression/M5 tests, ESLint, TypeScript and production build.
+- The M4 technical workflow also passed on the same commit, including authenticated multi-tenant integration checks.
+- Applied migration `20261128210000_m5_no_subscription_before_payment_confirmation` to live Supabase.
+- A transactional database-path check exercised idempotent retry, rejected first payment without subscription creation, and confirmed first payment activating the requested plan. The test deliberately raised a sentinel exception inside a nested transaction so all fixture writes were rolled back; live counts remain zero for subscriptions, payments and billing audit events.
+- The above does not substitute for authenticated browser/API E2E or a live M-Pesa sandbox transaction.
 
 ## Validation notes
 
