@@ -65,3 +65,15 @@ test("subscription plan changes are deferred until payment confirmation", () => 
   assert.match(reviewFunction, /status = 'expired'/i);
   assert.match(reviewFunction, /plan_code = coalesce\(v_payment\.requested_plan_code, plan_code\)/i);
 });
+
+test("first-time rejected payment does not create a subscription before confirmation", () => {
+  const latestMigration = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
+  const submitFunction = latestMigration.slice(latestMigration.indexOf("create or replace function public.submit_billing_payment"), latestMigration.indexOf("create or replace function public.review_billing_payment"));
+  const reviewFunction = latestMigration.slice(latestMigration.indexOf("create or replace function public.review_billing_payment"));
+  assert.match(submitFunction, /Keep subscription_id NULL for a tenant with no existing subscription/i);
+  assert.doesNotMatch(submitFunction, /insert into public\.tenant_subscriptions/i);
+  assert.match(submitFunction, /v_subscription\.id/);
+  assert.match(reviewFunction, /if p_decision = 'confirmed' then/i);
+  assert.match(reviewFunction, /if v_payment\.subscription_id is null then[\s\S]*insert into public\.tenant_subscriptions/i);
+  assert.match(reviewFunction, /status = p_decision/);
+});
