@@ -11,6 +11,13 @@ test("M6 compatibility RPC uses valid PostgreSQL dollar quoting", () => {
   assert.doesNotMatch(migration, /\bas \$\s*select result\.order_id/i);
 });
 
+test("M6 checkout rejects SQL NULL and JSON null instead of creating an empty order", () => {
+  assert.match(migration, /p_items is null[\s\S]*?jsonb_typeof\(p_items\) is distinct from 'array'/i);
+  assert.match(migration, /p_fulfillment is null[\s\S]*?p_fulfillment not in \('pickup', 'delivery'\)/i);
+  assert.match(migration, /p_tracking_token_hash is null[\s\S]*?length\(p_tracking_token_hash\) <> 64/i);
+  assert.match(migration, /jsonb_array_length\(p_items\) < 1/i);
+});
+
 test("M6 applies promotion validity, limits and discount calculation inside atomic checkout", () => {
   assert.match(migration, /for update[\s\S]*promotion_unavailable/i);
   assert.match(migration, /v_subtotal < v_promotion\.minimum_subtotal_minor/i);
