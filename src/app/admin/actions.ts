@@ -77,7 +77,6 @@ export async function inviteTeamMemberAction(formData: FormData) {
     role,
   }, { onConflict: "tenant_id,user_id" });
   if (membershipError) {
-    await adminClient.auth.admin.deleteUser(invitation.user.id);
     redirect("/admin?erro=convite-associacao");
   }
 
