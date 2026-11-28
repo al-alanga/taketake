@@ -190,7 +190,15 @@ export default function HomePage() {
           </div>
           <div className="hero-proof">
             <span><CircleCheck size={16} /> A sua marca, não um marketplace</span>
-            <span><CircleCheck size={16} /> Planos a partir de 1.990 MT/mês</span>
+            <span><CircleCheck size={16} /> Experiência pensada para telemóvel</span>
+          </div>
+          <div className="hero-intent">
+            <span>O que pretende fazer?</span>
+            <div>
+              <a href="#loja-exemplo">Ver uma loja online <ArrowRight size={14} /></a>
+              <a href="#funcionamento">Organizar encomendas <ArrowRight size={14} /></a>
+              <a href="#precos">Comparar planos <ArrowRight size={14} /></a>
+            </div>
           </div>
           <p className="hero-disclaimer">Valores de referência. Funcionalidades em desenvolvimento e sujeitas a validação.</p>
         </div>
@@ -232,7 +240,7 @@ export default function HomePage() {
 
       <section className="proof-band">
         <div className="section-wrap proof-band-inner">
-          <span>UM FLUXO SIMPLES PARA</span>
+          <span>FEITO A PENSAR EM NEGÓCIOS DE RESTAURAÇÃO</span>
           <strong><Store size={17} /> Restaurantes</strong>
           <strong><Utensils size={17} /> Take-aways</strong>
           <strong><ShoppingBag size={17} /> Pastelarias</strong>
@@ -268,39 +276,32 @@ export default function HomePage() {
         <div className="showcase-note"><BadgeCheck size={16} /> O objectivo é tornar a escolha mais simples e mostrar o produto de forma concreta, antes de pedir ao visitante que tome uma decisão.</div>
       </section>
 
-      <section className="section-wrap outcomes-section" id="vantagens">
+      <section className="section-wrap intent-section" id="vantagens">
         <div className="section-heading">
-          <div><span className="section-kicker">O QUE MUDA NO DIA A DIA</span><h2>Mais do que um menu.<br />Uma forma de vender e organizar.</h2></div>
-          <p>O TakeTake junta a experiência de compra do cliente com as ferramentas que a sua equipa precisa para acompanhar os pedidos.</p>
+          <div><span className="section-kicker">ESCOLHA O SEU PERCURSO</span><h2>O que precisa de<br />resolver primeiro?</h2></div>
+          <p>Comece pelo objectivo mais importante para o seu negócio. O TakeTake está a ser desenvolvido para ligar a apresentação dos produtos à organização das encomendas.</p>
         </div>
-        <div className="outcome-grid">
-          {outcomes.map(({ icon: Icon, title, description }, index) => (
-            <article className="outcome-card" key={title}>
-              <div className="outcome-icon"><Icon size={22} /></div>
-              <span className="outcome-index">0{index + 1}</span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
+        <div className="intent-grid">
+          <a className="intent-card" href="#loja-exemplo">
+            <span className="intent-card-icon"><Store size={23} /></span><span className="intent-card-number">01 / A LOJA</span>
+            <h3>Quero apresentar os meus produtos online.</h3>
+            <p>Uma montra digital com a sua identidade, produtos, preços e opções para o cliente consultar no telemóvel.</p>
+            <span className="intent-card-link">Ver exemplo da loja <ArrowRight size={16} /></span>
+          </a>
+          <a className="intent-card intent-card-featured" href="#funcionamento">
+            <span className="intent-card-icon"><PackageCheck size={23} /></span><span className="intent-card-number">02 / A OPERAÇÃO</span>
+            <h3>Quero organizar melhor as encomendas.</h3>
+            <p>Perceba como a recepção e o acompanhamento dos pedidos podem ajudar a equipa a trabalhar com mais clareza.</p>
+            <span className="intent-card-link">Ver como funciona <ArrowRight size={16} /></span>
+          </a>
+          <a className="intent-card" href="#precos">
+            <span className="intent-card-icon"><Wallet size={23} /></span><span className="intent-card-number">03 / O INVESTIMENTO</span>
+            <h3>Quero perceber os planos e os custos.</h3>
+            <p>Compare as propostas de planos e identifique o que precisa de confirmar antes de tomar uma decisão.</p>
+            <span className="intent-card-link">Comparar planos <ArrowRight size={16} /></span>
+          </a>
         </div>
-      </section>
-
-      <section className="capabilities-section section-wrap" id="funcionalidades">
-        <div className="section-heading">
-          <div><span className="section-kicker">FERRAMENTAS PARA O DIA A DIA</span><h2>Do primeiro clique<br />à preparação do pedido.</h2></div>
-          <p>O TakeTake está a ser pensado para ligar a montra digital à operação diária, sem acrescentar complexidade desnecessária.</p>
-        </div>
-        <div className="capabilities-grid">
-          {capabilities.map(({ icon: Icon, title, description }, index) => (
-            <article className="capability-card" key={title}>
-              <div className="capability-icon"><Icon size={20} /></div>
-              <span className="capability-number">0{index + 1}</span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
-        </div>
-        <p className="feature-status"><Clock3 size={15} /> As funcionalidades apresentadas descrevem a direcção do produto; a disponibilidade de cada uma será confirmada à medida que o desenvolvimento avança.</p>
+        <p className="intent-status"><Clock3 size={15} /> O produto continua em desenvolvimento. Esta página apresenta a proposta de experiência, não funcionalidades já garantidas.</p>
       </section>
 
       <section className="workflow-section" id="funcionamento">
@@ -327,8 +328,8 @@ export default function HomePage() {
       <section className="pricing-section" id="precos">
         <div className="section-wrap">
           <div className="section-heading pricing-heading">
-            <div><span className="section-kicker">PREÇOS DE REFERÊNCIA</span><h2>Comece com o essencial.<br />Cresça quando fizer sentido.</h2></div>
-            <p>Escolha o plano conforme as necessidades do seu negócio. Sem comprar equipamento especial para começar.</p>
+            <div><span className="section-kicker">PLANOS EM PROPOSTA</span><h2>Escolha com clareza.<br />Invista com contexto.</h2></div>
+            <p>Estes valores são uma base de discussão, não preços finais de contratação. Compare a orientação de cada plano e confirme o âmbito antes de decidir.</p>
           </div>
           <div className="pricing-grid">
             {plans.map((plan) => (
@@ -366,8 +367,8 @@ export default function HomePage() {
       <section className="section-wrap contact-section" id="contacto">
         <div className="contact-panel">
           <div className="contact-symbol"><MessageCircle size={24} /></div>
-          <div><span className="section-kicker">CONHEÇA ANTES DE DECIDIR</span><h2>Veja como o TakeTake pode funcionar no seu negócio.</h2><p>Compare os planos e confirme as funcionalidades disponíveis antes de decidir investir.</p></div>
-          <a className="button button-light" href="#precos">Comparar planos <ArrowRight size={17} /></a>
+          <div><span className="section-kicker">PRÓXIMO PASSO</span><h2>Já sabe o que quer melhorar no seu negócio?</h2><p>Explore o exemplo, reveja o percurso e consulte os planos propostos. O TakeTake ainda está a ser desenvolvido.</p></div>
+          <a className="button button-light" href="#loja-exemplo">Explorar a experiência <ArrowRight size={17} /></a>
         </div>
         <div className="contact-footnote"><Clock3 size={15} /> O TakeTake está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial, não uma oferta de serviço já disponível.</div>
       </section>
