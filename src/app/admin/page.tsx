@@ -37,7 +37,7 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
       <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">PAGAMENTOS DA PLATAFORMA</span><h2>Integrações de pagamento</h2></div><span className="workspace-status">Super Admin</span></div>
         <p>Configure as credenciais M-Pesa Open API num formulário protegido. As chaves são guardadas no cofre seguro do Supabase e não ficam no código nem nas variáveis do Vercel.</p>
-        <Link className="btn btn-primary" href="/admin/mpesa">Configurar M-Pesa API</Link>
+        <div className="admin-payment-actions"><Link className="btn btn-primary" href="/admin/mpesa">Configurar M-Pesa API</Link><Link className="btn btn-secondary" href="/admin/billing">Rever pagamentos</Link></div>
       </section>
       <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">PROVISIONAMENTO</span><h2>Criar um estabelecimento</h2></div><span className="workspace-status">Admin protegido</span></div>
