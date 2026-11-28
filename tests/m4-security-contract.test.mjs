@@ -172,3 +172,15 @@ test("tenant provisioning rejects non-platform administrators and validates the 
   assert.match(source, /not exists \(select 1 from auth\.users u where u\.id = owner_user_id\)/i);
   assert.match(source, /insert into public\.audit_logs[\s\S]*?tenant\.created/i);
 });
+
+test("lead form reset uses a payment preference accepted by the API", async () => {
+  const page = await read("../src/app/page.tsx");
+  const api = await read("../src/app/api/leads/route.ts");
+  const resetStart = page.indexOf("setLeadForm({ name:");
+  assert.notEqual(resetStart, -1, "successful submission must reset the form");
+  const reset = page.slice(resetStart, page.indexOf("});", resetStart) + 3);
+  const match = reset.match(/paymentPreference:\s*"([^"]+)"/);
+  assert.ok(match, "reset must restore a payment preference");
+  const allowed = [...api.matchAll(/"((?:M-Pesa|e-Mola|Transferência)[^"]*)"/g)].map((item) => item[1]);
+  assert.ok(allowed.includes(match[1]), "reset preference must be accepted by the lead API");
+});
