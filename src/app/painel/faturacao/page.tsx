@@ -8,7 +8,7 @@ export default async function BillingPage() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/acesso?next=/painel/faturacao");
-  const { data: membership, error } = await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).limit(1).maybeSingle();
+  const { data: membership, error } = await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).in("role",["owner","manager"]).order("tenant_id",{ascending:true}).limit(1).maybeSingle();
   if (error || !membership || !["owner","manager"].includes(membership.role)) redirect("/painel");
   return <main className="workspace-page">
     <header className="workspace-top"><Link className="auth-brand" href="/painel">← Espaço de trabalho</Link><Link href="/" className="auth-brand">TakeTake<span>.</span></Link></header>
