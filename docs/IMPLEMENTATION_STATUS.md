@@ -314,3 +314,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] A CI da última ampliação (`b3bc409`) está pendente; aguardar resultado antes de considerar esta alteração consolidada.
 - [x] A política de marcos mantém-se: alterações normais em `main` não são um pedido de deployment; deployments manuais apenas em marcos identificados com `[MILESTONE]`, depois de validação técnica e funcional suficiente.
 - [ ] Integração com sessões reais multi-tenant permanece planeada para fase posterior, sem bloquear o desenvolvimento actual.
+
+
+### M4 — regressão adicional de catálogo e convites (2026-11-28)
+- [x] Suite de contratos ampliada para verificar a aceitação apenas de URLs HTTPS para imagens, limites de preço, estados permitidos e scoping por tenant nas mutações de produtos/categorias.
+- [x] Suite ampliada para verificar uso server-side da chave service-role e fluxo de convite/associação a membership, sem expor a chave em variáveis `NEXT_PUBLIC_*`.
+- [x] CI das suites anteriores passou em testes, lint, typecheck e build: https://github.com/al-alanga/taketake/actions/runs/46159562217.
+- [ ] A nova execução após o commit `2176b5b` está pendente: https://github.com/al-alanga/taketake/actions/runs/46159655720.
+- [x] Política de deployments mantida: sem deployment nesta intervenção; deployment manual apenas num marco identificado com `[MILESTONE]`, depois de consolidação do conjunto de alterações.
