@@ -1,6 +1,11 @@
 -- Restore least-privilege API grants for tenant operations.
 -- RLS remains the row-level boundary; SQL grants are required before policies can apply.
 -- Public clients may read storefront tables, with RLS restricting rows.
+revoke all privileges on table
+  public.tenants, public.memberships, public.locations, public.categories,
+  public.products, public.orders, public.order_items, public.audit_logs
+from anon, authenticated;
+
 revoke truncate, references, trigger on table
   public.tenants, public.memberships, public.locations, public.categories,
   public.products, public.orders, public.order_items, public.audit_logs
