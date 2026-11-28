@@ -43,9 +43,10 @@ begin
     or p_tracking_token_hash is null
     or length(p_tracking_token_hash) <> 64
     or p_items is null
-    or jsonb_typeof(p_items) is distinct from 'array'
-    or jsonb_array_length(p_items) < 1
-    or jsonb_array_length(p_items) > 50 then
+    or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'invalid_order_input' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 50 then
     raise exception 'invalid_order_input' using errcode = '22023';
   end if;
 
