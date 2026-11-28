@@ -11,7 +11,6 @@ import {
   Store,
   TrendingUp,
   Utensils,
-  Workflow,
 } from "lucide-react";
 
 const capabilities = [
@@ -222,7 +221,7 @@ export default function HomePage() {
         <div className="contact-panel">
           <div className="contact-symbol"><CircleDollarSign size={24} /></div>
           <div><span className="section-kicker">PRÓXIMO PASSO</span><h2>Vamos pôr o seu menu online?</h2><p>Estamos a construir uma forma mais simples de receber e gerir encomendas em Maputo.</p></div>
-          <a className="button button-light" href="mailto:ola@taketake.co.mz?subject=Quero%20conhecer%20o%20TakeTake">Manifestar interesse <ArrowRight size={17} /></a>
+          <a className="button button-light" href="#planos">Manifestar interesse <ArrowRight size={17} /></a>
         </div>
         <div className="contact-footnote"><Clock3 size={15} /> TakeTake está em fase inicial de desenvolvimento. As funcionalidades serão disponibilizadas progressivamente.</div>
       </section>
