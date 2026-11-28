@@ -47,5 +47,18 @@ export async function POST(request: Request) {
     const code = error?.code === "P0002" ? "plan_unavailable" : error?.code === "23505" ? "idempotency_conflict" : "payment_submission_failed";
     return NextResponse.json({ error: code }, { status: error?.code === "P0002" ? 404 : 400 });
   }
-  return NextResponse.json({ paymentId, status: "submitted" }, { status: 201 });
+  const { data: savedPayment, error: savedPaymentError } = await admin.from("billing_payments")
+    .select("id,status,amount_minor,currency")
+    .eq("id", paymentId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (savedPaymentError || !savedPayment) {
+    return NextResponse.json({ error: "payment_submission_status_unavailable" }, { status: 500 });
+  }
+  return NextResponse.json({
+    paymentId: savedPayment.id,
+    status: savedPayment.status,
+    amountMinor: savedPayment.amount_minor,
+    currency: savedPayment.currency,
+  }, { status: 200 });
 }
