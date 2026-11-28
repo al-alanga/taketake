@@ -134,3 +134,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] A chave usada para limite é hash SHA-256, não guarda o IP em texto simples na tabela de limites.
 - [ ] Confirmar o comportamento com pedidos repetidos reais e validar os cabeçalhos de IP confiáveis no deployment Vercel.
 - [ ] Executar lint, typecheck e build agrupados no marco M4 antes de publicar.
+
+
+## Revisão de protecção de endpoints — 2026-11-28
+- [x] Checkout: rate limiting agora é executado antes da leitura/validação do corpo, reduzindo abuso também com payloads inválidos.
+- [x] Checkout e tracking preferem `x-real-ip` antes de `x-forwarded-for` para derivar a chave de limite.
+- [ ] Validar no deployment Vercel quais cabeçalhos de origem são confiáveis; cabeçalhos encaminhados não devem ser assumidos como seguros fora do proxy controlado.
+- [ ] Executar testes HTTP repetidos para confirmar HTTP 429, janela de 60 segundos e recuperação.
+- [ ] Executar lint, typecheck e build no marco M4; não executados nesta intervenção.
+- [ ] O deployment de produção ainda não contém necessariamente estes últimos commits; publicação continua agrupada por marco.
