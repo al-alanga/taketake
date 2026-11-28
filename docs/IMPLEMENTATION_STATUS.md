@@ -107,3 +107,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - O deployment será solicitado apenas em marcos explicitamente definidos: M1 fundação e auth; M2 catálogo/storefront; M3 checkout e tracking; M4 operação comerciante/cozinha; M5 pagamentos e subscrições; M6 validação final.
 - Antes de cada marco, agrupar commits, rever diff, executar checks disponíveis e confirmar migrações; criar no máximo um deployment de validação por marco, salvo correcção crítica.
 - A API de criação de deployments atingiu limite diário. O deployment manual fica suspenso até quota disponível; continuar desenvolvimento e validações de código sem novas chamadas de criação.
+
+
+## Intervenção operacional adicional — 2026-11-28
+- [x] Adicionado refresh periódico (20 segundos) às páginas de encomendas e cozinha, sem criar deployments adicionais.
+- [x] A actualização de estado confirma que a linha foi efectivamente alterada; falhas concorrentes deixam de apresentar sucesso falso.
+- [x] Migração 0010 aplicada: alterações de estado são registadas em `audit_logs` com estado anterior/novo, referência pública, loja e actor autenticado quando disponível.
+- [ ] Testar refresh e transições com sessões de cada papel (owner, manager, staff, kitchen) no deployment do marco M4.
+- [ ] Validar o trigger de auditoria e isolamento entre tenants em cenário real de teste.
+- [ ] Confirmar que o comportamento de ignorar builds automáticos é correcto com commits normais e `[MILESTONE]`; ainda não testado por falta de quota.
