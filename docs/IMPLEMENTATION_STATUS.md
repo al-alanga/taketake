@@ -162,3 +162,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Pipeline GitHub Actions adicionada em `.github/workflows/m4-checks.yml` para testes, lint, TypeScript e build.
 - [ ] O check Vercel consultado no commit da pipeline reportou falha de limite de builds do plano. Isto não é resultado de falha do código nem substitui os resultados da pipeline GitHub Actions.
 - [ ] Não solicitar deployment `[MILESTONE]` até obter resultados verificáveis da CI e executar testes de integração.
+
+
+### Evidência de CI M4 — 28/11/2026
+- [x] GitHub Actions executou com sucesso o workflow `M4 technical checks` no commit `8887de08f2016b1755b459ba8da92e4d26171cdf`.
+- [x] Passaram as etapas: instalação de dependências, `npm test`, ESLint, TypeScript e build de produção.
+- Evidência: https://github.com/al-alanga/taketake/actions/runs/46149596646
+- [ ] A CI verde confirma os checks automatizados no repositório; não confirma a integração contra a instância real Supabase, testes de concorrência/isolamento multi-tenant, nem validação visual e funcional no deployment publicado.
+- [ ] Antes do deployment `[MILESTONE]`, concluir os testes integrados no ambiente adequado e rever as migrações pendentes no Supabase.
