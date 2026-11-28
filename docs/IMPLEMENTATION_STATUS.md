@@ -126,3 +126,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Teste de carga do limite (30 consultas por 60 segundos), resposta 429 e recuperação após janela.
 - [ ] Adicionar rotina de limpeza dos registos antigos e validar a origem IP confiável no ambiente Vercel.
 - [ ] Build/deployment desta revisão ainda pendente, respeitando a política de publicação por marcos.
+
+
+## Checkout público — protecção adicional 2026-11-28
+- [x] A API de criação de encomendas consulta a função central `consume_public_rate_limit` antes de criar a encomenda.
+- [x] Limite configurado: 20 tentativas por origem a cada 60 segundos; excesso responde HTTP 429.
+- [x] A chave usada para limite é hash SHA-256, não guarda o IP em texto simples na tabela de limites.
+- [ ] Confirmar o comportamento com pedidos repetidos reais e validar os cabeçalhos de IP confiáveis no deployment Vercel.
+- [ ] Executar lint, typecheck e build agrupados no marco M4 antes de publicar.
