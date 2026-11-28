@@ -14,6 +14,7 @@ const errorLabels:Record<string,string>={
  plan_unavailable:"Este plano já não está disponível. Actualize a página.",
  invalid_billing_request:"Verifique o plano, o método e o comprovativo.",
  payment_submission_failed:"Não foi possível registar o pagamento. Tente novamente.",
+ payment_already_pending:"Já existe um pagamento pendente para este estabelecimento. Aguarde a revisão antes de submeter outro.",
 };
 const money=(amount:number,currency:string)=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency}).format(amount/100);
 export default function BillingPaymentForm(){
