@@ -6,6 +6,11 @@ const migration = readFileSync(new URL("../supabase/migrations/20261128231000_m6
 const api = readFileSync(new URL("../src/app/api/orders/route.ts", import.meta.url), "utf8");
 const checkout = readFileSync(new URL("../src/app/loja/[slug]/storefront-checkout.tsx", import.meta.url), "utf8");
 
+test("M6 compatibility RPC uses valid PostgreSQL dollar quoting", () => {
+  assert.match(migration, /language sql\s+security definer\s+set search_path = ''\s+as \$\$[\s\S]*?\) result;\s+\$\$;/i);
+  assert.doesNotMatch(migration, /\bas \$\s*select result\.order_id/i);
+});
+
 test("M6 applies promotion validity, limits and discount calculation inside atomic checkout", () => {
   assert.match(migration, /for update[\s\S]*promotion_unavailable/i);
   assert.match(migration, /v_subtotal < v_promotion\.minimum_subtotal_minor/i);
