@@ -1,0 +1,29 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+const extensions: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export async function POST(request: Request) {
+  const userClient = await createClient();
+  const { data: { user }, error: userError } = await userClient.auth.getUser();
+  if (userError || !user) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const input = body as Record<string, unknown>;
+  const tenantId = typeof input.tenantId === "string" ? input.tenantId : "";
+  const contentType = typeof input.contentType === "string" ? input.contentType : "";
+  const size = typeof input.size === "number" ? input.size : 0;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId)
+    || !extensions[contentType] || size < 1 || size > 10 * 1024 * 1024) return NextResponse.json({ error: "invalid_proof_metadata" }, { status: 400 });
+  const { data: membership, error: membershipError } = await userClient.from("memberships")
+    .select("tenant_id,role").eq("tenant_id", tenantId).eq("user_id", user.id).maybeSingle();
+  if (membershipError || !membership || !["owner", "manager"].includes(membership.role)) return NextResponse.json({ error: "tenant_permission_required" }, { status: 403 });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return NextResponse.json({ error: "billing_not_configured" }, { status: 503 });
+  const admin = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  const path = `${tenantId}/${randomUUID()}.${extensions[contentType]}`;
+  const { data, error } = await admin.storage.from("billing-proofs").createSignedUploadUrl(path, { upsert: false });
+  if (error || !data) return NextResponse.json({ error: "proof_upload_unavailable" }, { status: 503 });
+  return NextResponse.json({ path, token: data.token, signedUrl: data.signedUrl, bucket: "billing-proofs" });
+}
