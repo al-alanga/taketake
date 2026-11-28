@@ -169,13 +169,13 @@ returns table(order_id uuid, public_reference text, total_minor integer)
 language sql
 security definer
 set search_path = ''
-as $
+as $$
   select result.order_id, result.public_reference, result.total_minor
   from public.create_public_order(
     p_slug, p_customer_name, p_customer_phone, p_fulfillment,
     p_delivery_address, p_customer_note, p_items, p_tracking_token_hash, null::text
   ) result;
-$;
+$$;
 
 revoke all on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) from public, anon, authenticated;
 grant execute on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) to service_role;
