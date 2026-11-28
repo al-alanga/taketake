@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signOutAction } from "../../acesso/actions";
 import { createCategoryAction, createProductAction, updateProductStatusAction, toggleCategoryAction } from "./actions";
 
 type Props = { searchParams: Promise<{ erro?: string; sucesso?: string }> };
@@ -33,7 +34,7 @@ export default async function CatalogPage({ searchParams }: Props) {
   const productRows = products ?? [];
   return (
     <main className="catalog-admin-page">
-      <header className="catalog-admin-header"><Link className="auth-brand" href="/">TakeTake<span>.</span></Link><nav><Link href="/painel">Painel</Link><form action="/acesso/sair" method="post"><button type="submit">Terminar sessão</button></form></nav></header>
+      <header className="catalog-admin-header"><Link className="auth-brand" href="/">TakeTake<span>.</span></Link><nav><Link href="/painel">Painel</Link><form action={signOutAction}><button type="submit">Terminar sessão</button></form></nav></header>
       <section className="catalog-admin-intro"><Link className="catalog-back-link" href="/painel">← Espaço de trabalho</Link><span className="section-label">GESTÃO DA LOJA</span><h1>Catálogo</h1><p>Organize as categorias e mantenha o menu publicado actualizado para os seus clientes.</p><div className="catalog-store-pill"><span /> {tenant?.name ?? "O seu estabelecimento"} {tenant?.slug && <><span className="catalog-store-separator">·</span><Link href={`/loja/${tenant.slug}`} target="_blank">Ver loja pública ↗</Link></>}</div></section>
       {params.erro && <p className="auth-alert catalog-notice" role="alert">{errors[params.erro] ?? "Não foi possível concluir a operação."}</p>}
       {params.sucesso && <p className="auth-success catalog-notice" role="status">{successes[params.sucesso] ?? "Alterações guardadas."}</p>}
