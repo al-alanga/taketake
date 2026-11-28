@@ -153,3 +153,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Rever cabeçalhos de origem atrás do proxy Vercel e confirmar que a chave de rate limit não pode ser manipulada pelo cliente.
 - [ ] Testes de integração ainda necessários: checkout válido/inválido, produto não publicado e de outro tenant, concorrência e rollback transaccional; tracking válido/inválido e HTTP 429; transições de estado autorizadas e negadas por papel/tenant.
 - [ ] Só solicitar deployment `[MILESTONE]` depois de todos os checks locais passarem e do diff/migrações serem revistos. Nenhum deployment foi solicitado nesta intervenção.
+
+
+### Actualização M4 — origem do rate limit (2026-11-28)
+- [x] Checkout e tracking deixaram de preferir o cabeçalho `x-real-ip`, que não deve ser tratado como confiável por si só.
+- [x] A extração actual percorre `x-forwarded-for` da direita para a esquerda e escolhe o primeiro valor que seja um IP válido; se não existir, usa `unknown`.
+- [ ] Confirmar em runtime, no ambiente Vercel real, a semântica e a cadeia de confiança dos cabeçalhos encaminhados. A validação de formato IP não prova a autenticidade do cabeçalho.
+- [x] Pipeline GitHub Actions adicionada em `.github/workflows/m4-checks.yml` para testes, lint, TypeScript e build.
+- [ ] O check Vercel consultado no commit da pipeline reportou falha de limite de builds do plano. Isto não é resultado de falha do código nem substitui os resultados da pipeline GitHub Actions.
+- [ ] Não solicitar deployment `[MILESTONE]` até obter resultados verificáveis da CI e executar testes de integração.
