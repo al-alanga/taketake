@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import BillingHistory from "./BillingHistory";
+import BillingPaymentForm from "./BillingPaymentForm";
 
 export default async function BillingPage() {
   const supabase = await createClient();
@@ -13,5 +14,6 @@ export default async function BillingPage() {
     <header className="workspace-top"><Link className="auth-brand" href="/painel">← Espaço de trabalho</Link><Link href="/" className="auth-brand">TakeTake<span>.</span></Link></header>
     <section className="workspace-welcome"><span className="section-label">CONTA E PAGAMENTOS</span><h1>Faturação do estabelecimento.</h1><p>Consulte o estado da subscrição e o histórico de pagamentos do seu estabelecimento.</p></section>
     <BillingHistory />
+    <BillingPaymentForm />
   </main>;
 }
