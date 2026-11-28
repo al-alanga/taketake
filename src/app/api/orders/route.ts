@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -17,9 +18,10 @@ export async function POST(request: NextRequest) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return json({ error: "O checkout ainda não está configurado." }, 503);
   const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const sourceIp = request.headers.get("x-real-ip")?.trim()
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || "unknown";
+  // Use the right-most valid address: proxies append their observed client address.
+  // Never trust x-real-ip, which may be supplied by the caller.
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()) ?? [];
+  const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0) ?? "unknown";
   const rateKey = createHash("sha256").update("taketake-checkout-v1:").update(sourceIp).digest("hex");
   const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
     p_key_hash: rateKey,
