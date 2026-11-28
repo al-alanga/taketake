@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+async function requireAdmin() {
+  const userClient = await createClient();
+  const { data: { user }, error } = await userClient.auth.getUser();
+  if (error || !user) return { response: NextResponse.json({ error: "authentication_required" }, { status: 401 }) };
+  const { data: admin, error: adminError } = await userClient.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (adminError || !admin) return { response: NextResponse.json({ error: "platform_admin_required" }, { status: 403 }) };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return { response: NextResponse.json({ error: "server_configuration_unavailable" }, { status: 503 }) };
+  return { user, admin: createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }) };
+}
+export async function GET() {
+  const auth = await requireAdmin();
+  if ("response" in auth) return auth.response;
+  const { data, error } = await auth.admin.rpc("admin_get_mpesa_configuration");
+  if (error) return NextResponse.json({ error: "configuration_read_failed" }, { status: 500 });
+  return NextResponse.json(data ?? { configured: false, enabled: false });
+}
+export async function PUT(request: Request) {
+  const auth = await requireAdmin();
+  if ("response" in auth) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "invalid_configuration" }, { status: 400 });
+  const input = body as Record<string, unknown>;
+  const environment = input.environment;
+  const serviceProviderCode = typeof input.serviceProviderCode === "string" ? input.serviceProviderCode.trim() : "";
+  const apiOrigin = typeof input.apiOrigin === "string" ? input.apiOrigin.trim() : "";
+  const apiKey = typeof input.apiKey === "string" ? input.apiKey.trim() : "";
+  const publicKey = typeof input.publicKey === "string" ? input.publicKey.trim() : "";
+  const enabled = input.enabled === true;
+  if ((environment !== "sandbox" && environment !== "production") || !/^[a-zA-Z0-9_-]{1,40}$/.test(serviceProviderCode)
+    || !/^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(apiOrigin) || (apiKey.length > 0 && apiKey.length > 4096)
+    || (publicKey.length > 0 && publicKey.length > 12000)) {
+    return NextResponse.json({ error: "invalid_configuration" }, { status: 400 });
+  }
+  if ((apiKey.length === 0) !== (publicKey.length === 0)) return NextResponse.json({ error: "provide_both_credentials_or_leave_both_blank" }, { status: 400 });
+  const { data, error } = await auth.admin.rpc("admin_save_mpesa_configuration", {
+    p_environment: environment, p_service_provider_code: serviceProviderCode, p_api_origin: apiOrigin,
+    p_country: "MZ", p_currency: "MZN", p_api_key: apiKey, p_public_key: publicKey,
+    p_enable: enabled, p_updated_by: auth.user.id,
+  });
+  if (error) return NextResponse.json({ error: error.code === "22023" ? "invalid_configuration" : "configuration_save_failed" }, { status: error.code === "22023" ? 400 : 500 });
+  return NextResponse.json(data);
+}
