@@ -268,3 +268,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [!] A primeira execução após introduzir `transition_order_status` falhou porque três testes antigos continuavam a exigir a implementação anterior (validação/UPDATE directamente na Server Action). O erro foi de contrato de teste desactualizado, não uma confirmação de falha do build.
 - [x] Actualizados os testes para verificar a máquina de estados na migração SQL, o limite específico do papel kitchen e o tenant enviado à RPC.
 - [ ] A nova execução CI para o commit `edcb46d` está em curso; aguardar resultado antes de considerar os testes consolidados.
+
+### M4 — migrações aplicadas e verificação de privilégios (2026-11-28)
+- [x] A execução CI do commit `edcb46d` passou: testes de regressão, ESLint, TypeScript e build de produção. Ver: https://github.com/al-alanga/taketake/actions/runs/46156690730
+- [x] Aplicadas ao Supabase as migrações `0013_api_table_grants.sql` e `0014_guard_order_status_transition.sql`; o registo de migrações confirma ambas.
+- [x] A verificação efectiva confirmou que `anon` não tem SELECT/INSERT/UPDATE/DELETE/TRUNCATE em encomendas; `authenticated` tem leitura das encomendas, mas não pode escrever directamente nelas; `transition_order_status(uuid,uuid,text)` é SECURITY DEFINER com `search_path` vazio, EXECUTE apenas para `authenticated` entre os papéis de API verificados.
+- [x] A auditoria detectou que a revogação inicial também retirou os privilégios de tabela do `service_role`, necessários aos fluxos de servidor que usam a chave de serviço. Aplicada uma migração correctiva e versionada em `0015_service_role_backend_grants.sql`; verificação posterior confirmou SELECT/INSERT/UPDATE/DELETE para `service_role` nas tabelas operacionais e leads, sem TRUNCATE.
+- [x] Removida do repositório a migração alternativa duplicada `0014_secure_order_status_transition.sql`, evitando duas migrações com o mesmo prefixo e definições divergentes.
+- [ ] A CI precisa de nova confirmação após os commits mais recentes que versionam a migração `0015` e removem a migração duplicada.
+- [ ] Ainda faltam testes de integração com sessões autenticadas reais de duas lojas, incluindo tentativas negativas por papel; privilégios/RLS verificados por SQL não substituem esses testes.
+- [ ] Não foi solicitado deployment `[MILESTONE]`.
