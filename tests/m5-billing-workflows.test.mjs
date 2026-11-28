@@ -215,7 +215,7 @@ test("only one unresolved payment can exist per tenant and the API explains the 
   const migration = readFileSync(new URL("../supabase/migrations/20261128223000_m5_single_pending_payment_per_tenant.sql", import.meta.url), "utf8");
   const route = readFileSync(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
   const form = readFileSync(new URL("../src/app/painel/faturacao/BillingPaymentForm.tsx", import.meta.url), "utf8");
-  assert.match(migration, /exists \(select 1 from public\\.billing_payments where tenant_id = p_tenant_id and status = 'submitted'\)/i);
+  assert.match(migration, /exists \(select 1 from public[.]billing_payments where tenant_id = p_tenant_id and status = 'submitted'\)/i);
   assert.match(migration, /raise exception 'payment_already_pending'/i);
   assert.match(route, /payment_already_pending/);
   assert.match(route, /status = code === "payment_already_pending" \? 409/);
