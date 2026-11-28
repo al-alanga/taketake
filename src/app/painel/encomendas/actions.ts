@@ -29,15 +29,18 @@ export async function updateOrderStatus(formData: FormData) {
   const nextStatus = String(formData.get("nextStatus") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) redirect("/painel/encomendas?erro=dados");
   const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"]);
-  const { data: order, error: orderError } = await supabase.from("orders")
-    .select("id,status,tenant_id").eq("id", orderId).eq("tenant_id", membership.tenant_id).maybeSingle();
-  if (orderError || !order) redirect("/painel/encomendas?erro=nao-encontrada");
-  const allowed = transitions[order.status] ?? [];
-  if (!allowed.includes(nextStatus)) redirect("/painel/encomendas?erro=transicao");
-  if (membership.role === "kitchen" && !["preparing", "ready"].includes(nextStatus)) redirect("/cozinha?erro=permissao");
-  const { data: updatedOrder, error } = await supabase.from("orders").update({ status: nextStatus, updated_at: new Date().toISOString() })
-    .eq("id", orderId).eq("tenant_id", membership.tenant_id).eq("status", order.status).select("id").maybeSingle();
-  if (error || !updatedOrder) redirect("/painel/encomendas?erro=actualizar");
+  if (!Object.values(transitions).some((statuses) => statuses.includes(nextStatus))) {
+    redirect("/painel/encomendas?erro=transicao");
+  }
+  if (membership.role === "kitchen" && !["preparing", "ready"].includes(nextStatus)) {
+    redirect("/cozinha?erro=permissao");
+  }
+  const { data: changed, error } = await supabase.rpc("transition_order_status", {
+    p_order_id: orderId,
+    p_tenant_id: membership.tenant_id,
+    p_next_status: nextStatus,
+  });
+  if (error || changed !== true) redirect("/painel/encomendas?erro=actualizar");
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
   redirect(membership.role === "kitchen" ? "/cozinha?actualizada=1" : "/painel/encomendas?actualizada=1");
