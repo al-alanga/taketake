@@ -203,6 +203,7 @@ test("idempotency key is bound to tenant, plan, method, proof and submitter afte
   const transactionalTest = readFileSync(new URL("../supabase/tests/m5_billing_lifecycle.sql", import.meta.url), "utf8");
   assert.match(transactionalTest, /idempotent retry returned a different payment/i);
   assert.match(transactionalTest, /reused idempotency key with different plan was accepted/i);
+  assert.match(transactionalTest, /reused idempotency key with different proof was accepted/i);
   assert.match(transactionalTest, /rejected payment left a subscription/i);
   assert.match(transactionalTest, /confirmation did not activate requested plan/i);
   assert.match(transactionalTest, /plan changed before payment confirmation/i);
