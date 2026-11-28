@@ -5,19 +5,37 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function response(body: Record<string, unknown>, status: number) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+}
+
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token") ?? "";
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return NextResponse.json({ error: "Ligação de acompanhamento inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return response({ error: "Ligação de acompanhamento inválida." }, 400);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return NextResponse.json({ error: "A consulta de encomendas não está configurada." }, { status: 503 });
+  if (!url || !key) return response({ error: "A consulta de encomendas não está configurada." }, 503);
+
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const clientKey = createHash("sha256").update("taketake-track-v1:").update(forwarded).digest("hex");
   const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
+    p_key_hash: clientKey,
+    p_limit: 30,
+    p_window_seconds: 60,
+  });
+  if (rateError) {
+    console.error("Order tracking rate limit failed:", rateError.code);
+    return response({ error: "A consulta está temporariamente indisponível." }, 503);
+  }
+  if (allowed !== true) return response({ error: "Demasiadas consultas. Aguarde um minuto e tente novamente." }, 429);
+
   const hash = createHash("sha256").update(token).digest("hex");
   const { data, error } = await supabase.rpc("get_public_order_status", { p_tracking_token_hash: hash });
   if (error) {
     console.error("Order tracking failed:", error.code);
-    return NextResponse.json({ error: "Não foi possível consultar a encomenda." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    return response({ error: "Não foi possível consultar a encomenda." }, 500);
   }
-  if (!Array.isArray(data) || !data[0]) return NextResponse.json({ error: "Encomenda não encontrada. Confirme a ligação privada." }, { status: 404, headers: { "Cache-Control": "no-store" } });
-  return NextResponse.json({ order: data[0] }, { headers: { "Cache-Control": "no-store" } });
+  if (!Array.isArray(data) || !data[0]) return response({ error: "Encomenda não encontrada. Confirme a ligação privada." }, 404);
+  return response({ order: data[0] }, 200);
 }
