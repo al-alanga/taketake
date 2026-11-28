@@ -60,5 +60,5 @@ export async function POST(request: Request) {
     status: savedPayment.status,
     amountMinor: savedPayment.amount_minor,
     currency: savedPayment.currency,
-  }, { status: 200 });
+  }, { status: 200, headers: { "Cache-Control": "no-store, private" } });
 }
