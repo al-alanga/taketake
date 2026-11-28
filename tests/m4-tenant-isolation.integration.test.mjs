@@ -184,6 +184,35 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     assert.equal(after.status, before[0].status, "Tenant A order must remain unchanged");
   });
 
+  await t.test("tenant A cannot transition tenant B order through the privileged RPC", async () => {
+    const { data: orders, error: selectError } = await tenantB
+      .from("orders")
+      .select("id, status")
+      .eq("tenant_id", env.tenantBId)
+      .limit(1);
+    assert.ifError(selectError);
+    assert.ok(orders?.length, "Configure at least one dedicated order fixture for tenant B");
+
+    const before = orders[0];
+    const { data, error } = await tenantA.rpc("transition_order_status", {
+      p_order_id: before.id,
+      p_tenant_id: env.tenantBId,
+      p_next_status: "cancelled",
+    });
+
+    assert.ifError(error);
+    assert.equal(data, false, "Cross-tenant status transition must be rejected by the privileged RPC");
+
+    const { data: after, error: afterError } = await tenantB
+      .from("orders")
+      .select("id, status")
+      .eq("id", before.id)
+      .eq("tenant_id", env.tenantBId)
+      .single();
+    assert.ifError(afterError);
+    assert.equal(after.status, before.status, "Tenant B order status must remain unchanged");
+  });
+
   await t.test("authenticated API users cannot update order status directly", async () => {
     const { data: orders, error: selectError } = await tenantA
       .from("orders")
