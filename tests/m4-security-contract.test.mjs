@@ -184,3 +184,11 @@ test("lead form reset uses a payment preference accepted by the API", async () =
   const allowed = [...api.matchAll(/"((?:M-Pesa|e-Mola|Transferência)[^"]*)"/g)].map((item) => item[1]);
   assert.ok(allowed.includes(match[1]), "reset preference must be accepted by the lead API");
 });
+
+test("checkout maps expected SQL validation errors separately from unexpected service failures", async () => {
+  const source = await read("../src/app/api/orders/route.ts");
+  assert.match(source, /\["22023", "22003"\]\.includes\(error\.code\)/);
+  assert.match(source, /error\.code === "P0002"[\s\S]*?404/);
+  assert.match(source, /temporariamente indisponível[\s\S]*?503/);
+  assert.doesNotMatch(source, /if \(error \|\| !Array\.isArray\(data\)[\s\S]{0,250}return json\(\{ error: "Não foi possível registar a encomenda[\s\S]*?400/);
+});
