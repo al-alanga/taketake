@@ -18,7 +18,8 @@ Atualizado: 2026-11-28
 - [x] Interface e acção server-side para provisionamento administrativo de lojas; exige proprietário já existente no Supabase Auth.
 - [x] RPC `admin_create_tenant` com verificação SQL do papel de administrador, criação transaccional da loja/associação e registo de auditoria.
 - [ ] Convite seguro por email para equipa e proprietários (sem serviço administrativo de credenciais exposto ao browser).
-- [ ] Aplicar migrações `0004` e `0005` no Supabase e criar o primeiro administrador por processo operacional autorizado.
+- [x] Aplicadas no projecto Supabase `taketake` as migrações de base, leads, guardião de administradores e provisionamento administrativo.
+- [ ] Criar o primeiro administrador por processo operacional autorizado; ainda não foi inserido nenhum utilizador em `platform_admins`.
 - [ ] Executar lint, typecheck e build reais; validar publicação e fluxos de autenticação.
 - [ ] Testar isolamento de tenants e permissões com contas distintas.
 
@@ -37,4 +38,4 @@ Atualizado: 2026-11-28
 Antes do checkout público, implementar endpoint/RPC validado que identifique tenant por slug, aceite apenas produtos publicados desse tenant, recalcule preços no servidor, valide entrega e campos obrigatórios, grave pedido e linhas atomicamente, devolva token de tracking uma única vez e guarde apenas o hash, limite abuso e não exponha dados pessoais ou hashes.
 
 ## Estado de validação
-As alterações de código descritas acima ainda precisam de build/testes reais e aplicação da nova migração no Supabase. Não considerar B0 fechado até existir evidência desses passos.
+As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação Vercel do último commit ainda não foi localizada; lint, typecheck, build de produção, convite por email e testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
