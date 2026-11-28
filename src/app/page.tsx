@@ -23,11 +23,26 @@ const faqs = [
 
 export default function HomePage() {
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [leadStatus, setLeadStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [leadForm, setLeadForm] = useState({ name: "", business: "", phone: "", email: "", interest: "Quero conhecer os planos", website: "", consent: false });
   const cartCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
   const cartTotal = useMemo(() => menuItems.reduce((sum, item) => sum + (Number(item.price.replace(/[^0-9]/g, "")) * (cart[item.name] ?? 0)), 0), [cart]);
   const addItem = (name: string) => setCart(current => ({ ...current, [name]: (current[name] ?? 0) + 1 }));
   const removeItem = (name: string) => setCart(current => { const next = { ...current }; const quantity = (next[name] ?? 0) - 1; if (quantity > 0) next[name] = quantity; else delete next[name]; return next; });
   const clearCart = () => setCart({});
+  const submitLead = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!leadForm.consent) return;
+    setLeadStatus("sending");
+    try {
+      const response = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(leadForm) });
+      if (!response.ok) throw new Error("Não foi possível enviar o pedido.");
+      setLeadStatus("success");
+      setLeadForm({ name: "", business: "", phone: "", email: "", interest: "Quero conhecer os planos", website: "", consent: false });
+    } catch {
+      setLeadStatus("error");
+    }
+  };
 
   return (
     <main id="inicio">
@@ -88,7 +103,7 @@ export default function HomePage() {
 
       <section className="section shell faq-section" id="faq"><div className="faq-heading"><span className="section-label">PERGUNTAS FREQUENTES</span><h2>O que deve saber<br />antes de avançar.</h2><p>Uma visão honesta da proposta e do estado actual do produto.</p></div><div className="faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={18} /></summary><p>{answer}</p></details>)}</div></section>
 
-      <section className="contact-section" id="contacto"><div className="shell contact-inner"><div><span className="section-label">PRÓXIMO PASSO</span><h2>Vamos falar sobre as encomendas<br />do seu negócio?</h2><p>Consulte a proposta do TakeTake e acompanhe a evolução do produto. A contratação ainda não está aberta.</p></div><a className="btn btn-light" href="#planos">Rever os planos <ArrowRight size={17} /></a></div></section>
+      <section className="contact-section" id="contacto"><div className="shell contact-layout"><div className="contact-copy"><span className="section-label">PRÓXIMO PASSO</span><h2>Vamos falar sobre as encomendas<br />do seu negócio?</h2><p>Deixe os seus contactos para receber informações sobre os planos e a disponibilidade do TakeTake. A contratação ainda não está aberta.</p><div className="contact-points"><span><Check size={15} /> Sem compromisso</span><span><Check size={15} /> Informação sobre disponibilidade</span></div></div><form className="lead-form" onSubmit={submitLead} noValidate><h3>Manifeste o seu interesse</h3><p>Preencha os dados e entraremos em contacto quando possível.</p><div className="lead-fields"><label>O seu nome<input required minLength={2} maxLength={100} autoComplete="name" value={leadForm.name} onChange={e => setLeadForm(v => ({ ...v, name: e.target.value }))} placeholder="Nome e apelido" /></label><label>Nome do negócio<input required minLength={2} maxLength={120} autoComplete="organization" value={leadForm.business} onChange={e => setLeadForm(v => ({ ...v, business: e.target.value }))} placeholder="Nome do restaurante ou negócio" /></label><label>Telefone<input required minLength={7} maxLength={30} autoComplete="tel" value={leadForm.phone} onChange={e => setLeadForm(v => ({ ...v, phone: e.target.value }))} placeholder="+258 ..." /></label><label>Email (opcional)<input type="email" maxLength={254} autoComplete="email" value={leadForm.email} onChange={e => setLeadForm(v => ({ ...v, email: e.target.value }))} placeholder="nome@empresa.co.mz" /></label><label className="lead-interest">O que gostaria de saber?<select value={leadForm.interest} onChange={e => setLeadForm(v => ({ ...v, interest: e.target.value }))}><option>Quero conhecer os planos</option><option>Quero saber quando estará disponível</option><option>Quero discutir as necessidades do meu negócio</option></select></label><label className="lead-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={leadForm.website} onChange={e => setLeadForm(v => ({ ...v, website: e.target.value }))} /></label><label className="lead-consent"><input type="checkbox" required checked={leadForm.consent} onChange={e => setLeadForm(v => ({ ...v, consent: e.target.checked }))} /><span>Autorizo o uso destes dados para responder ao meu pedido. Consulte a <a href="/privacidade" target="_blank" rel="noreferrer">política de privacidade</a>.</span></label></div><button className="btn btn-primary lead-submit" type="submit" disabled={leadStatus === "sending"}>{leadStatus === "sending" ? "A enviar..." : "Enviar pedido de informação"} <ArrowRight size={16} /></button><p className={`lead-feedback ${leadStatus}`} role="status" aria-live="polite">{leadStatus === "success" ? "Pedido registado. Obrigado pelo interesse." : leadStatus === "error" ? "Não foi possível registar o pedido. Tente novamente mais tarde." : "Os campos com informação obrigatória devem ser preenchidos."}</p></form></div></section>
 
       <footer className="footer">
         <div className="shell footer-main">
