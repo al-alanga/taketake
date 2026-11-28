@@ -69,3 +69,15 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - M-Pesa carteira, e-Mola e transferência bancária: fluxo manual com referência e comprovativo, revisão administrativa e registo do resultado.
 - Não activar plano nem renovar período apenas com base no upload do comprovativo. Validar valor, destinatário, referência e transacção antes de activar.
 - Ainda não há integração de API, armazenamento de comprovativos nem painel de revisão implementados nesta alteração; esses são os próximos blocos.
+
+
+## Checkout público B2 — intervenção 2026-11-28
+- [x] Carrinho de visitante na página da loja, com quantidades e total indicativo.
+- [x] Formulário de checkout sem conta global: nome, telefone, levantamento/entrega, endereço condicional e observações.
+- [x] API server-side valida slug, campos, quantidades e IDs; não aceita preços enviados pelo browser.
+- [x] RPC transaccional `create_public_order` aplicada no Supabase; confirma loja activa, valida produtos publicados do mesmo tenant, recalcula preços, grava encomenda e linhas atomicamente.
+- [x] Token de acompanhamento aleatório gerado no servidor; a base guarda apenas SHA-256.
+- [ ] Implementar consulta de estado de encomenda usando token e comparação de hash; a página de acompanhamento é apenas um placeholder nesta fase.
+- [ ] Implementar rate limiting, protecção contra abuso e testes de duplicação/concorrência.
+- [ ] Validar no deployment publicado: pedido válido, produto de outro tenant, produto não publicado, quantidade inválida, endereço de entrega em falta e falha transaccional.
+- [ ] Cobrança online/M-Pesa e pagamentos manuais com comprovativo são fluxos separados e ainda não integrados no checkout de encomendas.
