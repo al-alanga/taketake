@@ -288,3 +288,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [!] A política `orders_update_operations` existe para papéis operacionais, mas o UPDATE directo continua revogado por ACL. O fluxo de mudança de estado deve permanecer via RPC protegida.
 - [ ] A auditoria SQL não substitui testes com JWTs/sessões reais para duas lojas; ainda faltam testes negativos de tenant cruzado e verificação dos papéis em execução.
 - [ ] Não foi solicitado deployment `[MILESTONE]`.
+
+
+### M4 — harness de integração multi-tenant (2026-11-28)
+- [x] Criado `tests/m4-tenant-isolation.integration.test.mjs`, com autenticação real via Supabase Auth (chave anon + email/password, sem service-role) para dois utilizadores de teste de tenants distintos.
+- [x] O teste verifica memberships próprias, ausência de leitura de memberships/encomendas/produtos/categorias do tenant alheio e bloqueio de UPDATE directo do estado de encomendas.
+- [x] Adicionado comando `npm run test:integration`. O teste é opt-in: quando faltam variáveis de ambiente, fica explicitamente skipped; isso não conta como validação real de isolamento.
+- [ ] Para execução real, configurar num ambiente seguro: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `M4_TENANT_A_ID`, `M4_TENANT_B_ID`, `M4_TENANT_A_EMAIL`, `M4_TENANT_A_PASSWORD`, `M4_TENANT_B_EMAIL`, `M4_TENANT_B_PASSWORD`. Usar contas de teste dedicadas com membership já criado em cada tenant; nunca guardar credenciais no repositório nem usar a chave service-role neste teste.
+- [ ] A execução integrada ainda precisa de ser feita com as variáveis de ambiente e contas de teste configuradas. Não foram criados utilizadores, memberships nem encomendas de teste na base de dados de produção.
+- [ ] CI e build após estes commits ainda precisam de confirmação; não foi solicitado deployment `[MILESTONE]`.
