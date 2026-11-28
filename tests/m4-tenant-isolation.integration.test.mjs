@@ -25,7 +25,7 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
 }, async (t) => {
   const makeClient = () =>
     createClient(env.url, env.anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
+      auth: { persistSession: false, autoRefreshToken: true },
     });
 
   const signIn = async (email, password) => {
