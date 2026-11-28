@@ -1,4 +1,7 @@
-import { ArrowRight, Check, ChevronDown, ChefHat, ClipboardList, Clock3, Instagram, Menu, QrCode, ShoppingBag, Smartphone, Store, Utensils, Wallet, X } from "lucide-react";
+"use client";
+
+import { useMemo, useState } from "react";
+import { ArrowRight, Check, ChevronDown, ChefHat, ClipboardList, Clock3, QrCode, ShoppingBag, Smartphone, Store, Utensils } from "lucide-react";
 
 const menuItems = [
   { name: "Hambúrguer da Casa", detail: "Queijo, alface e molho especial", price: "450 MT", image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=85" },
@@ -13,12 +16,17 @@ const plans = [
 
 const faqs = [
   ["O cliente precisa de instalar uma aplicação?", "Não. A proposta é que a loja abra no navegador do telemóvel através de um link, sem exigir a instalação de uma app."],
-  ["A loja pode ter a identidade do meu negócio?", "Sim. O TakeTake está a ser concebido para cada negócio apresentar os seus produtos com a sua própria identidade, sem depender de um marketplace."],
+  ["A loja pode ter a identidade do meu negócio?", "Sim. A proposta é permitir que cada negócio apresente os seus produtos com identidade própria, sem depender de um marketplace."],
   ["O TakeTake já está disponível?", "Ainda está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial e precisam de validação antes da contratação."],
   ["Os pagamentos online estão incluídos?", "As opções de pagamento, eventuais taxas e as condições de entrega ainda precisam de ser confirmadas. As integrações de pagamento ainda não foram confirmadas como disponíveis."],
 ];
 
 export default function HomePage() {
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const cartCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+  const cartTotal = useMemo(() => menuItems.reduce((sum, item) => sum + (Number(item.price.replace(/[^0-9]/g, "")) * (cart[item.name] ?? 0)), 0), [cart]);
+  const addItem = (name: string) => setCart(current => ({ ...current, [name]: (current[name] ?? 0) + 1 }));
+
   return (
     <main id="inicio">
       <header className="topbar">
@@ -46,8 +54,8 @@ export default function HomePage() {
             <div className="phone-store-head"><div className="store-logo"><Utensils size={19} /></div><div><b>Casa do Sabor</b><small>Exemplo de loja · Maputo</small></div><span className="store-status">ABERTO*</span></div>
             <div className="phone-welcome"><small>FEITO COM SABOR</small><h3>O que vai querer hoje?</h3><p>Escolha os seus favoritos.</p></div>
             <div className="phone-tabs"><b>Mais pedidos</b><span>Pratos</span><span>Bebidas</span></div>
-            {menuItems.slice(0,2).map((item) => <div className="phone-product" key={item.name}><img src={item.image} alt="" /><div><b>{item.name}</b><small>{item.detail}</small><strong>{item.price}</strong></div><span className="phone-add">+</span></div>)}
-            <div className="phone-cart"><span><ShoppingBag size={15} /> Exemplo de pedido</span><b>1.100 MT <ArrowRight size={14} /></b></div>
+            {menuItems.slice(0,2).map((item) => <div className="phone-product" key={item.name}><img src={item.image} alt="" /><div><b>{item.name}</b><small>{item.detail}</small><strong>{item.price}</strong></div><button className="phone-add" type="button" onClick={() => addItem(item.name)} aria-label={`Adicionar ${item.name} ao pedido`}>+</button></div>)}
+            <div className="phone-cart"><span><ShoppingBag size={15} /> {cartCount ? `${cartCount} ${cartCount === 1 ? "artigo" : "artigos"} no pedido` : "Experimente adicionar"}</span><b>{cartTotal.toLocaleString("pt-MZ")} MT</b></div>
           </div>
           <div className="demo-float demo-float-bottom"><span className="float-check"><Check size={14} /></span><span><b>Pedidos organizados</b><small>Encomendas num só lugar</small></span></div>
           
@@ -57,7 +65,7 @@ export default function HomePage() {
       <section className="audience-strip"><div className="shell audience-inner"><span>UMA SOLUÇÃO PENSADA PARA</span><b><Store size={17} /> Restaurantes</b><b><Utensils size={17} /> Take-aways</b><b><ShoppingBag size={17} /> Pastelarias</b><b><ChefHat size={17} /> Cozinhas independentes</b></div></section>
 
       <section className="section shell" id="problema">
-        <div className="section-intro"><span className="section-label">MENOS CONFUSÃO NO DIA-A-DIA</span><h2>Encomendar deve ser simples.<br /><span>Gerir também.</span></h2><p>Quando os pedidos chegam por canais diferentes, é mais difícil acompanhar detalhes e prioridades. O TakeTake está a ser pensado para ligar a escolha do cliente ao trabalho da equipa.</p></div>
+        <div className="section-intro"><span className="section-label">MENOS CONFUSÃO NO DIA-A-DIA</span><h2>Encomendar deve ser simples.<br /><span>Gerir também.</span></h2><p>Quando os pedidos chegam por canais diferentes, é mais difícil acompanhar detalhes e prioridades. A proposta do TakeTake é ligar a escolha do cliente ao trabalho da equipa.</p></div>
         <div className="value-grid">
           <article className="value-card"><span className="value-icon orange"><Store size={22} /></span><small>01 · PARA O CLIENTE</small><h3>Uma montra digital com a sua marca</h3><p>Apresente produtos, descrições e preços num menu acessível através de um link que pode partilhar.</p></article>
           <article className="value-card"><span className="value-icon green"><ClipboardList size={22} /></span><small>02 · PARA A EQUIPA</small><h3>Pedidos com informação organizada</h3><p>Tenha uma visão mais clara dos artigos pedidos e do estado de preparação de cada encomenda.</p></article>
@@ -67,7 +75,7 @@ export default function HomePage() {
 
       <section className="store-section" id="loja"><div className="shell store-layout">
         <div className="store-copy"><span className="section-label">VEJA A EXPERIÊNCIA</span><h2>Uma loja que apresenta<br />os seus produtos com clareza.</h2><p>Uma pré-visualização de como um menu online pode organizar categorias, fotografias, descrições e preços. Os produtos apresentados são fictícios.</p><ul><li><Check size={16} /> Produtos organizados por categoria</li><li><Check size={16} /> Preços e descrições fáceis de consultar</li><li><Check size={16} /> Experiência pensada para ecrãs pequenos</li></ul><a className="inline-link" href="#como-funciona">Perceber como funciona <ArrowRight size={16} /></a></div>
-        <div className="catalog-preview"><div className="catalog-top"><div><span className="catalog-avatar"><Utensils size={18} /></span><span><b>Casa do Sabor</b><small>Menu de exemplo</small></span></div><span className="catalog-tag">DEMONSTRAÇÃO</span></div><div className="catalog-heading"><small>ESCOLHA OS SEUS FAVORITOS</small><h3>Popular nesta semana</h3><p>Uma amostra ilustrativa do menu.</p></div><div className="catalog-items">{menuItems.map(item => <article className="catalog-item" key={item.name}><img src={item.image} alt={item.name} loading="lazy" /><div><small>EXEMPLO DE PRODUTO</small><h4>{item.name}</h4><p>{item.detail}</p><b>{item.price}</b></div><span className="catalog-plus">+</span></article>)}</div><div className="catalog-bottom"><span><Smartphone size={15} /> Vista adaptada a telemóvel</span><span>Menu de demonstração</span></div></div>
+        <div className="catalog-preview"><div className="catalog-top"><div><span className="catalog-avatar"><Utensils size={18} /></span><span><b>Casa do Sabor</b><small>Menu de exemplo</small></span></div><span className="catalog-tag">DEMONSTRAÇÃO</span></div><div className="catalog-heading"><small>ESCOLHA OS SEUS FAVORITOS</small><h3>Popular nesta semana</h3><p>Uma amostra ilustrativa do menu.</p></div><div className="catalog-items">{menuItems.map(item => <article className="catalog-item" key={item.name}><img src={item.image} alt={item.name} loading="lazy" /><div><small>EXEMPLO DE PRODUTO</small><h4>{item.name}</h4><p>{item.detail}</p><b>{item.price}</b></div><button className="catalog-plus" type="button" onClick={() => addItem(item.name)} aria-label={`Adicionar ${item.name} ao pedido`}>+</button></article>)}</div><div className="catalog-bottom"><span><Smartphone size={15} /> Vista adaptada a telemóvel</span><span>{cartCount ? `${cartCount} artigo(s) · ${cartTotal.toLocaleString("pt-MZ")} MT` : "Experimente adicionar produtos"}</span></div></div>
       </div></section>
 
       <section className="section shell process-section" id="como-funciona"><div className="process-heading"><div><span className="section-label">COMO FUNCIONA</span><h2>Três passos para organizar<br />o percurso da encomenda.</h2></div><p>Uma ideia simples: facilitar a escolha ao cliente e dar à equipa uma referência comum para acompanhar os pedidos.</p></div>
