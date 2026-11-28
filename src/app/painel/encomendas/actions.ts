@@ -35,9 +35,9 @@ export async function updateOrderStatus(formData: FormData) {
   const allowed = transitions[order.status] ?? [];
   if (!allowed.includes(nextStatus)) redirect("/painel/encomendas?erro=transicao");
   if (membership.role === "kitchen" && !["preparing", "ready"].includes(nextStatus)) redirect("/cozinha?erro=permissao");
-  const { error } = await supabase.from("orders").update({ status: nextStatus, updated_at: new Date().toISOString() })
-    .eq("id", orderId).eq("tenant_id", membership.tenant_id).eq("status", order.status);
-  if (error) redirect("/painel/encomendas?erro=actualizar");
+  const { data: updatedOrder, error } = await supabase.from("orders").update({ status: nextStatus, updated_at: new Date().toISOString() })
+    .eq("id", orderId).eq("tenant_id", membership.tenant_id).eq("status", order.status).select("id").maybeSingle();
+  if (error || !updatedOrder) redirect("/painel/encomendas?erro=actualizar");
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
   redirect(membership.role === "kitchen" ? "/cozinha?actualizada=1" : "/painel/encomendas?actualizada=1");
