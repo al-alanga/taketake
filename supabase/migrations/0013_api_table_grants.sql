@@ -4,12 +4,12 @@
 revoke all privileges on table
   public.tenants, public.memberships, public.locations, public.categories,
   public.products, public.orders, public.order_items, public.audit_logs
-from anon, authenticated;
+from public, anon, authenticated;
 
 revoke truncate, references, trigger on table
   public.tenants, public.memberships, public.locations, public.categories,
   public.products, public.orders, public.order_items, public.audit_logs
-from anon, authenticated, service_role;
+from public, anon, authenticated, service_role;
 
 grant select on table public.tenants, public.products, public.categories to anon;
 grant select on table
