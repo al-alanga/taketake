@@ -13,7 +13,7 @@ create or replace function public.create_public_order(
   p_customer_note text,
   p_items jsonb,
   p_tracking_token_hash text,
-  p_promotion_code text default null
+  p_promotion_code text
 )
 returns table(order_id uuid, public_reference text, total_minor integer, discount_minor integer)
 language plpgsql
@@ -154,6 +154,31 @@ begin
 end;
 $$;
 
+-- Backward-compatible RPC signature for the currently deployed checkout until M6 is released.
+create or replace function public.create_public_order(
+  p_slug text,
+  p_customer_name text,
+  p_customer_phone text,
+  p_fulfillment text,
+  p_delivery_address text,
+  p_customer_note text,
+  p_items jsonb,
+  p_tracking_token_hash text
+)
+returns table(order_id uuid, public_reference text, total_minor integer)
+language sql
+security definer
+set search_path = ''
+as $
+  select result.order_id, result.public_reference, result.total_minor
+  from public.create_public_order(
+    p_slug, p_customer_name, p_customer_phone, p_fulfillment,
+    p_delivery_address, p_customer_note, p_items, p_tracking_token_hash, null::text
+  ) result;
+$;
+
 revoke all on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) from public, anon, authenticated;
 grant execute on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) to service_role;
+revoke all on function public.create_public_order(text,text,text,text,text,text,jsonb,text) from public, anon, authenticated;
+grant execute on function public.create_public_order(text,text,text,text,text,text,jsonb,text) to service_role;
 commit;
