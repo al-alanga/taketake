@@ -143,3 +143,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Executar testes HTTP repetidos para confirmar HTTP 429, janela de 60 segundos e recuperação.
 - [ ] Executar lint, typecheck e build no marco M4; não executados nesta intervenção.
 - [ ] O deployment de produção ainda não contém necessariamente estes últimos commits; publicação continua agrupada por marco.
+
+
+## Marco M4 — consolidação de testes automatizados (2026-11-28)
+- [x] Adicionado conjunto de testes de regressão com o runner nativo `node:test`, sem nova dependência, para contratos críticos do checkout, tracking e função SQL de rate limiting.
+- [x] Os testes verificam a ordem rate-limit/parse, limites configurados (checkout 20/60s; tracking 30/60s), validação de quantidades, ausência de confiança em preço enviado pelo browser, token de tracking com hash, bloqueio por HTTP 429 e restrições SQL para `service_role`.
+- [ ] Estes testes são verificações estáticas de contrato do código; não substituem testes HTTP de integração nem comprovam execução concorrente da função SQL.
+- [ ] Executar `npm test`, `npm run lint`, `npm run typecheck` e `npm run build` num checkout local do commit consolidado; os conectores GitHub usados nesta intervenção não executam estes comandos.
+- [ ] Rever cabeçalhos de origem atrás do proxy Vercel e confirmar que a chave de rate limit não pode ser manipulada pelo cliente.
+- [ ] Testes de integração ainda necessários: checkout válido/inválido, produto não publicado e de outro tenant, concorrência e rollback transaccional; tracking válido/inválido e HTTP 429; transições de estado autorizadas e negadas por papel/tenant.
+- [ ] Só solicitar deployment `[MILESTONE]` depois de todos os checks locais passarem e do diff/migrações serem revistos. Nenhum deployment foi solicitado nesta intervenção.
