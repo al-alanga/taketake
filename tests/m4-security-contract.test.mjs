@@ -101,3 +101,21 @@ test("audit trigger function cannot be called directly by API roles", async () =
   const source = await read("../supabase/migrations/0012_restrict_audit_trigger_exec.sql");
   assert.match(source, /revoke all on function public\.audit_order_status_change\(\) from public, anon, authenticated/i);
 });
+
+test("tenant provisioning RPCs require an authenticated platform administrator", async () => {
+  const onboarding = await read("../supabase/migrations/0004_platform_admins_and_provisioning_guard.sql");
+  const provisioning = await read("../supabase/migrations/0005_admin_tenant_provisioning.sql");
+  assert.match(onboarding, /current_user_id is null or not public\.is_platform_admin\(\)/i);
+  assert.match(provisioning, /auth\.uid\(\) is null or not public\.is_platform_admin\(\)/i);
+  assert.match(provisioning, /owner_user_id is null or not exists/i);
+  assert.match(provisioning, /revoke all on function public\.admin_create_tenant\(text, text, uuid\) from public/i);
+  assert.match(provisioning, /grant execute on function public\.admin_create_tenant\(text, text, uuid\) to authenticated/i);
+});
+
+test("tenant isolation policies derive access from the authenticated user's membership", async () => {
+  const schema = await read("../supabase/migrations/0001_core_multitenant.sql");
+  assert.match(schema, /create policy orders_select_member[\s\S]*?public\.is_tenant_member\(tenant_id\)/i);
+  assert.match(schema, /create policy products_select_member[\s\S]*?public\.is_tenant_member\(tenant_id\)/i);
+  assert.match(schema, /create policy order_items_select_member[\s\S]*?public\.is_tenant_member\(tenant_id\)/i);
+  assert.match(schema, /create policy orders_update_operations[\s\S]*?public\.has_tenant_role\(tenant_id/i);
+});
