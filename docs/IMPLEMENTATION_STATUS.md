@@ -91,3 +91,19 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Validar em deployment publicado: token válido, token alterado, token inexistente, encomenda cancelada/actualizada.
 - [ ] Adicionar rate limiting e monitorização de abuso no endpoint público.
 - [ ] Checkout ainda requer configuração das variáveis de serviço no Vercel para funcionar em produção.
+
+
+## B3 — Operação de encomendas e cozinha (implementação inicial)
+- [x] Página do comerciante lista encomendas da própria loja, itens, total, modo de recepção e estado.
+- [x] Transições validadas no servidor e condicionadas ao estado actual; actualizações filtram por tenant_id.
+- [x] Ecrã da cozinha apresenta encomendas activas por ordem de entrada e permite iniciar preparação/marcar pronta.
+- [x] Reutiliza permissões e RLS de memberships/orders; acesso sem sessão é redireccionado para login.
+- [ ] Confirmar tipos de enum e políticas RLS no deployment, executar testes de transição inválida e cross-tenant.
+- [ ] Adicionar actualização em tempo real/refresh, sons configuráveis e alertas de novas encomendas.
+- [ ] Rever associação de múltiplas lojas por utilizador: esta primeira versão selecciona uma membership elegível, não tem selector de loja.
+
+## Política permanente de deployments por marcos (2026-11-28)
+- Não criar deployments manualmente por cada intervenção/commit.
+- O deployment será solicitado apenas em marcos explicitamente definidos: M1 fundação e auth; M2 catálogo/storefront; M3 checkout e tracking; M4 operação comerciante/cozinha; M5 pagamentos e subscrições; M6 validação final.
+- Antes de cada marco, agrupar commits, rever diff, executar checks disponíveis e confirmar migrações; criar no máximo um deployment de validação por marco, salvo correcção crítica.
+- A API de criação de deployments atingiu limite diário. O deployment manual fica suspenso até quota disponível; continuar desenvolvimento e validações de código sem novas chamadas de criação.
