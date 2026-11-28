@@ -25,6 +25,17 @@ jobs:
         run: npm install
       - name: Automated regression tests
         run: npm test
+      - name: Multi-tenant integration tests (when dedicated credentials are configured)
+        run: npm run test:integration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.M4_SUPABASE_ANON_KEY }}
+          M4_TENANT_A_ID: ${{ secrets.M4_TENANT_A_ID }}
+          M4_TENANT_B_ID: ${{ secrets.M4_TENANT_B_ID }}
+          M4_TENANT_A_EMAIL: ${{ secrets.M4_TENANT_A_EMAIL }}
+          M4_TENANT_A_PASSWORD: ${{ secrets.M4_TENANT_A_PASSWORD }}
+          M4_TENANT_B_EMAIL: ${{ secrets.M4_TENANT_B_EMAIL }}
+          M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
       - name: ESLint
         run: npm run lint
       - name: TypeScript
