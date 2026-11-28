@@ -157,3 +157,18 @@ test("administrative SECURITY DEFINER provisioning functions pin search_path and
   assert.match(onboarding, /create or replace function public\.create_tenant_for_current_user[\s\S]*?security definer[\s\S]*?set search_path = ''[\s\S]*?not public\.is_platform_admin\(\)/i);
   assert.match(provisioning, /create or replace function public\.admin_create_tenant[\s\S]*?security definer[\s\S]*?set search_path = ''[\s\S]*?not public\.is_platform_admin\(\)/i);
 });
+
+
+test("order status updates are scoped to the authenticated user's tenant and current status", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(source, /from\("orders"\)[\s\S]*?\.eq\("tenant_id", membership\.tenant_id\)/);
+  assert.match(source, /\.update\(\{ status: nextStatus[\s\S]*?\.eq\("tenant_id", membership\.tenant_id\)[\s\S]*?\.eq\("status", order\.status\)/);
+  assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
+});
+
+test("tenant provisioning rejects non-platform administrators and validates the target owner", async () => {
+  const source = await read("../supabase/migrations/0005_admin_tenant_provisioning.sql");
+  assert.match(source, /if auth\.uid\(\) is null or not public\.is_platform_admin\(\) then/i);
+  assert.match(source, /not exists \(select 1 from auth\.users u where u\.id = owner_user_id\)/i);
+  assert.match(source, /insert into public\.audit_logs[\s\S]*?tenant\.created/i);
+});
