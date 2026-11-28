@@ -43,7 +43,17 @@ test("rate-limit database function is restricted to service_role and uses row lo
   assert.match(source, /security definer/i);
   assert.match(source, /set search_path = ''/i);
   assert.match(source, /for update/i);
-  assert.match(source, /revoke all on function[\s\S]*from public, anon, authenticated/i);
-  assert.match(source, /grant execute on function[\s\S]*to service_role/i);
-  assert.match(source, /length\(key_hash\) = 64/);
+  assert.match(source, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(source, /grant execute on function[\\s\\S]*to service_role/i);
+  assert.match(source, /length\\(key_hash\\) = 64/);
+});
+
+test("checkout source IP does not prefer the untrusted x-real-ip header", async () => {
+  const source = await read("../src/app/api/orders/route.ts");
+  assert.doesNotMatch(source, /headers\\.get\\("x-real-ip"\\)/);
+});
+
+test("tracking source IP does not prefer the untrusted x-real-ip header", async () => {
+  const source = await read("../src/app/api/orders/track/route.ts");
+  assert.doesNotMatch(source, /headers\\.get\\("x-real-ip"\\)/);
 });
