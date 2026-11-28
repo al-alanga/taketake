@@ -306,3 +306,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] A integração com duas lojas continua como teste opt-in para uma fase posterior, sem bloquear o desenvolvimento corrente.
 - [ ] Confirmar CI deste commit antes de considerar a nova cobertura consolidada.
 - [ ] Nenhum deployment `[MILESTONE]` solicitado.
+
+
+### M4 — reforço da regressão de permissões (2026-11-28)
+- [x] A CI dos commits `ac1d1c9` e `41032a1` passou, incluindo testes automatizados, ESLint, TypeScript e build de produção: https://github.com/al-alanga/taketake/actions/runs/46159289102.
+- [x] A suite `m4-operational-guardrails` foi ampliada para verificar validação de papel, UUID de tenant e email antes do convite, bem como verificação da identidade do administrador antes da operação privilegiada.
+- [ ] A CI da última ampliação (`b3bc409`) está pendente; aguardar resultado antes de considerar esta alteração consolidada.
+- [x] A política de marcos mantém-se: alterações normais em `main` não são um pedido de deployment; deployments manuais apenas em marcos identificados com `[MILESTONE]`, depois de validação técnica e funcional suficiente.
+- [ ] Integração com sessões reais multi-tenant permanece planeada para fase posterior, sem bloquear o desenvolvimento actual.
