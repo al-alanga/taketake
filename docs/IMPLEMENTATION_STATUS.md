@@ -202,3 +202,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Não foram executados testes end-to-end com tokens reais de utilizadores nem testes cruzados com duas lojas de teste. A auditoria de ACL não substitui esses testes.
 - [ ] CI aprovada no commit `848aa3ee`; novos commits devem ser revalidados antes do deployment.
 - [ ] Deployment `[MILESTONE]` continua por solicitar.
+
+### Continuação M4 — correcção do formulário e CI (2026-11-28)
+- [x] Corrigido o valor de reinicialização do formulário de leads: após envio, a preferência volta para `M-Pesa — API online`, opção aceite pela API, em vez do valor inválido `M-Pesa mensal`.
+- [x] Acrescentado teste de regressão para confirmar que a preferência usada no reset do formulário está entre as opções aceites pelo endpoint `/api/leads`.
+- [x] CI verde no commit `af4e51efd6678433db7116c4400d7f13cd4f396c`: testes automatizados, ESLint, TypeScript e build de produção concluídos com sucesso. Evidência: https://github.com/al-alanga/taketake/actions/runs/46153219529
+- [ ] A CI é validação automatizada do código, não prova envio real de leads no deployment nem pagamentos/subscrições reais.
+- [ ] Permanecem pendentes testes de integração com sessões reais, isolamento entre dois tenants, validação do tracking no ambiente publicado, configuração de email e integração oficial de cobrança M-Pesa.
+- [ ] Nenhum deployment `[MILESTONE]` foi solicitado nesta intervenção; preservar a quota Vercel até ao fecho do marco.
+
