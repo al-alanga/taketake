@@ -229,3 +229,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] A selecção do último IP válido de `x-forwarded-for` não prova por si só a confiança na cadeia de proxies. Confirmar a semântica dos cabeçalhos no Vercel e preferir um cabeçalho definido pelo runtime/plataforma quando disponível.
 - [ ] Fazer testes HTTP end-to-end e de isolamento entre dois tenants com sessões/credenciais de teste; testes estáticos de contrato não substituem esta validação.
 - [ ] O status de deployment do Vercel indicou rate limit de builds em 24 horas; não solicitar publicação até a janela passar e os testes de integração estarem prontos.
+
+### Auditoria M4 — políticas RLS e privilégios efectivos (2026-11-28)
+- [x] Consultadas directamente as políticas RLS actuais no Supabase para `orders`, `order_items`, `memberships`, `tenants`, `products`, `categories`, `locations` e `audit_logs`.
+- [x] Confirmado isolamento por `tenant_id` nas políticas de leitura de encomendas/itens e nas operações de catálogo; as leituras públicas de catálogo estão limitadas a produtos publicados, categorias activas e lojas em estado `trial` ou `active`.
+- [x] Confirmado que a política `orders_update_operations` permite, ao nível da RLS, UPDATE por membros com papéis operacionais; porém a consulta actual de privilégios efectivos não mostrou concessão de UPDATE/INSERT/DELETE a `authenticated` nas tabelas inspeccionadas. A política, por si só, não concede privilégios SQL.
+- [!] Não alterar grants nem políticas com base apenas nesta revisão: as páginas de operação usam o cliente Supabase autenticado e as actualizações devem continuar a passar pela acção de servidor que valida transições, papel e `tenant_id`. Fazer teste negativo com sessão real antes de qualquer alteração.
+- [ ] Executar testes integrados de dois tenants e papéis owner/manager/staff/kitchen; verificar tentativa de acesso cruzado e tentativa de UPDATE directo pela API Supabase.
+- [ ] A auditoria de políticas/grants é somente leitura e não altera dados ou permissões. Não foi solicitado deployment `[MILESTONE]`.
