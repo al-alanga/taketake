@@ -256,3 +256,26 @@ test("order status changes go through the database transition guard", async () =
   assert.match(migration, /revoke all on function public\.transition_order_status\(uuid, uuid, text\) from public, anon/i);
   assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
 });
+
+test("API grants remain least-privilege after migrations 0013–0015", async () => {
+  const grants = await read("../supabase/migrations/0013_api_table_grants.sql");
+  const transition = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  const backend = await read("../supabase/migrations/0015_service_role_backend_grants.sql");
+
+  assert.match(grants, /grant select on table public\.tenants, public\.products, public\.categories to anon/i);
+  assert.match(grants, /revoke all privileges on table[\s\S]*?from public, anon, authenticated/i);
+  assert.match(transition, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
+  assert.match(transition, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
+  assert.match(backend, /grant select, insert, update, delete on table[\s\S]*?to service_role/i);
+  assert.match(backend, /revoke truncate, references, trigger[\s\S]*?from service_role/i);
+});
+
+test("tenant row-level policies enforce membership and public storefront publication rules", async () => {
+  const migration = await read("../supabase/migrations/0001_core_multitenant.sql");
+  assert.match(migration, /create policy tenants_select_member[\s\S]*?is_tenant_member\(id\)/i);
+  assert.match(migration, /create policy memberships_select_same_tenant[\s\S]*?is_tenant_member\(tenant_id\)/i);
+  assert.match(migration, /create policy orders_select_member[\s\S]*?is_tenant_member\(tenant_id\)/i);
+  assert.match(migration, /create policy products_select_member[\s\S]*?is_tenant_member\(tenant_id\)/i);
+  assert.match(migration, /create policy products_public_storefront_select[\s\S]*?status = 'published'[\s\S]*?t\.status = any/i);
+  assert.match(migration, /create policy categories_public_storefront_select[\s\S]*?is_active[\s\S]*?t\.status = any/i);
+});
