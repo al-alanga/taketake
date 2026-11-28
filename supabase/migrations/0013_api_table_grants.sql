@@ -28,7 +28,9 @@ grant update (name, sort_order, is_active) on public.categories to authenticated
 grant update (category_id, name, description, image_url, price_minor, status, sort_order)
   on public.products to authenticated;
 
--- No direct API writes to orders, order_items or audit_logs. Order status
--- transitions must go through a server-controlled operation until a dedicated
--- transition function and integration tests are in place. Public checkout,
--- tracking and audit recording remain behind server-side database functions.
+-- Only expose the columns used by the server action's compare-and-set status
+-- transition. RLS scopes the row to a tenant and permitted operational role.
+-- No direct INSERT/DELETE or item/audit writes are granted to API users.
+grant update (status, updated_at) on public.orders to authenticated;
+
+-- Public checkout, tracking and audit recording remain behind server-side functions.
