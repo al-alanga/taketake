@@ -1,18 +1,24 @@
 import {
   ArrowRight,
   BarChart3,
+  BadgeCheck,
   Check,
   ChefHat,
+  ChevronDown,
   ChevronRight,
   CircleCheck,
   Clock3,
   CreditCard,
+  HelpCircle,
+  MapPin,
   MessageCircle,
   PackageCheck,
+  QrCode,
   ShoppingBag,
   Smartphone,
   Store,
   TrendingUp,
+  Truck,
   Utensils,
   Wallet,
   Zap,
@@ -73,6 +79,85 @@ const flow = [
   ["01", "Monte o menu", "Coloque os produtos, preços, fotografias e opções da sua loja."],
   ["02", "Divulgue o endereço", "Partilhe o link da loja nas redes sociais, WhatsApp ou num QR Code."],
   ["03", "Receba e prepare", "Acompanhe o pedido e coordene a preparação até estar pronto."],
+];
+
+const menuExamples = [
+  {
+    category: "MAIS PEDIDOS",
+    name: "Hambúrguer da Casa",
+    description: "Hambúrguer, queijo, alface e molho da casa",
+    price: "450 MT",
+    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
+    alt: "Hambúrguer com queijo e vegetais",
+  },
+  {
+    category: "PARA PARTILHAR",
+    name: "Pizza Especial",
+    description: "Queijo derretido, tomate e manjericão",
+    price: "650 MT",
+    image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=85",
+    alt: "Pizza acabada de preparar",
+  },
+  {
+    category: "DOCE FINAL",
+    name: "Fatia de Bolo",
+    description: "Uma opção doce para completar o pedido",
+    price: "220 MT",
+    image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85",
+    alt: "Fatia de bolo de chocolate",
+  },
+];
+
+const capabilities = [
+  {
+    icon: Store,
+    title: "A loja com a sua identidade",
+    description: "Apresente o menu, os preços e as opções num endereço que pode partilhar com os seus clientes.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Pedidos com informação clara",
+    description: "Consulte os artigos, quantidades e modalidade escolhida para reduzir a confusão na recepção.",
+  },
+  {
+    icon: ChefHat,
+    title: "Preparação mais coordenada",
+    description: "Visualize os estados dos pedidos para a equipa saber o que entrou, o que está em curso e o que está pronto.",
+  },
+  {
+    icon: QrCode,
+    title: "Um link fácil de divulgar",
+    description: "Use o endereço da loja em redes sociais, mensagens, materiais impressos ou QR Code.",
+  },
+  {
+    icon: Truck,
+    title: "Levantamento ou entrega",
+    description: "Apresente as modalidades que o negócio consegue atender, com regras a definir na configuração.",
+  },
+  {
+    icon: BarChart3,
+    title: "Mais visibilidade da operação",
+    description: "Consulte o histórico e os indicadores previstos para acompanhar os pedidos e apoiar decisões.",
+  },
+];
+
+const faqs = [
+  {
+    question: "Os meus clientes precisam de instalar uma aplicação?",
+    answer: "Não. A proposta do TakeTake é uma loja online que abre no navegador do telemóvel através de um link, sem exigir a instalação de uma app pelo cliente.",
+  },
+  {
+    question: "Posso usar a minha própria marca?",
+    answer: "Sim. O produto está a ser concebido para cada negócio apresentar a sua loja e o seu menu com identidade própria, em vez de depender apenas de um marketplace.",
+  },
+  {
+    question: "O TakeTake já está disponível para contratação?",
+    answer: "Ainda está em desenvolvimento. Os planos e funcionalidades desta página são uma proposta inicial e precisam de validação antes da contratação.",
+  },
+  {
+    question: "Os pagamentos online e as entregas estão incluídos?",
+    answer: "As opções de pagamento, eventuais taxas e a gestão de entregas ainda precisam de ser confirmadas. Não assumas que uma integração está disponível até ser anunciada como pronta.",
+  },
 ];
 
 export default function HomePage() {
@@ -155,6 +240,34 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="menu-showcase section-wrap" id="loja-exemplo">
+        <div className="section-heading">
+          <div><span className="section-kicker">A EXPERIÊNCIA DO CLIENTE</span><h2>Um menu que dá vontade<br />de escolher.</h2></div>
+          <p>O cliente vê os produtos, compara opções e prepara o pedido a partir do telemóvel. Estas imagens são exemplos ilustrativos de apresentação, não um menu de um cliente real.</p>
+        </div>
+        <div className="menu-demo">
+          <div className="menu-demo-header">
+            <div className="demo-brand"><span className="demo-brand-icon"><Utensils size={17} /></span><span><b>Casa do Sabor</b><small>Exemplo de loja · Maputo</small></span></div>
+            <span className="demo-open"><i /> Exemplo de menu</span>
+          </div>
+          <div className="menu-demo-intro">
+            <div><span className="demo-eyebrow">BEM-VINDO À NOSSA LOJA</span><h3>O que vai querer hoje?</h3><p>Escolha os seus favoritos e prepare o pedido.</p></div>
+            <div className="demo-service"><Truck size={15} /><span>Entrega ou levantamento<small>Conforme disponibilidade da loja</small></span></div>
+          </div>
+          <div className="menu-categories"><span className="category-active">Mais pedidos</span><span>Pratos</span><span>Bebidas</span><span>Sobremesas</span></div>
+          <div className="menu-product-grid">
+            {menuExamples.map((item) => (
+              <article className="menu-product-card" key={item.name}>
+                <div className="menu-product-image"><img src={item.image} alt={item.alt} loading="lazy" /><span>{item.category}</span></div>
+                <div className="menu-product-info"><h4>{item.name}</h4><p>{item.description}</p><div><strong>{item.price}</strong><span className="add-product" aria-label={`Exemplo de adicionar ${item.name}`}>+</span></div></div>
+              </article>
+            ))}
+          </div>
+          <div className="menu-demo-foot"><span><Smartphone size={15} /> Pré-visualização ilustrativa para telemóvel</span><span>Produtos e preços fictícios</span></div>
+        </div>
+        <div className="showcase-note"><BadgeCheck size={16} /> O objectivo é tornar a escolha mais simples e mostrar o produto de forma concreta, antes de pedir ao visitante que tome uma decisão.</div>
+      </section>
+
       <section className="section-wrap outcomes-section" id="vantagens">
         <div className="section-heading">
           <div><span className="section-kicker">O QUE MUDA NO DIA A DIA</span><h2>Mais do que um menu.<br />Uma forma de vender e organizar.</h2></div>
@@ -170,6 +283,24 @@ export default function HomePage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="capabilities-section section-wrap" id="funcionalidades">
+        <div className="section-heading">
+          <div><span className="section-kicker">FERRAMENTAS PARA O DIA A DIA</span><h2>Do primeiro clique<br />à preparação do pedido.</h2></div>
+          <p>O TakeTake está a ser pensado para ligar a montra digital à operação diária, sem acrescentar complexidade desnecessária.</p>
+        </div>
+        <div className="capabilities-grid">
+          {capabilities.map(({ icon: Icon, title, description }, index) => (
+            <article className="capability-card" key={title}>
+              <div className="capability-icon"><Icon size={20} /></div>
+              <span className="capability-number">0{index + 1}</span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </article>
+          ))}
+        </div>
+        <p className="feature-status"><Clock3 size={15} /> As funcionalidades apresentadas descrevem a direcção do produto; a disponibilidade de cada uma será confirmada à medida que o desenvolvimento avança.</p>
       </section>
 
       <section className="workflow-section" id="funcionamento">
@@ -218,6 +349,20 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="faq-section" id="perguntas">
+        <div className="section-wrap faq-layout">
+          <div className="faq-intro"><span className="section-kicker">PERGUNTAS FREQUENTES</span><h2>Antes de escolher,<br />esclareça as dúvidas.</h2><p>Informação directa para perceber o que o TakeTake pretende resolver e em que fase está.</p><a href="#precos" className="text-link">Rever planos e preços <ArrowRight size={16} /></a></div>
+          <div className="faq-list">
+            {faqs.map((faq) => (
+              <details className="faq-item" key={faq.question}>
+                <summary>{faq.question}<ChevronDown size={18} /></summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section-wrap contact-section" id="contacto">
         <div className="contact-panel">
           <div className="contact-symbol"><MessageCircle size={24} /></div>
@@ -227,10 +372,22 @@ export default function HomePage() {
         <div className="contact-footnote"><Clock3 size={15} /> O TakeTake está em desenvolvimento. Os planos e funcionalidades apresentados são uma proposta inicial, não uma oferta de serviço já disponível.</div>
       </section>
 
-      <footer className="site-footer section-wrap">
-        <a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Utensils size={18} /></span><span>take<span className="brand-accent">take</span></span></a>
-        <span>Encomendas online. Operação mais organizada.</span>
-        <span>Maputo, Moçambique · © {new Date().getFullYear()} TakeTake</span>
+      <footer className="product-footer">
+        <div className="section-wrap footer-main">
+          <div className="footer-about">
+            <a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Utensils size={18} /></span><span>take<span className="brand-accent">take</span></span></a>
+            <p>Uma loja digital e uma forma mais organizada de receber e acompanhar encomendas para o seu negócio de restauração.</p>
+            <span className="footer-location"><MapPin size={14} /> Maputo, Moçambique</span>
+          </div>
+          <div className="footer-column"><h3>Produto</h3><a href="#loja-exemplo">Ver a loja exemplo</a><a href="#funcionalidades">Funcionalidades</a><a href="#funcionamento">Como funciona</a><a href="#precos">Planos e preços</a></div>
+          <div className="footer-column"><h3>Para negócios</h3><a href="#vantagens">Vantagens</a><a href="#perguntas">Perguntas frequentes</a><a href="#contacto">Manifestar interesse</a><a href="#inicio">Voltar ao início</a></div>
+          <div className="footer-cta"><span className="footer-cta-label">A DAR OS PRÓXIMOS PASSOS</span><h3>Prepare o seu negócio para receber encomendas online.</h3><a className="button button-light" href="#precos">Explorar planos <ArrowRight size={16} /></a></div>
+        </div>
+        <div className="section-wrap footer-bottom">
+          <span>© {new Date().getFullYear()} TakeTake. Todos os direitos reservados.</span>
+          <span className="footer-product-status"><i /> Produto em desenvolvimento</span>
+          <a href="#perguntas">Informação sobre o produto</a>
+        </div>
       </footer>
     </main>
   );
