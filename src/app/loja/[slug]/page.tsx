@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
+import StorefrontCheckout from "./storefront-checkout";
 
 type Tenant = { id: string; name: string; slug: string; status: string; currency: string; brand: Record<string, unknown> | null };
 type Category = { id: string; name: string; sort_order: number };
@@ -62,6 +63,7 @@ export default async function StorefrontPage({ params }: { params: Promise<{ slu
           </div>
         )}
       </section>
+      <StorefrontCheckout slug={tenant.slug} currency={tenant.currency} products={visibleProducts.map((product) => ({ ...product, description: product.description ?? "" }))} />
       <footer className="storefront-footer"><span>{tenant.name}</span><span>Menu digital por <Link href="/">TakeTake</Link></span></footer>
     </main>
   );
