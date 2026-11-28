@@ -29,6 +29,13 @@ begin
   v_payment := public.submit_billing_payment(v_reject_tenant, 'commerce', 'mpesa_manual', v_key, v_reject_tenant::text || '/proof.pdf', v_actor);
   v_retry := public.submit_billing_payment(v_reject_tenant, 'commerce', 'mpesa_manual', v_key, v_reject_tenant::text || '/proof.pdf', v_actor);
   if v_payment <> v_retry then raise exception 'FAIL: idempotent retry returned a different payment'; end if;
+  v_conflict := false;
+  begin
+    perform public.submit_billing_payment(v_reject_tenant, 'growth', 'bank_transfer', 'm5-pending-' || gen_random_uuid()::text, v_reject_tenant::text || '/another-proof.pdf', v_actor);
+  exception when sqlstate '55000' then
+    if sqlerrm = 'payment_already_pending' then v_conflict := true; else raise; end if;
+  end;
+  if not v_conflict then raise exception 'FAIL: second pending payment was accepted'; end if;
   begin
     perform public.submit_billing_payment(v_reject_tenant, 'growth', 'mpesa_manual', v_key, v_reject_tenant::text || '/proof.pdf', v_actor);
   exception when sqlstate '23505' then v_conflict := true;
