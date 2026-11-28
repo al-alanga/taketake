@@ -162,11 +162,37 @@ begin
   if v_reversal <> -3 then raise exception 'full reversal expected -3, got %', v_reversal; end if;
 end $$;
 
--- Zero available points: spend all earned points; cancellation must not insert reversal.
+-- Zero available points: earn one point, spend it, then cancel; no reversal row is allowed.
+insert into public.customers (id, tenant_id)
+values ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.orders (id, tenant_id, customer_id, status, total_minor, public_reference)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'received', 10000, 'M6-ZERO');
+select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'accepted');
+select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'preparing');
+select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ready');
+select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'completed');
 insert into public.loyalty_points_ledger (tenant_id, customer_id, order_id, entry_type, points_delta, note)
-values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', 'adjustment', -3, 'Simular utilização de todos os pontos');
--- The adjustment takes balance to -3 only if this is not prevented by the trigger; avoid a negative-balance fixture.
--- Reset balance/ledger in a controlled way is intentionally forbidden; test zero available via a separate customer/order instead.
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'adjustment', -1, 'Simular utilização do único ponto');
+select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cancelled');
+do $
+declare v_balance bigint;
+begin
+  select loyalty_points_balance into v_balance from public.customers where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
+  if v_balance <> 0 then raise exception 'zero-available scenario balance expected 0, got %', v_balance; end if;
+  if exists (select 1 from public.loyalty_points_ledger where order_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4' and entry_type = 'reversal') then
+    raise exception 'zero-available scenario must not create a reversal row';
+  end if;
+end $;
+
+-- Repeated cancellation is rejected and cannot create a duplicate reversal.
+do $
+declare v_ok boolean; v_reversals integer;
+begin
+  v_ok := public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cancelled');
+  if v_ok then raise exception 'duplicate cancellation unexpectedly succeeded'; end if;
+  select count(*) into v_reversals from public.loyalty_points_ledger where order_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2' and entry_type = 'reversal';
+  if v_reversals <> 1 then raise exception 'reversal idempotency failed, count %', v_reversals; end if;
+end $;
 
 -- Cross-tenant attempt must be rejected and must not mutate Tenant B's order.
 do $$
