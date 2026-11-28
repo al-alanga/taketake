@@ -192,14 +192,6 @@ export default function HomePage() {
             <span><CircleCheck size={16} /> A sua marca, não um marketplace</span>
             <span><CircleCheck size={16} /> Experiência pensada para telemóvel</span>
           </div>
-          <div className="hero-intent">
-            <span>O que pretende fazer?</span>
-            <div>
-              <a href="#loja-exemplo">Ver uma loja online <ArrowRight size={14} /></a>
-              <a href="#funcionamento">Organizar encomendas <ArrowRight size={14} /></a>
-              <a href="#precos">Comparar planos <ArrowRight size={14} /></a>
-            </div>
-          </div>
           <p className="hero-disclaimer">Valores de referência. Funcionalidades em desenvolvimento e sujeitas a validação.</p>
         </div>
 
@@ -276,32 +268,23 @@ export default function HomePage() {
         <div className="showcase-note"><BadgeCheck size={16} /> O objectivo é tornar a escolha mais simples e mostrar o produto de forma concreta, antes de pedir ao visitante que tome uma decisão.</div>
       </section>
 
-      <section className="section-wrap intent-section" id="vantagens">
+      <section className="section-wrap capabilities-section" id="funcionalidades">
         <div className="section-heading">
-          <div><span className="section-kicker">ESCOLHA O SEU PERCURSO</span><h2>O que precisa de<br />resolver primeiro?</h2></div>
-          <p>Comece pelo objectivo mais importante para o seu negócio. O TakeTake está a ser desenvolvido para ligar a apresentação dos produtos à organização das encomendas.</p>
+          <div><span className="section-kicker">UMA OPERAÇÃO MAIS CLARA</span><h2>Da montra à preparação,<br />num percurso simples.</h2></div>
+          <p>O TakeTake está a ser concebido para juntar a experiência de escolha do cliente e a organização diária da equipa, sem transformar a compra numa tarefa complicada.</p>
         </div>
-        <div className="intent-grid">
-          <a className="intent-card" href="#loja-exemplo">
-            <span className="intent-card-icon"><Store size={23} /></span><span className="intent-card-number">01 / A LOJA</span>
-            <h3>Quero apresentar os meus produtos online.</h3>
-            <p>Uma montra digital com a sua identidade, produtos, preços e opções para o cliente consultar no telemóvel.</p>
-            <span className="intent-card-link">Ver exemplo da loja <ArrowRight size={16} /></span>
-          </a>
-          <a className="intent-card intent-card-featured" href="#funcionamento">
-            <span className="intent-card-icon"><PackageCheck size={23} /></span><span className="intent-card-number">02 / A OPERAÇÃO</span>
-            <h3>Quero organizar melhor as encomendas.</h3>
-            <p>Perceba como a recepção e o acompanhamento dos pedidos podem ajudar a equipa a trabalhar com mais clareza.</p>
-            <span className="intent-card-link">Ver como funciona <ArrowRight size={16} /></span>
-          </a>
-          <a className="intent-card" href="#precos">
-            <span className="intent-card-icon"><Wallet size={23} /></span><span className="intent-card-number">03 / O INVESTIMENTO</span>
-            <h3>Quero perceber os planos e os custos.</h3>
-            <p>Compare as propostas de planos e identifique o que precisa de confirmar antes de tomar uma decisão.</p>
-            <span className="intent-card-link">Comparar planos <ArrowRight size={16} /></span>
-          </a>
+        <div className="capabilities-grid">
+          {capabilities.map((item, index) => {
+            const Icon = item.icon;
+            return <article className="capability-card" key={item.title}>
+              <span className="capability-icon"><Icon size={20} /></span>
+              <span className="capability-number">0{index + 1}</span>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </article>;
+          })}
         </div>
-        <p className="intent-status"><Clock3 size={15} /> O produto continua em desenvolvimento. Esta página apresenta a proposta de experiência, não funcionalidades já garantidas.</p>
+        <p className="feature-status"><Clock3 size={15} /> Funcionalidades em desenvolvimento. A disponibilidade final será confirmada antes da contratação.</p>
       </section>
 
       <section className="workflow-section" id="funcionamento">
@@ -381,7 +364,7 @@ export default function HomePage() {
             <span className="footer-location"><MapPin size={14} /> Maputo, Moçambique</span>
           </div>
           <div className="footer-column"><h3>Produto</h3><a href="#loja-exemplo">Ver a loja exemplo</a><a href="#funcionalidades">Funcionalidades</a><a href="#funcionamento">Como funciona</a><a href="#precos">Planos e preços</a></div>
-          <div className="footer-column"><h3>Para negócios</h3><a href="#vantagens">Vantagens</a><a href="#perguntas">Perguntas frequentes</a><a href="#contacto">Manifestar interesse</a><a href="#inicio">Voltar ao início</a></div>
+          <div className="footer-column"><h3>Para negócios</h3><a href="#funcionalidades">Funcionalidades</a><a href="#perguntas">Perguntas frequentes</a><a href="#contacto">Manifestar interesse</a><a href="#inicio">Voltar ao início</a></div>
           <div className="footer-cta"><span className="footer-cta-label">A DAR OS PRÓXIMOS PASSOS</span><h3>Prepare o seu negócio para receber encomendas online.</h3><a className="button button-light" href="#precos">Explorar planos <ArrowRight size={16} /></a></div>
         </div>
         <div className="section-wrap footer-bottom">
