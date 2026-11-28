@@ -94,6 +94,26 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
+  await t.test("tenant owners cannot invoke platform tenant provisioning", async () => {
+    const { data: userA } = await tenantA.auth.getUser();
+    assert.ok(userA.user?.id, "Tenant A test user must be authenticated");
+
+    const adminCreate = await tenantA.rpc("admin_create_tenant", {
+      tenant_name: "M4 Unauthorized Provisioning Attempt",
+      tenant_slug: "m4-unauthorized-provisioning-attempt",
+      owner_user_id: userA.user.id,
+    });
+    assert.ok(adminCreate.error, "Tenant owner must not create tenants through the platform-admin RPC");
+    assert.equal(adminCreate.error.code, "42501");
+
+    const selfCreate = await tenantA.rpc("create_tenant_for_current_user", {
+      tenant_name: "M4 Unauthorized Self Provisioning",
+      tenant_slug: "m4-unauthorized-self-provisioning",
+    });
+    assert.ok(selfCreate.error, "Tenant owner must not create a new tenant through the platform-only RPC");
+    assert.equal(selfCreate.error.code, "42501");
+  });
+
   await t.test("tenant A cannot mutate tenant B orders", async () => {
     const { data: before, error: beforeError } = await tenantB
       .from("orders")
