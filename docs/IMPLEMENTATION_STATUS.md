@@ -30,14 +30,15 @@ Atualizado: 2026-11-28
 - [x] Deployment do acesso da equipa no cabeçalho `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` confirmado READY.
 - [ ] Confirmar build após o commit `f58e1c9` que restringe o link da landing page ao acesso de gestão; novo deployment a criar.
 - [x] Políticas públicas de leitura aplicadas no Supabase: apenas estabelecimentos trial/active, categorias activas e produtos publicados.
-- [ ] Testar isolamento de tenants e permissões com contas distintas.
-- [ ] Confirmar build/publicação da nova storefront; deployment anterior READY não contém os commits actuais.
+- [ ] Testar isolamento de tenants e permissões com contas distintas, incluindo as acções do catálogo.
+- [ ] Confirmar build/publicação da storefront e do backoffice de catálogo; deployment anterior READY não contém os commits actuais.
 
 ## Blocos seguintes
 - [x] Implementadas páginas e acções server-side para pedir recuperação de palavra-passe e definir nova palavra-passe após callback autenticado.
 - [ ] Fechar B0: validar recuperação de palavra-passe, convites, provisionamento inicial de administrador e testes de segurança.
 - [x] B1 inicial: storefront público multi-tenant por slug, identidade visual básica, categorias e produtos publicados com preços em MZN.
-- [ ] B1: gestão de catálogo no backoffice, imagens, horários/disponibilidade e revisão completa da identidade white-label.
+- [x] B1 parcial: gestão do catálogo no backoffice com criação de categorias, criação de produtos, preços em MZN, URLs HTTPS de imagem, publicação/rascunho/arquivo e activação de categorias.
+- [ ] B1: upload/gestão de imagens, horários/disponibilidade, edição completa de dados existentes e revisão completa da identidade white-label.
 - [ ] B2: checkout transaccional, recálculo de preços no servidor, prevenção de duplicados e tracking com token seguro.
 - [ ] B3: workspace do comerciante e painel de cozinha com transições autorizadas de estado.
 - [ ] B4: planos, billing e integrações de pagamento.
@@ -50,4 +51,4 @@ Atualizado: 2026-11-28
 Antes do checkout público, implementar endpoint/RPC validado que identifique tenant por slug, aceite apenas produtos publicados desse tenant, recalcule preços no servidor, valide entrega e campos obrigatórios, grave pedido e linhas atomicamente, devolva token de tracking uma única vez e guarde apenas o hash, limite abuso e não exponha dados pessoais ou hashes.
 
 ## Estado de validação
-As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login, adicionar recuperação de palavra-passe e ajustar a documentação. O deployment `dpl_9TCEiSnyns1vYRoDftNomTjfKrDw` ficou READY para o commit `a8803b0`, confirmando a recuperação de palavra-passe nesse build. Depois foi iniciado o deployment `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` para o commit `d5684d1`, que inclui o acesso da equipa no cabeçalho; no momento da actualização continua QUEUED. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase. A política de leitura pública do catálogo foi aplicada no Supabase, mas o novo código da storefront ainda requer build e validação após os commits actuais. Os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
+As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login, adicionar recuperação de palavra-passe e ajustar a documentação. O deployment `dpl_9TCEiSnyns1vYRoDftNomTjfKrDw` ficou READY para o commit `a8803b0`, confirmando a recuperação de palavra-passe nesse build. Depois foi iniciado o deployment `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` para o commit `d5684d1`, que inclui o acesso da equipa no cabeçalho; no momento da actualização continua QUEUED. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase. A política de leitura pública do catálogo foi aplicada no Supabase. Foram adicionadas páginas e acções de gestão do catálogo, mas storefront e backoffice ainda requerem build e validação após os commits actuais. Os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
