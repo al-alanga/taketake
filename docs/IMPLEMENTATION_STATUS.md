@@ -10,6 +10,7 @@ Atualizado: 2026-11-28
 ## Em main
 - [x] Landing page responsiva, fundo branco, demonstração ilustrativa e formulário de interesse.
 - [x] Acesso discreto e responsivo à área de backoffice da equipa no cabeçalho da landing page, ligado a `/acesso`; mantidos os acessos internos no rodapé.
+- [x] Página de login da equipa redesenhada com hierarquia clara, formulário responsivo, mostrar/ocultar palavra-passe, estado de submissão, recuperação e mensagens de erro acessíveis.
 - [x] Base Next.js / React / TypeScript e documentação de arquitectura B0–B8.
 - [x] Schema inicial multi-tenant, RLS inicial e migração de leads.
 - [x] Login de equipa sem registo público.
@@ -25,7 +26,8 @@ Atualizado: 2026-11-28
 - [x] Aplicadas no projecto Supabase `taketake` as migrações de base, leads, guardião de administradores e provisionamento administrativo.
 - [ ] Criar o primeiro administrador por processo operacional autorizado; ainda não foi inserido nenhum utilizador em `platform_admins`.
 - [x] Build de produção, lint e validação de tipos confirmados no deployment `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` (commit `aca061b`); compilação concluída, 11 páginas geradas, deployment READY.
-- [ ] Confirmar build após o commit `d5684d1` que acrescenta o acesso da equipa no cabeçalho; deployment de produção criado e ainda em fila.
+- [x] Deployment do acesso da equipa no cabeçalho `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` confirmado READY.
+- [ ] Confirmar build após o redesign do login no commit `7e04f7d`; deployment de produção `dpl_D2dRjcv2MxnWRFmqQWRWgJqUQpZk` criado e ainda em INITIALIZING.
 - [ ] Testar isolamento de tenants e permissões com contas distintas.
 
 ## Blocos seguintes
