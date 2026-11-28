@@ -195,3 +195,17 @@ test("billing plans and billing page use deterministic authorised tenant resolut
     assert.match(source, /\.order\("tenant_id",\s*\{\s*ascending:\s*true\s*\}\)\.limit\(1\)/);
   }
 });
+
+test("idempotency key is bound to tenant, requested plan and payment method after lock", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261128221000_m5_fix_serialized_idempotency_lookup.sql", import.meta.url), "utf8");
+  assert.match(migration, /select id, tenant_id, requested_plan_code, method into v_payment_id, v_existing_tenant, v_existing_plan, v_existing_method[\\s\\S]*from public\\.billing_payments where idempotency_key = p_idempotency_key/i);
+  assert.match(migration, /v_existing_plan is distinct from p_plan_code or v_existing_method is distinct from p_method/i);
+  const transactionalTest = readFileSync(new URL("../supabase/tests/m5_billing_lifecycle.sql", import.meta.url), "utf8");
+  assert.match(transactionalTest, /idempotent retry returned a different payment/i);
+  assert.match(transactionalTest, /reused idempotency key with different plan was accepted/i);
+  assert.match(transactionalTest, /rejected payment left a subscription/i);
+  assert.match(transactionalTest, /confirmation did not activate requested plan/i);
+  assert.match(transactionalTest, /plan changed before payment confirmation/i);
+  assert.match(transactionalTest, /duplicate review unexpectedly succeeded/i);
+  assert.match(transactionalTest, /rollback;/i);
+});
