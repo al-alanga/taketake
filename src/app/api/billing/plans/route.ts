@@ -2,10 +2,16 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
+function noStoreJson(body: unknown, init?: ResponseInit) {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store, private");
+  return NextResponse.json(body, { ...init, headers });
+}
+
 export async function GET() {
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
+  if (authError || !user) return noStoreJson({ error: "authentication_required" }, { status: 401 });
   const { data: membership, error: membershipError } = await userClient.from("memberships")
     .select("tenant_id,role").eq("user_id", user.id).in("role", ["owner", "manager"])
     .order("tenant_id", { ascending: true }).limit(1).maybeSingle();
