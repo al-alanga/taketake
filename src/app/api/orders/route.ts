@@ -13,6 +13,25 @@ function text(value: unknown, max: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return json({ error: "O checkout ainda não está configurado." }, 503);
+  const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  const sourceIp = request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || "unknown";
+  const rateKey = createHash("sha256").update("taketake-checkout-v1:").update(sourceIp).digest("hex");
+  const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
+    p_key_hash: rateKey,
+    p_limit: 20,
+    p_window_seconds: 60,
+  });
+  if (rateError) {
+    console.error("Public checkout rate limit failed:", rateError.code);
+    return json({ error: "O checkout está temporariamente indisponível." }, 503);
+  }
+  if (allowed !== true) return json({ error: "Foram recebidos demasiados pedidos deste acesso. Aguarde um minuto e tente novamente." }, 429);
+
   let body: unknown;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Pedido inválido." }, 400);
@@ -39,24 +58,6 @@ export async function POST(request: NextRequest) {
   const items = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
   if (items.some((item) => item.quantity > 99)) return json({ error: "A quantidade de um artigo excede o limite." }, 400);
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return json({ error: "O checkout ainda não está configurado." }, 503);
-  const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const sourceIp = request.headers.get("x-real-ip")?.trim()
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || "unknown";
-  const rateKey = createHash("sha256").update("taketake-checkout-v1:").update(sourceIp).digest("hex");
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
-    p_key_hash: rateKey,
-    p_limit: 20,
-    p_window_seconds: 60,
-  });
-  if (rateError) {
-    console.error("Public checkout rate limit failed:", rateError.code);
-    return json({ error: "O checkout está temporariamente indisponível." }, 503);
-  }
-  if (allowed !== true) return json({ error: "Foram recebidos demasiados pedidos deste acesso. Aguarde um minuto e tente novamente." }, 429);
   const trackingToken = randomBytes(32).toString("base64url");
   const trackingHash = createHash("sha256").update(trackingToken).digest("hex");
   const { data, error } = await supabase.rpc("create_public_order", {
