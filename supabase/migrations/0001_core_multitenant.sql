@@ -87,6 +87,7 @@ create table public.orders (
   total_minor integer not null check (total_minor = subtotal_minor + delivery_fee_minor),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (tenant_id, id),
   constraint orders_location_tenant_fk
     foreign key (tenant_id, location_id) references public.locations(tenant_id, id)
     on delete set null (location_id),
