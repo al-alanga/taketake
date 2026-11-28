@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
+
+const env = {
+  url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  tenantAId: process.env.M4_TENANT_A_ID,
+  tenantBId: process.env.M4_TENANT_B_ID,
+  tenantAEmail: process.env.M4_TENANT_A_EMAIL,
+  tenantAPassword: process.env.M4_TENANT_A_PASSWORD,
+  tenantBEmail: process.env.M4_TENANT_B_EMAIL,
+  tenantBPassword: process.env.M4_TENANT_B_PASSWORD,
+};
+
+const missing = Object.entries(env)
+  .filter(([, value]) => !value)
+  .map(([key]) => key);
+
+const integration = test;
+integration("M4 authenticated tenant isolation (opt-in integration)", {
+  skip: missing.length
+    ? `Configure dedicated test credentials and tenant IDs: ${missing.join(", ")}`
+    : false,
+}, async (t) => {
+  const makeClient = () =>
+    createClient(env.url, env.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+  const signIn = async (email, password) => {
+    const client = makeClient();
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    assert.ifError(error);
+    assert.ok(data.user, `Expected authenticated user for ${email}`);
+    return client;
+  };
+
+  const [tenantA, tenantB] = await Promise.all([
+    signIn(env.tenantAEmail, env.tenantAPassword),
+    signIn(env.tenantBEmail, env.tenantBPassword),
+  ]);
+
+  t.after(async () => {
+    await Promise.all([tenantA.auth.signOut(), tenantB.auth.signOut()]);
+  });
+
+  const checkIsolation = async (client, ownTenantId, otherTenantId, label) => {
+    const ownMembership = await client
+      .from("memberships")
+      .select("tenant_id, role")
+      .eq("tenant_id", ownTenantId);
+    assert.ifError(ownMembership.error);
+    assert.ok(ownMembership.data.length > 0, `${label} must have membership in its own tenant`);
+    assert.ok(ownMembership.data.every((row) => row.tenant_id === ownTenantId));
+
+    const foreignMembership = await client
+      .from("memberships")
+      .select("tenant_id")
+      .eq("tenant_id", otherTenantId);
+    assert.ifError(foreignMembership.error);
+    assert.equal(foreignMembership.data.length, 0, `${label} must not read foreign memberships`);
+
+    for (const table of ["orders", "products", "categories"]) {
+      const ownRows = await client.from(table).select("tenant_id").eq("tenant_id", ownTenantId);
+      assert.ifError(ownRows.error);
+      assert.ok(
+        ownRows.data.every((row) => row.tenant_id === ownTenantId),
+        `${label} received a foreign tenant row from ${table}`,
+      );
+
+      const foreignRows = await client.from(table).select("tenant_id").eq("tenant_id", otherTenantId);
+      assert.ifError(foreignRows.error);
+      assert.equal(foreignRows.data.length, 0, `${label} must not read foreign ${table}`);
+    }
+  };
+
+  await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
+  await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
+
+  await t.test("authenticated API users cannot update order status directly", async () => {
+    const { error } = await tenantA
+      .from("orders")
+      .update({ status: "received" })
+      .eq("tenant_id", env.tenantAId);
+    assert.ok(error, "Direct status UPDATE must be denied by database grants");
+  });
+});
