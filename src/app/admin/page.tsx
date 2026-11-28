@@ -35,6 +35,11 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
         <p>Área reservada a administradores explicitamente autorizados. Ser proprietário de uma loja não concede privilégios administrativos.</p>
       </section>
       <section className="workspace-card">
+        <div className="workspace-card-heading"><div><span className="section-label">PAGAMENTOS DA PLATAFORMA</span><h2>Integrações de pagamento</h2></div><span className="workspace-status">Super Admin</span></div>
+        <p>Configure as credenciais M-Pesa Open API num formulário protegido. As chaves são guardadas no cofre seguro do Supabase e não ficam no código nem nas variáveis do Vercel.</p>
+        <Link className="btn btn-primary" href="/admin/mpesa">Configurar M-Pesa API</Link>
+      </section>
+      <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">PROVISIONAMENTO</span><h2>Criar um estabelecimento</h2></div><span className="workspace-status">Admin protegido</span></div>
         <p>O utilizador proprietário deve ser criado ou convidado previamente no Supabase Auth. Introduza o UUID desse utilizador para associá-lo como proprietário da nova loja.</p>
         {params.criado === "1" && <p className="auth-success" role="status">Estabelecimento criado e proprietário associado.</p>}
