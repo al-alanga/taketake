@@ -1,0 +1,62 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Product = { id: string; name: string; description: string; image_url: string | null; price_minor: number; category_id: string | null };
+type Props = { slug: string; currency: string; products: Product[] };
+
+const money = (minor: number, currency: string) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: currency || "MZN" }).format(minor / 100);
+
+export default function StorefrontCheckout({ slug, currency, products }: Props) {
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [result, setResult] = useState<{ reference: string; totalMinor: number; trackingUrl: string } | null>(null);
+  const [form, setForm] = useState({ customerName: "", customerPhone: "", fulfillment: "pickup", deliveryAddress: "", customerNote: "" });
+  const items = useMemo(() => products.filter((p) => cart[p.id]).map((p) => ({ ...p, quantity: cart[p.id] })), [products, cart]);
+  const total = items.reduce((sum, item) => sum + item.price_minor * item.quantity, 0);
+  const setQuantity = (id: string, next: number) => setCart(current => { const copy = { ...current }; if (next < 1) delete copy[id]; else copy[id] = Math.min(99, next); return copy; });
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!items.length) return;
+    setStatus("sending");
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug, customerName: form.customerName, customerPhone: form.customerPhone,
+          fulfillment: form.fulfillment, deliveryAddress: form.deliveryAddress, customerNote: form.customerNote,
+          items: items.map(({ id, quantity }) => ({ productId: id, quantity })),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível registar a encomenda.");
+      setResult({ reference: data.reference, totalMinor: data.totalMinor, trackingUrl: data.trackingUrl });
+      setCart({});
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  return <section className="checkout-shell" id="fazer-pedido">
+    <div className="checkout-bar"><div><span className="storefront-eyebrow">O SEU PEDIDO</span><h2>O carrinho</h2><p>{items.length ? `${items.reduce((sum, item) => sum + item.quantity, 0)} artigo(s) seleccionado(s)` : "Adicione os seus favoritos ao carrinho."}</p></div><strong>{money(total, currency)}</strong></div>
+    <div className="checkout-product-list">
+      {products.map((product) => <article className="checkout-product-row" key={product.id}>
+        <div className="checkout-product-copy"><strong>{product.name}</strong><span>{money(product.price_minor, currency)}</span></div>
+        <div className="checkout-quantity"><button type="button" aria-label={`Diminuir ${product.name}`} onClick={() => setQuantity(product.id, (cart[product.id] ?? 0) - 1)} disabled={!cart[product.id]}>−</button><span>{cart[product.id] ?? 0}</span><button type="button" aria-label={`Adicionar ${product.name}`} onClick={() => setQuantity(product.id, (cart[product.id] ?? 0) + 1)}>+</button></div>
+      </article>)}
+    </div>
+    {!checkoutOpen && <button className="btn btn-primary checkout-start" type="button" onClick={() => setCheckoutOpen(true)} disabled={!items.length}>Continuar para os dados do pedido</button>}
+    {checkoutOpen && status !== "success" && <form className="checkout-form" onSubmit={submit}>
+      <div className="checkout-form-grid"><label>Nome<input required minLength={2} maxLength={120} value={form.customerName} onChange={e => setForm({ ...form, customerName: e.target.value })} /></label><label>Telefone<input required type="tel" minLength={7} maxLength={40} autoComplete="tel" value={form.customerPhone} onChange={e => setForm({ ...form, customerPhone: e.target.value })} /></label></div>
+      <label>Como pretende receber?<select value={form.fulfillment} onChange={e => setForm({ ...form, fulfillment: e.target.value })}><option value="pickup">Levantar no estabelecimento</option><option value="delivery">Entrega ao domicílio</option></select></label>
+      {form.fulfillment === "delivery" && <label>Endereço de entrega<textarea required minLength={5} maxLength={300} value={form.deliveryAddress} onChange={e => setForm({ ...form, deliveryAddress: e.target.value })} /></label>}
+      <label>Observações (opcional)<textarea maxLength={1000} value={form.customerNote} onChange={e => setForm({ ...form, customerNote: e.target.value })} /></label>
+      {status === "error" && <p className="checkout-error" role="alert">Não foi possível registar a encomenda. Verifique a ligação e tente novamente.</p>}
+      <button className="btn btn-primary checkout-start" type="submit" disabled={status === "sending"}>{status === "sending" ? "A registar encomenda…" : `Confirmar pedido · ${money(total, currency)}`}</button>
+    </form>}
+    {status === "success" && result && <div className="checkout-success" role="status"><span>Pedido registado</span><h3>Referência {result.reference}</h3><p>Total confirmado pelo sistema: {money(result.totalMinor, currency)}.</p><a className="btn btn-primary" href={result.trackingUrl}>Acompanhar encomenda</a><p className="checkout-footnote">Guarde a referência e a ligação de acompanhamento. Esta versão regista o pedido; o pagamento será tratado conforme os métodos configurados pelo estabelecimento.</p></div>}
+  </section>;
+}
