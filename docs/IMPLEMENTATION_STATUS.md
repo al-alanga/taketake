@@ -81,3 +81,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Implementar rate limiting, protecção contra abuso e testes de duplicação/concorrência.
 - [ ] Validar no deployment publicado: pedido válido, produto de outro tenant, produto não publicado, quantidade inválida, endereço de entrega em falta e falha transaccional.
 - [ ] Cobrança online/M-Pesa e pagamentos manuais com comprovativo são fluxos separados e ainda não integrados no checkout de encomendas.
+
+
+## Acompanhamento privado de encomendas B2 — 2026-11-28
+- [x] API de tracking recebe token aleatório, calcula SHA-256 no servidor e consulta apenas o hash.
+- [x] RPC SECURITY DEFINER sem acesso público; apenas service_role pode executar, com search_path vazio.
+- [x] Página de tracking mostra referência, estado, modo de recepção, total e linhas da encomenda sem expor telefone/nome/endereço.
+- [x] Migração 0009 aplicada ao Supabase.
+- [ ] Validar em deployment publicado: token válido, token alterado, token inexistente, encomenda cancelada/actualizada.
+- [ ] Adicionar rate limiting e monitorização de abuso no endpoint público.
+- [ ] Checkout ainda requer configuração das variáveis de serviço no Vercel para funcionar em produção.
