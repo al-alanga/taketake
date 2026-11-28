@@ -253,3 +253,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Testes de contrato actualizados para verificar a revogação de privilégios herdados e o acesso limitado às colunas.
 - [ ] CI dos últimos commits em execução; confirmar o resultado consolidado antes de aplicar a migração.
 - [ ] Migração ainda não aplicada no Supabase. Depois da CI, rever os grants efectivos e executar testes com utilizadores de teste de duas lojas antes de considerar a autorização multi-tenant validada.
+
+### M4 — transição de estado protegida na base de dados (2026-11-28)
+- [x] A auditoria confirmou que as políticas RLS permitem UPDATE de encomendas a membros operacionais do tenant, mas o fluxo anterior aplicava a máquina de estados sobretudo na Server Action.
+- [x] A Server Action foi alterada para chamar `transition_order_status`, em vez de executar UPDATE directo.
+- [x] Criada a migração `0014_guard_order_status_transition.sql`: valida sessão autenticada, membership no tenant, restrições do papel kitchen e transições permitidas; remove o privilégio de UPDATE directo nas colunas de estado e limita EXECUTE da função aos utilizadores autenticados.
+- [x] Adicionado teste de contrato para a acção e para a função SQL.
+- [ ] CI após os últimos commits ainda precisa de confirmação.
+- [ ] Migrações `0013` e `0014` não foram aplicadas ao Supabase; verificar sequência e resultado de privilégios depois de aplicação controlada.
+- [ ] Continuam pendentes testes integrados com duas lojas e sessões autenticadas reais; os testes de contrato não substituem essa validação.
+- [ ] Sem deployment `[MILESTONE]` solicitado.
