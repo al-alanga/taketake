@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
+function noStoreJson(body: unknown, init?: ResponseInit) {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store, private");
+  return NextResponse.json(body, { ...init, headers });
+}
+
 const methods = new Set(["mpesa_manual", "emola_manual", "bank_transfer"]);
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,10 +18,10 @@ function getAdminClient() {
 export async function POST(request: Request) {
   const userClient = await createClient();
   const { data: { user }, error: userError } = await userClient.auth.getUser();
-  if (userError || !user) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
+  if (userError || !user) return noStoreJson({ error: "authentication_required" }, { status: 401 });
   let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  try { body = await request.json(); } catch { return noStoreJson({ error: "invalid_json" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
   const input = body as Record<string, unknown>;
   const tenantId = typeof input.tenantId === "string" ? input.tenantId : "";
   const planCode = typeof input.planCode === "string" ? input.planCode : "";
@@ -26,26 +32,26 @@ export async function POST(request: Request) {
     || !/^[a-z][a-z0-9_-]{1,39}$/.test(planCode) || !methods.has(method)
     || idempotencyKey.length < 12 || idempotencyKey.length > 200
     || proofPath.length > 500 || !proofPath.startsWith(`${tenantId}/`)) {
-    return NextResponse.json({ error: "invalid_billing_request" }, { status: 400 });
+    return noStoreJson({ error: "invalid_billing_request" }, { status: 400 });
   }
   const { data: membership, error: membershipError } = await userClient.from("memberships")
     .select("tenant_id,role").eq("tenant_id", tenantId).eq("user_id", user.id).maybeSingle();
   if (membershipError || !membership || !["owner", "manager"].includes(membership.role)) {
-    return NextResponse.json({ error: "tenant_permission_required" }, { status: 403 });
+    return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
   }
   const admin = getAdminClient();
-  if (!admin) return NextResponse.json({ error: "billing_not_configured" }, { status: 503 });
+  if (!admin) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const objectName = proofPath.slice(tenantId.length + 1);
-  if (!objectName || objectName.includes("..") || objectName.includes("\\")) return NextResponse.json({ error: "invalid_proof_path" }, { status: 400 });
+  if (!objectName || objectName.includes("..") || objectName.includes("\\")) return noStoreJson({ error: "invalid_proof_path" }, { status: 400 });
   const { data: proofFiles, error: proofError } = await admin.storage.from("billing-proofs").list(tenantId, { search: objectName, limit: 100 });
-  if (proofError || !proofFiles?.some((file) => file.name === objectName)) return NextResponse.json({ error: "payment_proof_not_found" }, { status: 400 });
+  if (proofError || !proofFiles?.some((file) => file.name === objectName)) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
   const { data: paymentId, error } = await admin.rpc("submit_billing_payment", {
     p_tenant_id: tenantId, p_plan_code: planCode, p_method: method,
     p_idempotency_key: idempotencyKey, p_proof_storage_path: proofPath, p_submitted_by: user.id,
   });
   if (error || !paymentId) {
     const code = error?.code === "P0002" ? "plan_unavailable" : error?.code === "23505" ? "idempotency_conflict" : "payment_submission_failed";
-    return NextResponse.json({ error: code }, { status: error?.code === "P0002" ? 404 : 400 });
+    return noStoreJson({ error: code }, { status: error?.code === "P0002" ? 404 : 400 });
   }
   const { data: savedPayment, error: savedPaymentError } = await admin.from("billing_payments")
     .select("id,status,amount_minor,currency")
@@ -53,9 +59,9 @@ export async function POST(request: Request) {
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (savedPaymentError || !savedPayment) {
-    return NextResponse.json({ error: "payment_submission_status_unavailable" }, { status: 500 });
+    return noStoreJson({ error: "payment_submission_status_unavailable" }, { status: 500 });
   }
-  return NextResponse.json({
+  return noStoreJson({
     paymentId: savedPayment.id,
     status: savedPayment.status,
     amountMinor: savedPayment.amount_minor,
