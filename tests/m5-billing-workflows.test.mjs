@@ -165,3 +165,22 @@ test("M5 billing foreign keys have covering indexes for review and subscription 
     assert.match(migration, new RegExp("create index if not exists " + indexName));
   }
 });
+
+test("all billing, proof and M-Pesa admin responses are non-cacheable", () => {
+  const routes = [
+    "../src/app/api/billing/payments/route.ts",
+    "../src/app/api/billing/proofs/upload-url/route.ts",
+    "../src/app/api/billing/payments/mine/route.ts",
+    "../src/app/api/billing/payments/[id]/review/route.ts",
+    "../src/app/api/admin/billing-payments/route.ts",
+    "../src/app/api/admin/billing-payments/[id]/proof/route.ts",
+    "../src/app/api/admin/mpesa-configuration/route.ts",
+    "../src/app/api/admin/mpesa-configuration/test-connection/route.ts",
+  ];
+  for (const route of routes) {
+    const source = readFileSync(new URL(route, import.meta.url), "utf8");
+    assert.match(source, /function noStoreJson\(body: unknown, init\?: ResponseInit\)/, route);
+    assert.match(source, /headers\.set\("Cache-Control", "no-store, private"\)/, route);
+    assert.equal((source.match(/NextResponse\.json\(/g) ?? []).length, 1, route + " should centralize all JSON responses");
+  }
+});
