@@ -221,3 +221,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Os testes são maioritariamente verificações estáticas de contrato; ainda não substituem testes HTTP end-to-end contra Supabase nem testes de isolamento com dois tenants e sessões reais.
 - [ ] A integração oficial de cobrança M-Pesa e o ciclo de subscrição continuam por implementar/validar.
 - [ ] Nenhum deployment [MILESTONE] foi solicitado; manter publicações agrupadas até existir evidência suficiente para fechar M4.
+
+
+## M4 — segurança de IP e CI confirmada (2026-11-28)
+- [x] Testes de contrato confirmam que checkout e tracking não consultam directamente `x-real-ip` e aplicam validação sintáctica de endereços IPv4/IPv6 antes de derivar a chave do rate limit.
+- [x] Commit `06a099dcfe930617ef8a9a64aa7ebfd700ae2e3b` passou nos testes automatizados, ESLint, TypeScript e build de produção no GitHub Actions: https://github.com/al-alanga/taketake/actions/runs/46155392672
+- [ ] A selecção do último IP válido de `x-forwarded-for` não prova por si só a confiança na cadeia de proxies. Confirmar a semântica dos cabeçalhos no Vercel e preferir um cabeçalho definido pelo runtime/plataforma quando disponível.
+- [ ] Fazer testes HTTP end-to-end e de isolamento entre dois tenants com sessões/credenciais de teste; testes estáticos de contrato não substituem esta validação.
+- [ ] O status de deployment do Vercel indicou rate limit de builds em 24 horas; não solicitar publicação até a janela passar e os testes de integração estarem prontos.
