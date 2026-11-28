@@ -329,3 +329,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Simplificada a asserção para verificar directamente o contrato existente no código, sem alterar o comportamento de produção.
 - [ ] CI da correcção `587f1f3` em fila: https://github.com/al-alanga/taketake/actions/runs/46160048850.
 - [x] Sem deployment solicitado; o M4 só avança para um deployment manual num marco `[MILESTONE]` depois de a CI voltar a passar.
+
+
+### M4 — consistência da máquina de estados das encomendas (2026-11-28)
+- [x] Adicionado teste de regressão que compara a máquina de estados na Server Action com a RPC SQL `transition_order_status`, incluindo transições permitidas, SECURITY DEFINER, `search_path` vazio, revogação de UPDATE directo e scoping por tenant/estado actual.
+- [x] A CI da correcção das asserções anteriores passou: https://github.com/al-alanga/taketake/actions/runs/46160048850 e https://github.com/al-alanga/taketake/actions/runs/46160062959.
+- [ ] A nova suite de paridade app/base de dados ainda aguarda CI após o commit `d240075`.
+- [x] Testes de sessões reais multi-tenant continuam adiados e não bloqueiam este bloco.
+- [x] Nenhum deployment solicitado; manter deployment manual exclusivamente para marcos `[MILESTONE]` após validação agrupada.
