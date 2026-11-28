@@ -16,8 +16,10 @@ export async function GET(request: NextRequest) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return response({ error: "A consulta de encomendas não está configurada." }, 503);
 
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const clientKey = createHash("sha256").update("taketake-track-v1:").update(forwarded).digest("hex");
+  const sourceIp = request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || "unknown";
+  const clientKey = createHash("sha256").update("taketake-track-v1:").update(sourceIp).digest("hex");
   const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
     p_key_hash: clientKey,
