@@ -1,6 +1,6 @@
 -- Restore least-privilege API grants for tenant operations.
 -- RLS remains the row-level boundary; SQL grants are required before policies can apply.
--- Public clients may read only storefront tables, with RLS restricting rows.
+-- Public clients may read storefront tables, with RLS restricting rows.
 revoke truncate, references, trigger on table
   public.tenants, public.memberships, public.locations, public.categories,
   public.products, public.orders, public.order_items, public.audit_logs
@@ -12,12 +12,23 @@ grant select on table
   public.products, public.orders, public.order_items, public.audit_logs
 to authenticated;
 
--- RLS policies limit these operations to the appropriate tenant and role.
-grant update on table public.tenants to authenticated;
-grant insert, update, delete on table
-  public.memberships, public.locations, public.categories, public.products
-to authenticated;
-grant update on table public.orders to authenticated;
+-- Restrict tenant updates to storefront settings. In particular, API users
+-- cannot directly change tenant status or slug using broad table-level UPDATE.
+grant update (name, timezone, currency, brand) on public.tenants to authenticated;
 
--- No direct client writes to orders/items or audit log rows. Public checkout,
--- tracking and audit recording remain behind their server-side database functions.
+-- Keep ownership/member management behind its owner-only RLS policy.
+grant insert, delete on table public.memberships to authenticated;
+grant update (role) on public.memberships to authenticated;
+
+-- Catalog and location writes are limited to business fields; tenant_id and
+-- primary keys are not directly updateable through the API.
+grant insert, delete on table public.locations, public.categories, public.products to authenticated;
+grant update (name, address, phone, is_active) on public.locations to authenticated;
+grant update (name, sort_order, is_active) on public.categories to authenticated;
+grant update (category_id, name, description, image_url, price_minor, status, sort_order)
+  on public.products to authenticated;
+
+-- No direct API writes to orders, order_items or audit_logs. Order status
+-- transitions must go through a server-controlled operation until a dedicated
+-- transition function and integration tests are in place. Public checkout,
+-- tracking and audit recording remain behind server-side database functions.
