@@ -37,3 +37,18 @@ test("kitchen queue is limited to active workflow states and the current tenant"
   assert.match(source, /\.in\("status",\s*\["accepted",\s*"preparing",\s*"ready"\]\)/);
   assert.match(source, /limit\(80\)/);
 });
+
+test("team invitation validates role, tenant UUID and email before privileged operations", async () => {
+  const source = await read("../src/app/admin/actions.ts");
+  assert.match(source, /!\["owner", "manager", "staff", "kitchen"\]\.includes\(role\)/);
+  assert.match(source, /!uuidPattern\.test\(tenantId\)/);
+  assert.match(source, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//);
+  assert.ok(
+    source.indexOf("const { data: tenant") < source.indexOf("inviteUserByEmail"),
+    "tenant must be verified before sending an invitation",
+  );
+  assert.ok(
+    source.indexOf("await requirePlatformAdmin()") < source.indexOf("inviteUserByEmail"),
+    "platform admin identity must be verified before privileged invitation",
+  );
+});
