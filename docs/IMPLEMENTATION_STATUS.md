@@ -388,3 +388,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] A nova CI para `35c8faf` ainda está pendente. Não declarar o commit mais recente validado até a execução terminar.
 - [ ] Não foram fornecidas credenciais de duas lojas dedicadas; não criar contas/fixtures na base de produção. A validação JWT real permanece pendente de um ambiente seguro de teste.
 - [ ] Testes HTTP contra o código actualmente publicado dependem do deployment de marco; não foram executados nesta intervenção.
+
+### Verificação adicional e actualização do workflow — 2026-11-28
+- [x] CI do commit `35c8faf` concluído com sucesso: https://github.com/al-alanga/taketake/actions/runs/46162347854
+- [x] Resultado de regressão extraído do log: 36 aprovados, 0 falhas, 2 ignorados. Os dois ignorados são os testes de isolamento com sessões reais, por falta de variáveis/secrets e fixtures; não são considerados aprovados.
+- [x] ESLint, TypeScript e build de produção passaram no commit `35c8faf`; build gerou 16/16 páginas estáticas/prerenderizadas.
+- [x] Actualizado o workflow para `actions/checkout@v5` e `actions/setup-node@v5` para reduzir avisos de compatibilidade com Node.js 20 nos runners actuais.
+- [ ] CI do commit que actualiza o workflow ainda deve ser confirmada após esta alteração.
+- [ ] O aviso de depreciação do módulo `punycode` vem da árvore de dependências/ferramentas e permanece registado; não afecta a aprovação do build.
+- [ ] Testes multi-tenant reais e testes HTTP no deployment continuam pendentes por dependerem de ambiente de teste com contas/fixtures e publicação do código actual. Não são marcados como concluídos.
