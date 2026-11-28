@@ -15,8 +15,10 @@ Atualizado: 2026-11-28
 - [x] Rota separada de acesso administrativo e verificação de papel platform admin.
 - [x] Rota de configuração bloqueada para auto-provisionamento de lojas.
 - [x] Migração de segurança com tabela `platform_admins`, função `is_platform_admin()` e bloqueio do RPC de onboarding para utilizadores não administradores.
-- [ ] Fluxo de convite seguro para equipa e criação administrativa de lojas.
-- [ ] Aplicar migrações no Supabase e criar o primeiro administrador por processo operacional autorizado.
+- [x] Interface e acção server-side para provisionamento administrativo de lojas; exige proprietário já existente no Supabase Auth.
+- [x] RPC `admin_create_tenant` com verificação SQL do papel de administrador, criação transaccional da loja/associação e registo de auditoria.
+- [ ] Convite seguro por email para equipa e proprietários (sem serviço administrativo de credenciais exposto ao browser).
+- [ ] Aplicar migrações `0004` e `0005` no Supabase e criar o primeiro administrador por processo operacional autorizado.
 - [ ] Executar lint, typecheck e build reais; validar publicação e fluxos de autenticação.
 - [ ] Testar isolamento de tenants e permissões com contas distintas.
 
