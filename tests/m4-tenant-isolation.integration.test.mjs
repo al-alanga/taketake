@@ -95,13 +95,15 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
   await t.test("tenant owners cannot invoke platform tenant provisioning", async () => {
-    const { data: userA } = await tenantA.auth.getUser();
-    assert.ok(userA.user?.id, "Tenant A test user must be authenticated");
+    const { data: sessionData, error: sessionError } = await tenantA.auth.getSession();
+    assert.ifError(sessionError);
+    const authenticatedUserId = sessionData.session?.user?.id;
+    assert.ok(authenticatedUserId, "Tenant A must retain the authenticated session established during sign-in");
 
     const adminCreate = await tenantA.rpc("admin_create_tenant", {
       tenant_name: "M4 Unauthorized Provisioning Attempt",
       tenant_slug: "m4-unauthorized-provisioning-attempt",
-      owner_user_id: userA.user.id,
+      owner_user_id: authenticatedUserId,
     });
     assert.ok(adminCreate.error, "Tenant owner must not create tenants through the platform-admin RPC");
     assert.equal(adminCreate.error.code, "42501");
