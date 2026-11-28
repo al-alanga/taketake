@@ -361,3 +361,16 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Testes HTTP no deployment (checkout, tracking, HTTP 429, concorrência/rollback e transições por papel) continuam pendentes.
 - [x] Nenhum deployment foi criado ou solicitado nesta intervenção; manter deployments manuais agrupados em marcos `[MILESTONE]`.
 - [x] A execução anterior `46161266872` falhou por contrato de teste ainda mal escapado; a execução posterior `46161278827` é a evidência consolidada e passou.
+
+### Intervenção de fecho dos pontos técnicos disponíveis — 2026-11-28
+- [x] Pipeline CI actualizado para executar `npm run test:integration` quando forem configurados os secrets dedicados `M4_SUPABASE_URL`, `M4_SUPABASE_ANON_KEY`, `M4_TENANT_A_ID`, `M4_TENANT_B_ID`, `M4_TENANT_A_EMAIL`, `M4_TENANT_A_PASSWORD`, `M4_TENANT_B_EMAIL` e `M4_TENANT_B_PASSWORD`. Sem estes secrets, o teste mantém-se explicitamente opt-in; não confundir skip com aprovação de isolamento real.
+- [x] O teste multi-tenant passou a exigir fixtures próprias de memberships, encomendas, produtos e categorias em ambos os tenants; evita concluir isolamento com consultas vazias.
+- [x] O teste de UPDATE directo de estado passou a seleccionar uma encomenda real do tenant A e tentar alterá-la por ID, evitando um falso positivo causado por UPDATE a zero linhas.
+- [x] Removido o formatador monetário não utilizado do ecrã da cozinha.
+- [x] Corrigido o valor CSS `align-items:end` para `align-items:flex-end`, eliminando o aviso Autoprefixer correspondente.
+- [x] Nomeada a variável da configuração ESLint para eliminar o aviso `import/no-anonymous-default-export`.
+- [ ] Avisos de `<img>` nas páginas de demonstração, montra e catálogo ainda requerem uma migração cuidadosa para imagens optimizadas, sem quebrar URLs HTTPS fornecidas pelos restaurantes.
+- [ ] O teste JWT real continua dependente de contas de teste e fixtures dedicadas, guardadas como secrets no GitHub Actions. Não criar utilizadores nem dados de teste na base de produção sem ambiente/contas dedicadas.
+- [ ] Os testes HTTP de checkout/tracking, 429, rollback e transições por papel precisam de deployment do código actual. Não executados contra deployments antigos, pois isso não validaria os commits actuais; respeitar o deployment agrupado de marco `[MILESTONE]`.
+- [ ] Não activar cobrança M-Pesa/subscrições nem convites reais neste bloco: continuam dependentes de credenciais oficiais, configuração SMTP e validação operacional.
+- [ ] A CI final dos commits desta intervenção ainda precisa de confirmação antes de declarar estes ajustes tecnicamente consolidados.
