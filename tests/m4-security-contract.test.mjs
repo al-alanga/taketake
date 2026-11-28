@@ -121,23 +121,25 @@ test("tenant isolation policies derive access from the authenticated user's memb
 });
 
 
-test("merchant order transitions only allow forward steps and cancellation before completion", async () => {
-  const source = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(source, /received:\s*\["accepted",\s*"cancelled"\]/);
-  assert.match(source, /accepted:\s*\["preparing",\s*"cancelled"\]/);
-  assert.match(source, /preparing:\s*\["ready",\s*"cancelled"\]/);
-  assert.match(source, /ready:\s*\["completed",\s*"cancelled"\]/);
-  assert.match(source, /if \(!allowed\.includes\(nextStatus\)\)/);
-  assert.match(source, /\.eq\("tenant_id", membership\.tenant_id\)/);
-  assert.match(source, /\.eq\("status", order\.status\)/);
+test("merchant order transitions are enforced by the guarded database function", async () => {
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  assert.match(action, /rpc\("transition_order_status"/);
+  assert.match(action, /p_tenant_id: membership\.tenant_id/);
+  assert.match(migration, /v_current_status = 'received'[\s\S]*?v_next_status in \('accepted'[\s\S]*?'cancelled'/i);
+  assert.match(migration, /v_current_status = 'accepted'[\s\S]*?v_next_status in \('preparing'[\s\S]*?'cancelled'/i);
+  assert.match(migration, /v_current_status = 'preparing'[\s\S]*?v_next_status in \('ready'[\s\S]*?'cancelled'/i);
+  assert.match(migration, /v_current_status = 'ready'[\s\S]*?v_next_status in \('completed'[\s\S]*?'cancelled'/i);
+  assert.doesNotMatch(action, /from\("orders"\)\.update\(/);
 });
 
 test("kitchen role can only move an order into preparing or ready", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
   assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
-  assert.match(source, /if \(error \|\| !updatedOrder\)/);
+  assert.match(migration, /v_role = 'kitchen'[\s\S]*?v_next_status not in \('preparing'[\s\S]*?'ready'/i);
+  assert.match(source, /if \(error \|\| changed !== true\)/);
 });
-
 
 test("rate-limit storage is inaccessible to public API roles and RPC is service-role only", async () => {
   const source = await read("../supabase/migrations/0011_public_tracking_rate_limit.sql");
@@ -159,11 +161,15 @@ test("administrative SECURITY DEFINER provisioning functions pin search_path and
 });
 
 
-test("order status updates are scoped to the authenticated user's tenant and current status", async () => {
-  const source = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(source, /from\("orders"\)[\s\S]*?\.eq\("tenant_id", membership\.tenant_id\)/);
-  assert.match(source, /\.update\(\{ status: nextStatus[\s\S]*?\.eq\("tenant_id", membership\.tenant_id\)[\s\S]*?\.eq\("status", order\.status\)/);
-  assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
+test("order status updates are scoped by the guarded RPC to the authenticated user's tenant", async () => {
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  assert.match(action, /rpc\("transition_order_status"/);
+  assert.match(action, /p_tenant_id: membership\.tenant_id/);
+  assert.match(migration, /m\.tenant_id = p_tenant_id[\s\S]*?m\.user_id = auth\.uid\(\)/);
+  assert.match(migration, /o\.id = p_order_id and o\.tenant_id = p_tenant_id/i);
+  assert.match(migration, /for update/i);
+  assert.match(migration, /status = v_current_status/i);
 });
 
 test("tenant provisioning rejects non-platform administrators and validates the target owner", async () => {
