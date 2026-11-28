@@ -9,6 +9,8 @@ Atualizado: 2026-11-28
 
 ## Em main
 - [x] Landing page responsiva, fundo branco, demonstração ilustrativa e formulário de interesse.
+- [x] CTA de contratação directa nos planos Commerce/Growth; formulário recolhe plano, intenção de contratação e preferência de pagamento mensal por M-Pesa ou alternativas.
+- [ ] Activar checkout de subscrição e cobrança M-Pesa recorrente apenas após integração oficial, credenciais de produção, confirmação de pagamento por callback e testes de reconciliação. O formulário actual regista um pedido, não cobra nem activa automaticamente o serviço.
 - [x] O acesso interno no cabeçalho da landing page aponta para `/admin/acesso` e está identificado como “Acesso de gestão”.
 - [x] Conta `al.andrelangaa@gmail.com` verificada em `auth.users` e adicionada a `public.platform_admins`; privilégios são atribuídos por UUID de utilizador e não apenas pelo email introduzido no formulário.
 - [x] Página de login da equipa redesenhada com hierarquia clara, formulário responsivo, mostrar/ocultar palavra-passe, estado de submissão, recuperação e mensagens de erro acessíveis.
@@ -41,7 +43,7 @@ Atualizado: 2026-11-28
 - [ ] B1: upload/gestão de imagens, horários/disponibilidade, edição completa de dados existentes e revisão completa da identidade white-label.
 - [ ] B2: checkout transaccional, recálculo de preços no servidor, prevenção de duplicados e tracking com token seguro.
 - [ ] B3: workspace do comerciante e painel de cozinha com transições autorizadas de estado.
-- [ ] B4: planos, billing e integrações de pagamento.
+- [ ] B4: planos, billing e integrações de pagamento; pedido comercial directo e preferência M-Pesa já recolhidos na landing page, mas sem cobrança real até integração do operador.
 - [ ] B5: clientes, fidelização e promoções.
 - [ ] B6: analytics.
 - [ ] B7: administração completa da plataforma.
@@ -52,3 +54,10 @@ Antes do checkout público, implementar endpoint/RPC validado que identifique te
 
 ## Estado de validação
 As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login, adicionar recuperação de palavra-passe e ajustar a documentação. O deployment `dpl_9TCEiSnyns1vYRoDftNomTjfKrDw` ficou READY para o commit `a8803b0`, confirmando a recuperação de palavra-passe nesse build. Depois foi iniciado o deployment `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` para o commit `d5684d1`, que inclui o acesso da equipa no cabeçalho; no momento da actualização continua QUEUED. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase. A política de leitura pública do catálogo foi aplicada no Supabase. Foram adicionadas páginas e acções de gestão do catálogo, mas storefront e backoffice ainda requerem build e validação após os commits actuais. Os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
+
+
+## Contratação directa e M-Pesa (intervenção 2026-11-28)
+- Landing page: botões dos planos levam ao formulário de contratação com plano pré-seleccionado.
+- O cliente pode indicar M-Pesa mensal, transferência bancária ou outra carteira móvel.
+- A API valida plano, preferência de pagamento e intenção; grava os campos em `leads` (requer migração `0006_lead_contract_preferences.sql`).
+- Limite explícito: ainda não há cobrança, débito recorrente, subscrição activa nem confirmação automática de pagamento. Implementar integração oficial do operador e webhook idempotente antes de cobrar.
