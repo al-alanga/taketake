@@ -17,6 +17,21 @@ test("M6 customer aggregates follow order completion and cancellation without do
   assert.match(migration, /set search_path = ''/i);
 });
 
+test("M6 loyalty reversals are idempotent and only reverse points actually earned", () => {
+  assert.match(migration, /from public\.loyalty_points_ledger l[\s\S]*?l\.entry_type = 'earn'[\s\S]*?on conflict \(tenant_id, order_id, entry_type\) do nothing/i);
+  assert.match(migration, /'reversal', -l\.points_delta/i);
+  assert.match(migration, /if old\.status = 'completed' and v_customer_id is not null/i);
+  assert.match(migration, /greatest\(0, lifetime_spend_minor - greatest\(old\.total_minor, 0\)\)/i);
+});
+
+test("M6 ledger balance is updated only by the server-side insert trigger", () => {
+  const foundation = readFileSync(new URL("../supabase/migrations/20261128230000_m6_customer_loyalty_promotion_foundation.sql", import.meta.url), "utf8");
+  assert.match(foundation, /create or replace function public\.apply_loyalty_ledger_balance\(\)[\s\S]*?loyalty_points_balance = loyalty_points_balance \+ new\.points_delta/i);
+  assert.match(foundation, /create trigger loyalty_ledger_update_balance[\s\S]*?after insert on public\.loyalty_points_ledger[\s\S]*?execute function public\.apply_loyalty_ledger_balance\(\)/i);
+  assert.match(foundation, /revoke insert, update, delete on public\.loyalty_points_ledger from public, anon, authenticated/i);
+  assert.match(foundation, /unique \(tenant_id, order_id, entry_type\)/i);
+});
+
 test("M6 lifecycle updates are tenant-scoped and protected from direct client execution", () => {
   assert.match(migration, /where o\.id = new\.id and o\.tenant_id = new\.tenant_id/i);
   assert.match(migration, /where tenant_id = new\.tenant_id and id = v_customer_id/i);
