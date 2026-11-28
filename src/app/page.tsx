@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, ChefHat, ClipboardList, Clock3, QrCode, ShoppingBag, Smartphone, Store, Utensils } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChefHat, ClipboardList, Clock3, QrCode, ShoppingBag, Smartphone, Store, Utensils, Users } from "lucide-react";
 
 const menuItems = [
   { name: "Hambúrguer da Casa", detail: "Queijo, alface e molho especial", price: "450 MT", image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=85" },
@@ -56,7 +56,7 @@ export default function HomePage() {
           <nav className="main-nav" aria-label="Navegação principal">
             <a href="#como-funciona">Como funciona</a><a href="#loja">Ver demonstração</a><a href="#planos">Planos</a><a href="#faq">Perguntas frequentes</a>
           </nav>
-          <a className="nav-cta" href="#contacto">Falar sobre o TakeTake <ArrowRight size={16} /></a>
+          <div className="topbar-actions"><Link className="team-access-link" href="/acesso"><Users size={15} /> Acesso da equipa</Link><a className="nav-cta" href="#contacto">Falar sobre o TakeTake <ArrowRight size={16} /></a></div>
         </div>
       </header>
 
