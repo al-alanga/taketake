@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
   const fulfillment = text(input.fulfillment, 16);
   const deliveryAddress = text(input.deliveryAddress, 300);
   const customerNote = text(input.customerNote, 1000);
+  const promotionCode = text(input.promotionCode, 40).toUpperCase();
+  if (promotionCode && !/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(promotionCode)) return json({ error: "Código promocional inválido." }, 400);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json({ error: "Loja inválida." }, 400);
   if (customerName.length < 2 || customerPhone.replace(/\s/g, "").length < 7) return json({ error: "Indique o nome e um telefone válido." }, 400);
   if (!["pickup", "delivery"].includes(fulfillment) || (fulfillment === "delivery" && deliveryAddress.length < 5)) return json({ error: "Verifique a modalidade e o endereço de entrega." }, 400);
@@ -71,11 +73,23 @@ export async function POST(request: NextRequest) {
     p_customer_note: customerNote,
     p_items: items,
     p_tracking_token_hash: trackingHash,
+    p_promotion_code: promotionCode || null,
   });
   if (error) {
     console.error("Public checkout failed:", error.code);
     // Expected validation/business errors are client errors; unexpected database
     // failures must not be misreported as invalid customer input.
+    if (error.code === "22023" && error.message?.startsWith("promotion_")) {
+      const promotionMessages: Record<string, string> = {
+        promotion_unavailable: "Código promocional inválido, inactivo ou expirado.",
+        promotion_minimum_not_met: "O carrinho não atinge o valor mínimo desta promoção.",
+        promotion_usage_limit: "Esta promoção já atingiu o limite de utilizações.",
+        promotion_customer_limit: "Este telefone já atingiu o limite de utilizações desta promoção.",
+        promotion_discount_zero: "Esta promoção não gera desconto para este carrinho.",
+      };
+      const reason = error.message.split(/[ :]/)[0];
+      return json({ error: promotionMessages[reason] ?? "Não foi possível aplicar a promoção." }, 400);
+    }
     if (["22023", "22003"].includes(error.code)) {
       return json({ error: "Verifique os dados da encomenda e as quantidades." }, 400);
     }
@@ -88,11 +102,12 @@ export async function POST(request: NextRequest) {
     console.error("Public checkout returned no order");
     return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
   }
-  const order = data[0] as { order_id: string; public_reference: string; total_minor: number };
+  const order = data[0] as { order_id: string; public_reference: string; total_minor: number; discount_minor: number };
   return json({
     ok: true,
     reference: order.public_reference,
     totalMinor: order.total_minor,
+    discountMinor: order.discount_minor,
     trackingToken,
     trackingUrl: `/loja/${slug}/acompanhar?token=${encodeURIComponent(trackingToken)}`,
   }, 201);
