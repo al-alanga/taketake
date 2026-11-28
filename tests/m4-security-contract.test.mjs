@@ -273,10 +273,10 @@ test("API grants remain least-privilege after migrations 0013–0015", async () 
 test("tenant row-level policies enforce membership and public storefront publication rules", async () => {
   const migration = await read("../supabase/migrations/0001_core_multitenant.sql");
   const storefront = await read("../supabase/migrations/0005_public_storefront_read.sql");
-  assert.match(migration, /create policy tenants_select_member[\\s\\S]*?is_tenant_member\\(id\\)/i);
-  assert.match(migration, /create policy memberships_select_same_tenant[\\s\\S]*?is_tenant_member\\(tenant_id\\)/i);
-  assert.match(migration, /create policy orders_select_member[\\s\\S]*?is_tenant_member\\(tenant_id\\)/i);
-  assert.match(migration, /create policy products_select_member[\\s\\S]*?is_tenant_member\\(tenant_id\\)/i);
-  assert.match(storefront, /create policy products_public_storefront_select[\\s\\S]*?status = 'published'[\\s\\S]*?t\\.status in \\('trial', 'active'\\)/i);
-  assert.match(storefront, /create policy categories_public_storefront_select[\\s\\S]*?is_active[\\s\\S]*?t\\.status in \\('trial', 'active'\\)/i);
+  assert.match(migration, /create policy tenants_select_member[\s\S]*?is_tenant_member\\(id\\)/i);
+  assert.match(migration, /create policy memberships_select_same_tenant[\s\S]*?is_tenant_member\\(tenant_id\\)/i);
+  assert.match(migration, /create policy orders_select_member[\s\S]*?is_tenant_member\\(tenant_id\\)/i);
+  assert.match(migration, /create policy products_select_member[\s\S]*?is_tenant_member\\(tenant_id\\)/i);
+  assert.match(storefront, /create policy products_public_storefront_select[\s\S]*?status = 'published'[\s\S]*?t\\.status in \\('trial', 'active'\\)/i);
+  assert.match(storefront, /create policy categories_public_storefront_select[\s\S]*?is_active[\s\S]*?t\\.status in \\('trial', 'active'\\)/i);
 });
