@@ -43,7 +43,7 @@ export default function HomePage() {
       const response = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(leadForm) });
       if (!response.ok) throw new Error("Não foi possível enviar o pedido.");
       setLeadStatus("success");
-      setLeadForm({ name: "", business: "", phone: "", email: "", interest: "Quero conhecer os planos", selectedPlan: "Commerce", paymentPreference: "M-Pesa mensal", contractIntent: false, website: "", consent: false });
+      setLeadForm({ name: "", business: "", phone: "", email: "", interest: "Quero conhecer os planos", selectedPlan: "Commerce", paymentPreference: "M-Pesa — API online", contractIntent: false, website: "", consent: false });
     } catch {
       setLeadStatus("error");
     }
