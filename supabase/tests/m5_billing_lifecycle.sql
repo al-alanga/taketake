@@ -34,6 +34,12 @@ begin
   exception when sqlstate '23505' then v_conflict := true;
   end;
   if not v_conflict then raise exception 'FAIL: reused idempotency key with different plan was accepted'; end if;
+  v_conflict := false;
+  begin
+    perform public.submit_billing_payment(v_reject_tenant, 'commerce', 'mpesa_manual', v_key, v_reject_tenant::text || '/different-proof.pdf', v_actor);
+  exception when sqlstate '23505' then v_conflict := true;
+  end;
+  if not v_conflict then raise exception 'FAIL: reused idempotency key with different proof was accepted'; end if;
 
   -- Rejected first payment never creates a subscription.
   select count(*) into v_count from public.tenant_subscriptions where tenant_id = v_reject_tenant;
