@@ -9,6 +9,7 @@ Atualizado: 2026-11-28
 
 ## Em main
 - [x] Landing page responsiva, fundo branco, demonstração ilustrativa e formulário de interesse.
+- [x] Acesso discreto e responsivo à área de backoffice da equipa no cabeçalho da landing page, ligado a `/acesso`; mantidos os acessos internos no rodapé.
 - [x] Base Next.js / React / TypeScript e documentação de arquitectura B0–B8.
 - [x] Schema inicial multi-tenant, RLS inicial e migração de leads.
 - [x] Login de equipa sem registo público.
@@ -24,7 +25,7 @@ Atualizado: 2026-11-28
 - [x] Aplicadas no projecto Supabase `taketake` as migrações de base, leads, guardião de administradores e provisionamento administrativo.
 - [ ] Criar o primeiro administrador por processo operacional autorizado; ainda não foi inserido nenhum utilizador em `platform_admins`.
 - [x] Build de produção, lint e validação de tipos confirmados no deployment `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` (commit `aca061b`); compilação concluída, 11 páginas geradas, deployment READY.
-- [ ] Repetir build após os commits posteriores de autorização e documentação.
+- [ ] Confirmar build após o commit `d5684d1` que acrescenta o acesso da equipa no cabeçalho; deployment de produção criado e ainda em fila.
 - [ ] Testar isolamento de tenants e permissões com contas distintas.
 
 ## Blocos seguintes
@@ -43,4 +44,4 @@ Atualizado: 2026-11-28
 Antes do checkout público, implementar endpoint/RPC validado que identifique tenant por slug, aceite apenas produtos publicados desse tenant, recalcule preços no servidor, valide entrega e campos obrigatórios, grave pedido e linhas atomicamente, devolva token de tracking uma única vez e guarde apenas o hash, limite abuso e não exponha dados pessoais ou hashes.
 
 ## Estado de validação
-As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login, adicionar recuperação de palavra-passe e ajustar a documentação. O deployment `dpl_BAQLemjBFKZi6a4tmBozdssegrvz` foi iniciado para o commit `ab56a7b`; os fluxos adicionados depois deste commit precisam de nova implantação e validação. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase; os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
+As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login, adicionar recuperação de palavra-passe e ajustar a documentação. O deployment `dpl_9TCEiSnyns1vYRoDftNomTjfKrDw` ficou READY para o commit `a8803b0`, confirmando a recuperação de palavra-passe nesse build. Depois foi iniciado o deployment `dpl_DKDx4dPVVetH734hb7F3EmqTNqrD` para o commit `d5684d1`, que inclui o acesso da equipa no cabeçalho; no momento da actualização continua QUEUED. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase; os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
