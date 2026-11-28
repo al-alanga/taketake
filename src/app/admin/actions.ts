@@ -28,15 +28,8 @@ export async function createTenantAction(formData: FormData) {
     redirect("/admin?erro=dados");
   }
 
-  await requirePlatformAdmin();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!serviceKey || !supabaseUrl) redirect("/admin?erro=criar-config");
-
-  const adminClient = createSupabaseClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const { error } = await adminClient.rpc("admin_create_tenant", {
+  const { supabase } = await requirePlatformAdmin();
+  const { error } = await supabase.rpc("admin_create_tenant", {
     tenant_name: name,
     tenant_slug: slug,
     owner_user_id: ownerUserId,
