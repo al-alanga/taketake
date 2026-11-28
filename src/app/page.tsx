@@ -9,7 +9,6 @@ import {
   CircleCheck,
   Clock3,
   CreditCard,
-  HelpCircle,
   MapPin,
   MessageCircle,
   PackageCheck,
@@ -169,7 +168,8 @@ export default function HomePage() {
           <span>take<span className="brand-accent">take</span></span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          <a href="#vantagens">Vantagens</a>
+          <a href="#loja-exemplo">Loja exemplo</a>
+          <a href="#funcionalidades">Funcionalidades</a>
           <a href="#funcionamento">Como funciona</a>
           <a href="#precos">Preços</a>
         </nav>
