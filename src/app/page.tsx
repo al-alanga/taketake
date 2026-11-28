@@ -56,7 +56,7 @@ export default function HomePage() {
           <nav className="main-nav" aria-label="Navegação principal">
             <a href="#como-funciona">Como funciona</a><a href="#loja">Ver demonstração</a><a href="#planos">Planos</a><a href="#faq">Perguntas frequentes</a>
           </nav>
-          <div className="topbar-actions"><Link className="team-access-link" href="/acesso"><Users size={15} /> Acesso da equipa</Link><a className="nav-cta" href="#contacto">Falar sobre o TakeTake <ArrowRight size={16} /></a></div>
+          <div className="topbar-actions"><Link className="team-access-link" href="/admin/acesso"><Users size={15} /> Acesso de gestão</Link><a className="nav-cta" href="#contacto">Falar sobre o TakeTake <ArrowRight size={16} /></a></div>
         </div>
       </header>
 
