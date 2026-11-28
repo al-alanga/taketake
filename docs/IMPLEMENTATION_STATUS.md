@@ -77,8 +77,8 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] API server-side valida slug, campos, quantidades e IDs; não aceita preços enviados pelo browser.
 - [x] RPC transaccional `create_public_order` aplicada no Supabase; confirma loja activa, valida produtos publicados do mesmo tenant, recalcula preços, grava encomenda e linhas atomicamente.
 - [x] Token de acompanhamento aleatório gerado no servidor; a base guarda apenas SHA-256.
-- [ ] Implementar consulta de estado de encomenda usando token e comparação de hash; a página de acompanhamento é apenas um placeholder nesta fase.
-- [ ] Implementar rate limiting, protecção contra abuso e testes de duplicação/concorrência.
+- [x] Implementada consulta de estado usando token privado e comparação do hash; ver secção “Acompanhamento privado de encomendas”. A validação end-to-end publicada continua pendente.
+- [x] Implementado rate limiting central no checkout e tracking. Testes de duplicação/concorrência e validação HTTP no ambiente publicado continuam pendentes.
 - [ ] Validar no deployment publicado: pedido válido, produto de outro tenant, produto não publicado, quantidade inválida, endereço de entrega em falta e falha transaccional.
 - [ ] Cobrança online/M-Pesa e pagamentos manuais com comprovativo são fluxos separados e ainda não integrados no checkout de encomendas.
 
@@ -91,7 +91,7 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Validar em deployment publicado: token válido, token alterado, token inexistente, encomenda cancelada/actualizada.
 - [x] Rate limiting por hash da origem no endpoint público; migração 0011 aplicada e tabela/função confirmadas na base de dados.
 - [ ] Validar comportamento 429 sob carga e rever confiança no cabeçalho de origem atrás do proxy; definir limpeza periódica de registos antigos.
-- [ ] Checkout ainda requer configuração das variáveis de serviço no Vercel para funcionar em produção.
+- [ ] Confirmar no deployment de marco que as variáveis de serviço necessárias estão configuradas e testar checkout real; não presumir funcionamento em produção com base apenas na CI.
 
 
 ## B3 — Operação de encomendas e cozinha (implementação inicial)
@@ -133,12 +133,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Limite configurado: 20 tentativas por origem a cada 60 segundos; excesso responde HTTP 429.
 - [x] A chave usada para limite é hash SHA-256, não guarda o IP em texto simples na tabela de limites.
 - [ ] Confirmar o comportamento com pedidos repetidos reais e validar os cabeçalhos de IP confiáveis no deployment Vercel.
-- [ ] Executar lint, typecheck e build agrupados no marco M4 antes de publicar.
+- [x] Pipeline GitHub Actions executou testes, ESLint, TypeScript e build de produção com sucesso no commit c1129a760a06637453b83f269e06ad78f8b84b1d. Testes de integração publicados continuam pendentes.
 
 
 ## Revisão de protecção de endpoints — 2026-11-28
 - [x] Checkout: rate limiting agora é executado antes da leitura/validação do corpo, reduzindo abuso também com payloads inválidos.
-- [x] Checkout e tracking preferem `x-real-ip` antes de `x-forwarded-for` para derivar a chave de limite.
+- [x] A implementação actual não confia em `x-real-ip`; deriva a chave a partir do último IP válido em `x-forwarded-for`, sujeito a validação da cadeia de confiança no ambiente Vercel.
 - [ ] Validar no deployment Vercel quais cabeçalhos de origem são confiáveis; cabeçalhos encaminhados não devem ser assumidos como seguros fora do proxy controlado.
 - [ ] Executar testes HTTP repetidos para confirmar HTTP 429, janela de 60 segundos e recuperação.
 - [ ] Executar lint, typecheck e build no marco M4; não executados nesta intervenção.
