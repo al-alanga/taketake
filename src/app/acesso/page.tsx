@@ -26,6 +26,7 @@ export default async function AccessPage({ searchParams }: Props) {
           <button className="btn btn-primary" type="submit">Iniciar sessão</button>
         </form>
         <p className="auth-footnote">Precisa de acesso? Peça ao responsável da sua loja para o convidar. A criação de contas não é pública.</p>
+        <Link className="auth-back" href="/acesso/recuperar">Esqueci-me da palavra-passe</Link>
         <Link className="auth-back" href="/">← Voltar ao site</Link>
       </section>
     </main>
