@@ -380,3 +380,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] URLs externos continuam sem restrição a uma lista de domínios, usando `unoptimized` por segurança de compatibilidade; isto remove os avisos de lint de `<img>`, mas não afirma optimização de transferência no servidor.
 - [x] Execuções CI após alterações: [c3a06d5](https://github.com/al-alanga/taketake/actions/runs/46162043545), [950776a](https://github.com/al-alanga/taketake/actions/runs/46162046141), [9a385ee](https://github.com/al-alanga/taketake/actions/runs/46162048937). À hora desta anotação, as três estavam ainda em execução, sem conclusão publicada.
 - [ ] Validar o resultado final do CI no commit mais recente antes de declarar o bloco fechado.
+
+### Continuação de 2026-11-28 — CI confirmado e correcção de imagem residual
+- [x] CI aprovado nos commits `c3a06d5`, `950776a`, `9a385ee` e documentação `af12817`: regressão, ESLint, TypeScript e build de produção passaram.
+- [x] O log da suite mostra 36 testes aprovados, zero falhas e 2 ignorados na suite de regressão; o teste de isolamento multi-tenant foi ignorado porque faltam os secrets/fixtures dedicados. O comando de integração também foi ignorado (1 teste) por falta de credenciais.
+- [x] Identificado e corrigido o último `<img>` remanescente na secção “Outras opções” da storefront, que não tinha sido coberto pela substituição inicial.
+- [ ] A nova CI para `35c8faf` ainda está pendente. Não declarar o commit mais recente validado até a execução terminar.
+- [ ] Não foram fornecidas credenciais de duas lojas dedicadas; não criar contas/fixtures na base de produção. A validação JWT real permanece pendente de um ambiente seguro de teste.
+- [ ] Testes HTTP contra o código actualmente publicado dependem do deployment de marco; não foram executados nesta intervenção.
