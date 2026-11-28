@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql", import.meta.url), "utf8");
 const lifecycle = readFileSync(new URL("../supabase/migrations/20261128232000_m6_customer_aggregate_lifecycle.sql", import.meta.url), "utf8");
+const safety = readFileSync(new URL("../supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql", import.meta.url), "utf8");
 const originalAudit = readFileSync(new URL("../supabase/migrations/0010_order_status_audit.sql", import.meta.url), "utf8");
 
 test("M6 permits post-completion cancellation only as an owner/manager correction", () => {
@@ -25,10 +26,16 @@ test("M6 keeps one audit event and records the exceptional correction semantics"
   assert.match(migration, /revoke all on function public\.transition_order_status\(uuid, uuid, text\) from public, anon/i);
 });
 
-test("M6 cancellation trigger reverses earned points and customer aggregates idempotently", () => {
+test("M6 cancellation adjusts completed count and safely reverses available loyalty points", () => {
   assert.match(lifecycle, /old\.status = 'completed' and v_customer_id is not null/i);
-  assert.match(lifecycle, /completed_orders_count = greatest\(0, completed_orders_count - 1\)/i);
-  assert.match(lifecycle, /lifetime_spend_minor = greatest\(0, lifetime_spend_minor - greatest\(old\.total_minor, 0\)\)/i);
-  assert.match(lifecycle, /'reversal', -l\.points_delta/i);
-  assert.match(lifecycle, /on conflict \(tenant_id, order_id, entry_type\) do nothing/i);
+  assert.match(safety, /completed_orders_count = greatest\(0, completed_orders_count - 1\)/i);
+  assert.match(safety, /least\(v_earned_points::bigint, greatest\(coalesce\(v_available_points, 0\), 0\)\)::integer/i);
+  assert.match(safety, /on conflict \(tenant_id, order_id, entry_type\) do nothing/i);
+});
+
+test("M6 preserves lifetime spend without a monetary refund and avoids negative or zero-point reversals", () => {
+  assert.match(safety, /retain it unless a separate refund is recorded/i);
+  assert.doesNotMatch(safety, /set completed_orders_count = greatest\(0, completed_orders_count - 1\),\s*lifetime_spend_minor\s*=/i);
+  assert.match(safety, /if v_points > 0 then/i);
+  assert.match(safety, /'Reversão parcial: pontos disponíveis; pontos já utilizados preservados'/i);
 });
