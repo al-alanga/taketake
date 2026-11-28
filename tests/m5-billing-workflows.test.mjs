@@ -84,3 +84,10 @@ test("billing history refreshes immediately after a payment is submitted", () =>
   assert.match(history, /removeEventListener\("billing-payment-submitted"/);
   assert.match(history, /const onPaymentSubmitted=\(\)=>refresh\(\)/);
 });
+
+test("tenant billing history selects an authorised billing membership deterministically", () => {
+  const historyApi = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  assert.match(historyApi, /from\("memberships"\)[\s\S]*\.in\("role", \["owner", "manager"\]\)/);
+  assert.match(historyApi, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
+  assert.match(historyApi, /\.eq\("tenant_id",membership\.tenant_id\)/);
+});

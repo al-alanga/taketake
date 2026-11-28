@@ -7,9 +7,9 @@ export async function GET() {
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
   const { data: membership, error: membershipError } = await userClient.from("memberships")
-    .select("tenant_id,role").eq("user_id", user.id).limit(1).maybeSingle();
-  if (membershipError || !membership) return NextResponse.json({ error: "tenant_permission_required" }, { status: 403 });
-  if (!["owner", "manager"].includes(membership.role)) return NextResponse.json({ error: "billing_view_permission_required" }, { status: 403 });
+    .select("tenant_id,role").eq("user_id", user.id).in("role", ["owner", "manager"])
+    .order("tenant_id", { ascending: true }).limit(1).maybeSingle();
+  if (membershipError || !membership) return NextResponse.json({ error: "billing_view_permission_required" }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return NextResponse.json({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
