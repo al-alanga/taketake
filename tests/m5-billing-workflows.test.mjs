@@ -198,7 +198,7 @@ test("billing plans and billing page use deterministic authorised tenant resolut
 
 test("idempotency key is bound to tenant, plan, method, proof and submitter after lock", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261128222000_m5_bind_idempotency_request_fingerprint.sql", import.meta.url), "utf8");
-  assert.match(migration, /select id, tenant_id, requested_plan_code, method into v_payment_id, v_existing_tenant, v_existing_plan, v_existing_method[\s\S]*from public\.billing_payments where idempotency_key = p_idempotency_key/i);
+  assert.match(migration, /select id, tenant_id, requested_plan_code, method, proof_storage_path, submitted_by into v_payment_id, v_existing_tenant, v_existing_plan, v_existing_method, v_existing_proof, v_existing_submitter[\s\S]*from public\.billing_payments where idempotency_key = p_idempotency_key/i);
   assert.match(migration, /v_existing_plan is distinct from p_plan_code or v_existing_method is distinct from p_method or v_existing_proof is distinct from p_proof_storage_path or v_existing_submitter is distinct from p_submitted_by/i);
   const transactionalTest = readFileSync(new URL("../supabase/tests/m5_billing_lifecycle.sql", import.meta.url), "utf8");
   assert.match(transactionalTest, /idempotent retry returned a different payment/i);
