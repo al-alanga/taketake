@@ -80,8 +80,12 @@ test("public tracking SQL looks up orders only by the stored token hash", async 
 test("checkout and tracking fail closed when the rate-limit RPC returns an error", async () => {
   const checkout = await read("../src/app/api/orders/route.ts");
   const tracking = await read("../src/app/api/orders/track/route.ts");
-  assert.match(checkout, /if \(rateError\)[\s\\S]*?503/);
-  assert.match(tracking, /if \(rateError\)[\s\S]*?503/);
+  for (const source of [checkout, tracking]) {
+    const rateError = source.indexOf("if (rateError)");
+    const following = source.slice(rateError, rateError + 250);
+    assert.notEqual(rateError, -1, "route must handle rate-limit RPC errors");
+    assert.match(following, /503/, "rate-limit RPC failure must return HTTP 503");
+  }
 });
 
 test("checkout SQL rejects untrusted callers and limits order input size", async () => {
