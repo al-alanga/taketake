@@ -2,15 +2,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../acesso/actions";
-import { createTenantAction } from "./actions";
+import { createTenantAction, inviteTeamMemberAction } from "./actions";
 
-type Props = { searchParams: Promise<{ erro?: string; criado?: string }> };
+type Props = { searchParams: Promise<{ erro?: string; criado?: string; convite?: string }> };
 
 const errorMessages: Record<string, string> = {
   dados: "Confirme o nome, o endereço da loja e o UUID válido do utilizador proprietário.",
   slug: "Este endereço já está em uso. Escolha outro.",
   permissao: "A sua conta não tem autorização para esta operação.",
-  criar: "Não foi possível criar a loja. Confirme se o utilizador proprietário já existe no Supabase Auth e se a migração 0005 foi aplicada.",
+  criar: "Não foi possível criar a loja. Confirme se o utilizador proprietário já existe no Supabase Auth e se a migração administrativa foi aplicada.",
+  "convite-dados": "Introduza um email válido, uma loja existente e um perfil autorizado.",
+  "convite-config": "O envio de convites ainda não está configurado: falta a variável de serviço do Supabase no servidor.",
+  "convite-loja": "Não foi possível localizar o estabelecimento indicado.",
+  "convite-envio": "Não foi possível enviar o convite. Verifique a configuração de email do Supabase Auth.",
+  "convite-associacao": "O convite foi enviado, mas não foi possível associar o membro à loja. Verifique o registo administrativo.",
 };
 
 export default async function PlatformAdminPage({ searchParams }: Props) {
@@ -40,6 +45,17 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
           <label>UUID do proprietário no Supabase Auth<input name="ownerUserId" required inputMode="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
           <button className="btn btn-primary" type="submit">Criar estabelecimento</button>
         </form>
+        <section className="admin-invite-section">
+          <div className="workspace-card-heading"><div><span className="section-label">ACESSO DA EQUIPA</span><h2>Convidar um membro</h2></div><span className="workspace-status">Convite por email</span></div>
+          <p>O convite é enviado por email. O perfil e a associação à loja são definidos pela administração; a chave privilegiada é usada apenas no servidor.</p>
+          {params.convite === "1" && <p className="auth-success" role="status">Convite enviado e associação à loja registada.</p>}
+          <form action={inviteTeamMemberAction} className="auth-form admin-provision-form">
+            <label>Email do convidado<input name="email" type="email" required maxLength={254} placeholder="membro@empresa.co.mz" /></label>
+            <label>UUID do estabelecimento<input name="tenantId" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" placeholder="UUID do estabelecimento" /></label>
+            <label>Perfil<select name="role" defaultValue="staff"><option value="owner">Proprietário</option><option value="manager">Gestor</option><option value="staff">Equipa</option><option value="kitchen">Cozinha</option></select></label>
+            <button className="btn btn-primary" type="submit">Enviar convite</button>
+          </form>
+        </section>
         <div className="workspace-next"><h3>Segurança e próximos passos</h3><p>O servidor verifica a sessão e o papel administrativo; a função SQL repete a verificação e cria a loja, a associação do proprietário e o registo de auditoria numa única transacção. O convite por email e a gestão de membros continuam pendentes.</p></div>
       </section>
     </main>
