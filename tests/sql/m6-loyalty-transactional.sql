@@ -174,7 +174,7 @@ select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'a
 insert into public.loyalty_points_ledger (tenant_id, customer_id, order_id, entry_type, points_delta, note)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'adjustment', -1, 'Simular utilização do único ponto');
 select public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cancelled');
-do $
+do $$
 declare v_balance bigint;
 begin
   select loyalty_points_balance into v_balance from public.customers where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
@@ -185,7 +185,7 @@ begin
 end $;
 
 -- Repeated cancellation is rejected and cannot create a duplicate reversal.
-do $
+do $$
 declare v_ok boolean; v_reversals integer;
 begin
   v_ok := public.transition_order_status('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cancelled');
