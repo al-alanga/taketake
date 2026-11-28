@@ -25,5 +25,5 @@ export async function POST(request: Request) {
   const path = `${tenantId}/${randomUUID()}.${extensions[contentType]}`;
   const { data, error } = await admin.storage.from("billing-proofs").createSignedUploadUrl(path, { upsert: false });
   if (error || !data) return NextResponse.json({ error: "proof_upload_unavailable" }, { status: 503 });
-  return NextResponse.json({ path, token: data.token, signedUrl: data.signedUrl, bucket: "billing-proofs" });
+  return NextResponse.json({ path, token: data.token, signedUrl: data.signedUrl, bucket: "billing-proofs" }, { headers: { "Cache-Control": "no-store, private" } });
 }

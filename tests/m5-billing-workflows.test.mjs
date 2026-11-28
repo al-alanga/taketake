@@ -31,7 +31,8 @@ test("payment review requires platform admin and only accepts terminal manual de
 test("proof upload URL is authenticated, tenant-scoped, private and size/type limited", () => {
   const route = readFileSync(new URL("../src/app/api/billing/proofs/upload-url/route.ts", import.meta.url), "utf8");
   assert.match(route, /getUser/); assert.match(route, /\["owner", "manager"\]/);
-  assert.match(route, /10 \* 1024 \* 1024/); assert.match(route, /createSignedUploadUrl/);
+  assert.match(route, /10 \* 1024 \* 1024/);
+  assert.match(route, /Cache-Control.*no-store, private/); assert.match(route, /createSignedUploadUrl/);
   assert.match(migration, /values \('billing-proofs', 'billing-proofs', false/i);
 });
 test("admin and tenant billing views expose the plan requested for each payment", () => {
