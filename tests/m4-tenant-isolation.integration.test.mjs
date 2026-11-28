@@ -79,6 +79,34 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
+  await t.test("tenant A cannot mutate tenant B orders", async () => {
+    const { data: before, error: beforeError } = await tenantB
+      .from("orders")
+      .select("id, status")
+      .eq("tenant_id", env.tenantBId)
+      .limit(1);
+    assert.ifError(beforeError);
+    assert.ok(before?.length, "Configure at least one dedicated order fixture for tenant B");
+
+    const { data: changed, error: mutationError } = await tenantA
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", before[0].id)
+      .eq("tenant_id", env.tenantBId)
+      .select("id");
+    assert.ifError(mutationError);
+    assert.equal(changed?.length ?? 0, 0, "Tenant A must not update tenant B orders");
+
+    const { data: after, error: afterError } = await tenantB
+      .from("orders")
+      .select("id, status")
+      .eq("id", before[0].id)
+      .eq("tenant_id", env.tenantBId)
+      .single();
+    assert.ifError(afterError);
+    assert.equal(after.status, before[0].status, "Tenant B order must remain unchanged");
+  });
+
   await t.test("authenticated API users cannot update order status directly", async () => {
     const { data: orders, error: selectError } = await tenantA
       .from("orders")
