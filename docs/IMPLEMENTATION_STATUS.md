@@ -19,9 +19,11 @@ Atualizado: 2026-11-28
 - [x] RPC `admin_create_tenant` com verificação SQL do papel de administrador, criação transaccional da loja/associação e registo de auditoria.
 - [x] Fluxo administrativo de convite por email implementado no servidor; exige `SUPABASE_SERVICE_ROLE_KEY` apenas no ambiente server-side e nunca no browser.
 - [ ] Confirmar envio real de convite com a chave de serviço e SMTP/Auth configurados no Supabase.
+- [x] Separar o redireccionamento pós-login entre administradores de plataforma e membros de lojas; contas sem associação são terminadas e não entram no painel.
 - [x] Aplicadas no projecto Supabase `taketake` as migrações de base, leads, guardião de administradores e provisionamento administrativo.
 - [ ] Criar o primeiro administrador por processo operacional autorizado; ainda não foi inserido nenhum utilizador em `platform_admins`.
-- [ ] Confirmar lint, typecheck e build após a correcção da configuração ESLint; a implantação anterior está READY, mas é anterior aos commits mais recentes.
+- [x] Build de produção, lint e validação de tipos confirmados no deployment `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` (commit `aca061b`); compilação concluída, 11 páginas geradas, deployment READY.
+- [ ] Repetir build após os commits posteriores de autorização e documentação.
 - [ ] Testar isolamento de tenants e permissões com contas distintas.
 
 ## Blocos seguintes
@@ -39,4 +41,4 @@ Atualizado: 2026-11-28
 Antes do checkout público, implementar endpoint/RPC validado que identifique tenant por slug, aceite apenas produtos publicados desse tenant, recalcule preços no servidor, valide entrega e campos obrigatórios, grave pedido e linhas atomicamente, devolva token de tracking uma única vez e guarde apenas o hash, limite abuso e não exponha dados pessoais ou hashes.
 
 ## Estado de validação
-As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DrpiXhKJp89s5xsNT9ckeSC8YbDd` ficou READY para o commit `6f8fc3f`, confirmando que o acesso aos deployments funciona. A correcção ESLint e o fluxo de convite foram adicionados em commits posteriores e precisam de uma nova implantação. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase; os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
+As tabelas centrais e as funções de provisionamento foram verificadas no Supabase após aplicação das migrações. A implantação `dpl_DBN9s7v4mVyMQA91szQhj5iP8ezY` ficou READY para o commit `aca061b`; os logs confirmam compilação, lint e verificação de tipos concluídos. Foram feitos commits posteriores para reforçar o redireccionamento de login e ajustar a documentação, pelo que é necessária nova implantação para validar também esses commits. O envio real de convites depende de `SUPABASE_SERVICE_ROLE_KEY` e da configuração de email do Supabase; os testes de isolamento continuam pendentes. Não considerar B0 fechado até existir evidência desses passos.
