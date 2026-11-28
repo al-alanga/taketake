@@ -1,0 +1,70 @@
+import { createHash, randomBytes } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const json = (body: Record<string, unknown>, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+function text(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+export async function POST(request: NextRequest) {
+  let body: unknown;
+  try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Pedido inválido." }, 400);
+  const input = body as Record<string, unknown>;
+  const slug = text(input.slug, 100);
+  const customerName = text(input.customerName, 120);
+  const customerPhone = text(input.customerPhone, 40);
+  const fulfillment = text(input.fulfillment, 16);
+  const deliveryAddress = text(input.deliveryAddress, 300);
+  const customerNote = text(input.customerNote, 1000);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json({ error: "Loja inválida." }, 400);
+  if (customerName.length < 2 || customerPhone.replace(/\s/g, "").length < 7) return json({ error: "Indique o nome e um telefone válido." }, 400);
+  if (!["pickup", "delivery"].includes(fulfillment) || (fulfillment === "delivery" && deliveryAddress.length < 5)) return json({ error: "Verifique a modalidade e o endereço de entrega." }, 400);
+  if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 50) return json({ error: "O carrinho está vazio ou contém demasiados artigos." }, 400);
+  const quantities = new Map<string, number>();
+  for (const item of input.items) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return json({ error: "Artigo inválido." }, 400);
+    const row = item as Record<string, unknown>;
+    const productId = text(row.productId, 36);
+    const quantity = row.quantity;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId) || !Number.isInteger(quantity) || Number(quantity) < 1 || Number(quantity) > 99) return json({ error: "Artigo ou quantidade inválida." }, 400);
+    quantities.set(productId, (quantities.get(productId) ?? 0) + Number(quantity));
+  }
+  const items = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
+  if (items.some((item) => item.quantity > 99)) return json({ error: "A quantidade de um artigo excede o limite." }, 400);
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return json({ error: "O checkout ainda não está configurado." }, 503);
+  const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  const trackingToken = randomBytes(32).toString("base64url");
+  const trackingHash = createHash("sha256").update(trackingToken).digest("hex");
+  const { data, error } = await supabase.rpc("create_public_order", {
+    p_slug: slug,
+    p_customer_name: customerName,
+    p_customer_phone: customerPhone,
+    p_fulfillment: fulfillment,
+    p_delivery_address: deliveryAddress,
+    p_customer_note: customerNote,
+    p_items: items,
+    p_tracking_token_hash: trackingHash,
+  });
+  if (error || !Array.isArray(data) || !data[0]) {
+    console.error("Public checkout failed:", error?.code ?? "empty_result");
+    return json({ error: "Não foi possível registar a encomenda. Confirme os dados e tente novamente." }, 400);
+  }
+  const order = data[0] as { order_id: string; public_reference: string; total_minor: number };
+  return json({
+    ok: true,
+    reference: order.public_reference,
+    totalMinor: order.total_minor,
+    trackingToken,
+    trackingUrl: `/loja/${slug}/acompanhar?token=${encodeURIComponent(trackingToken)}`,
+  }, 201);
+}
