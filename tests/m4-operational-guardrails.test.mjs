@@ -55,13 +55,12 @@ test("team invitation validates role, tenant UUID and email before privileged op
 
 test("catalog inputs reject unsafe image URLs and scope every mutation to the tenant", async () => {
   const source = await read("../src/app/painel/catalogo/actions.ts");
-  assert.match(source, /!\/^https:\\/\\//i\.test\(imageUrl\)/);
-  assert.match(source, /price > 10000000/);
-  assert.match(source, /\.eq\("id",\s*productId\)\.eq\("tenant_id",\s*tenantId\)/);
-  assert.match(source, /\.eq\("id",\s*categoryId\)\.eq\("tenant_id",\s*tenantId\)/);
-  assert.match(source, /\["draft", "published", "archived"\]\.includes\(status\)/);
+  assert.ok(source.includes("imageUrl && (!/^https:"));
+  assert.ok(source.includes("price > 10000000"));
+  assert.ok(source.includes('.eq("id", productId).eq("tenant_id", tenantId)'));
+  assert.ok(source.includes('.eq("id", categoryId).eq("tenant_id", tenantId)'));
+  assert.ok(source.includes('["draft", "published", "archived"].includes(status)'));
 });
-
 test("platform invitations never expose service-role key to public client variables", async () => {
   const source = await read("../src/app/admin/actions.ts");
   assert.match(source, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
