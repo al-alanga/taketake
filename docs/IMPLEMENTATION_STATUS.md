@@ -245,3 +245,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Adicionado teste de contrato para a intenção de least privilege na migração.
 - [ ] Migração `0013` ainda não aplicada à base de dados real. Antes de aplicar, confirmar a revisão SQL, executar CI e planear verificação pós-migração de privilégios efectivos e operações com sessões de teste. Não declarar o backoffice validado até esses testes passarem.
 - [ ] Nenhum deployment `[MILESTONE]` solicitado; esta intervenção não altera o ambiente publicado.
+
+### M4 — refinamento least-privilege da migração (2026-11-28)
+- [x] Revisto o fluxo real `updateOrderStatus`: a acção autenticada lê a encomenda no tenant escolhido, valida a transição, limita o papel kitchen e faz compare-and-set por estado actual.
+- [x] Refinada a migração `0013_api_table_grants.sql` para revogar privilégios de tabela herdados por `PUBLIC`, `anon` e `authenticated` antes de conceder permissões específicas; `orders` permite apenas UPDATE nas colunas `status` e `updated_at`, não INSERT/DELETE nem alteração de totais/tenant_id.
+- [x] Gestão de catálogo/localização e memberships usa grants por operação/coluna e continua subordinada às políticas RLS existentes.
+- [x] Testes de contrato actualizados para verificar a revogação de privilégios herdados e o acesso limitado às colunas.
+- [ ] CI dos últimos commits em execução; confirmar o resultado consolidado antes de aplicar a migração.
+- [ ] Migração ainda não aplicada no Supabase. Depois da CI, rever os grants efectivos e executar testes com utilizadores de teste de duas lojas antes de considerar a autorização multi-tenant validada.
