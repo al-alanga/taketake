@@ -191,3 +191,14 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Estes são testes estáticos de migrações; não substituem verificações efectivas com papéis anon, authenticated e service_role na base de dados.
 - [ ] Próximo bloco: testar autorização de transições de encomendas por papel e tenant; validar checkout e tracking end-to-end; rever as cinco funções SECURITY DEFINER antes de qualquer alteração de grants.
 - [ ] Deployment [MILESTONE] não solicitado. Continuar a agrupar alterações e preservar a quota de builds Vercel.
+
+
+### Auditoria de privilégios no Supabase real (2026-11-28)
+- [x] Confirmado no projecto `taketake` que `leads` e `public_endpoint_rate_limits` têm RLS activo e não têm políticas RLS definidas.
+- [x] A consulta de ACL não encontrou privilégios de tabela para `anon` ou `authenticated`; os acessos observados são de proprietário `postgres` e privilégios operacionais de `service_role`.
+- [x] Confirmado que `consume_public_rate_limit`, `create_public_order` e `get_public_order_status` são executáveis por `service_role`, sem EXECUTE para `anon`/`authenticated`.
+- [x] `audit_order_status_change` não tem EXECUTE para papéis de API; permanece propriedade de `postgres`.
+- [!] `admin_create_tenant` e `create_tenant_for_current_user` são executáveis por `authenticated`, mas os corpos verificados exigem `auth.uid()` e `is_platform_admin()`; manter testes negativos reais como critério de fecho.
+- [ ] Não foram executados testes end-to-end com tokens reais de utilizadores nem testes cruzados com duas lojas de teste. A auditoria de ACL não substitui esses testes.
+- [ ] CI aprovada no commit `848aa3ee`; novos commits devem ser revalidados antes do deployment.
+- [ ] Deployment `[MILESTONE]` continua por solicitar.
