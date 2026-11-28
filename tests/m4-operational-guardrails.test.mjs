@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("order status changes stay behind the guarded RPC and tenant scope", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(source, /supabase\.rpc\("transition_order_status"/);
+  assert.match(source, /p_tenant_id:\s*membership\.tenant_id/);
+  assert.match(source, /membership\.role === "kitchen"[\s\S]*?\["preparing", "ready"\]/);
+  assert.doesNotMatch(source, /from\(["']orders["']\)\.update\(/);
+});
+
+test("catalog mutations require owner/manager and attach the authenticated tenant", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /\.in\("role",\s*\["owner",\s*"manager"\]\)/);
+  assert.match(source, /tenant_id:\s*tenantId/);
+  assert.match(source, /\.eq\("tenant_id",\s*tenantId\)/);
+  assert.match(source, /price_minor:\s*Math\.round\(price \* 100\)/);
+  assert.match(source, /!\["draft", "published"\]\.includes\(status\)/);
+});
+
+test("platform tenant provisioning and team invitations require platform-admin identity", async () => {
+  const source = await read("../src/app/admin/actions.ts");
+  assert.match(source, /async function requirePlatformAdmin\(/);
+  assert.match(source, /from\("platform_admins"\)[\s\S]*?\.eq\("user_id", user\.id\)/);
+  assert.match(source, /await requirePlatformAdmin\(\)/);
+  assert.match(source, /supabase\.rpc\("admin_create_tenant"/);
+  assert.match(source, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("kitchen queue is limited to active workflow states and the current tenant", async () => {
+  const source = await read("../src/app/cozinha/page.tsx");
+  assert.match(source, /\.eq\("tenant_id",\s*membership\.tenant_id\)/);
+  assert.match(source, /\.in\("status",\s*\["accepted",\s*"preparing",\s*"ready"\]\)/);
+  assert.match(source, /limit\(80\)/);
+});
