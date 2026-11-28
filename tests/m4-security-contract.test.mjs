@@ -137,3 +137,23 @@ test("kitchen role can only move an order into preparing or ready", async () => 
   assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
   assert.match(source, /if \(error \|\| !updatedOrder\)/);
 });
+
+
+test("rate-limit storage is inaccessible to public API roles and RPC is service-role only", async () => {
+  const source = await read("../supabase/migrations/0011_public_tracking_rate_limit.sql");
+  assert.match(source, /alter table public\.public_endpoint_rate_limits enable row level security/i);
+  assert.match(source, /revoke all on public\.public_endpoint_rate_limits from public, anon, authenticated/i);
+  assert.match(source, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(source, /revoke all on function public\.consume_public_rate_limit\(text, integer, integer\) from public, anon, authenticated/i);
+  assert.match(source, /grant execute on function public\.consume_public_rate_limit\(text, integer, integer\) to service_role/i);
+});
+
+test("administrative SECURITY DEFINER provisioning functions pin search_path and check platform admin", async () => {
+  const files = [
+    "../supabase/migrations/0004_platform_admins_and_provisioning_guard.sql",
+    "../supabase/migrations/0005_admin_tenant_provisioning.sql",
+  ];
+  const [onboarding, provisioning] = await Promise.all(files.map(read));
+  assert.match(onboarding, /create or replace function public\.create_tenant_for_current_user[\s\S]*?security definer[\s\S]*?set search_path = ''[\s\S]*?not public\.is_platform_admin\(\)/i);
+  assert.match(provisioning, /create or replace function public\.admin_create_tenant[\s\S]*?security definer[\s\S]*?set search_path = ''[\s\S]*?not public\.is_platform_admin\(\)/i);
+});
