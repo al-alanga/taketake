@@ -278,3 +278,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] A CI precisa de nova confirmação após os commits mais recentes que versionam a migração `0015` e removem a migração duplicada.
 - [ ] Ainda faltam testes de integração com sessões autenticadas reais de duas lojas, incluindo tentativas negativas por papel; privilégios/RLS verificados por SQL não substituem esses testes.
 - [ ] Não foi solicitado deployment `[MILESTONE]`.
+
+
+### M4 — nova verificação de ACL e RLS (2026-11-28, execução directa)
+- [x] A execução mais recente do workflow **M4 technical checks** passou no commit `c99aca1`: https://github.com/al-alanga/taketake/actions/runs/46156946052
+- [x] Consulta directa a `pg_proc` confirmou que `transition_order_status`, `create_public_order`, `get_public_order_status`, `admin_create_tenant` e `create_tenant_for_current_user` usam `SECURITY DEFINER` e `search_path = ''`.
+- [x] ACL observada: `transition_order_status`, `admin_create_tenant` e `create_tenant_for_current_user` têm EXECUTE para `authenticated`; as funções públicas de encomendas têm EXECUTE para `service_role`, não para `anon`.
+- [x] As políticas RLS inspeccionadas limitam leitura operacional de encomendas, artigos e memberships a membros do tenant; gestão de produtos/categorias exige `owner` ou `manager`; a montra pública só lê produtos publicados/categorias activas em lojas `trial` ou `active`.
+- [!] A política `orders_update_operations` existe para papéis operacionais, mas o UPDATE directo continua revogado por ACL. O fluxo de mudança de estado deve permanecer via RPC protegida.
+- [ ] A auditoria SQL não substitui testes com JWTs/sessões reais para duas lojas; ainda faltam testes negativos de tenant cruzado e verificação dos papéis em execução.
+- [ ] Não foi solicitado deployment `[MILESTONE]`.
