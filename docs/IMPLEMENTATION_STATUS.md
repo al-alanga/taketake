@@ -170,3 +170,14 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - Evidência: https://github.com/al-alanga/taketake/actions/runs/46149596646
 - [ ] A CI verde confirma os checks automatizados no repositório; não confirma a integração contra a instância real Supabase, testes de concorrência/isolamento multi-tenant, nem validação visual e funcional no deployment publicado.
 - [ ] Antes do deployment `[MILESTONE]`, concluir os testes integrados no ambiente adequado e rever as migrações pendentes no Supabase.
+
+
+### Verificação Supabase após CI verde — 28/11/2026
+- [x] Confirmado projecto `taketake` activo no Supabase.
+- [x] Confirmadas as tabelas base de multi-tenancy, catálogo, encomendas, itens, memberships, auditoria e rate limit; RLS aparece activo nas tabelas inspeccionadas.
+- [x] Confirmada migração `0012_restrict_audit_trigger_exec` no histórico de migrações.
+- [x] Advisor de segurança consultado. `leads` e `public_endpoint_rate_limits` têm RLS activo sem políticas; isso mantém o acesso negado por defeito e é compatível com o uso via service role, mas deve ser confirmado com testes de permissão.
+- [ ] Cinco funções `SECURITY DEFINER` aparecem como executáveis por `authenticated`. Antes de alterar permissões, rever os corpos e dependências em políticas RLS; revogar indiscriminadamente pode quebrar autorização legítima.
+- [ ] Protecção contra palavras-passe comprometidas está desactivada no Supabase Auth; requer decisão/configuração no painel de Auth.
+- [ ] Não foi ainda executado teste end-to-end de checkout/tracking com dados de teste, nem teste de isolamento entre dois tenants.
+- [ ] Deployment `[MILESTONE]` permanece bloqueado até terminar os testes integrados e a revisão de segurança.
