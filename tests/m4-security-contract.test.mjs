@@ -119,3 +119,21 @@ test("tenant isolation policies derive access from the authenticated user's memb
   assert.match(schema, /create policy order_items_select_member[\s\S]*?public\.is_tenant_member\(tenant_id\)/i);
   assert.match(schema, /create policy orders_update_operations[\s\S]*?public\.has_tenant_role\(tenant_id/i);
 });
+
+
+test("merchant order transitions only allow forward steps and cancellation before completion", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(source, /received:\s*\["accepted",\s*"cancelled"\]/);
+  assert.match(source, /accepted:\s*\["preparing",\s*"cancelled"\]/);
+  assert.match(source, /preparing:\s*\["ready",\s*"cancelled"\]/);
+  assert.match(source, /ready:\s*\["completed",\s*"cancelled"\]/);
+  assert.match(source, /if \(!allowed\.includes\(nextStatus\)\)/);
+  assert.match(source, /\.eq\("tenant_id", membership\.tenant_id\)/);
+  assert.match(source, /\.eq\("status", order\.status\)/);
+});
+
+test("kitchen role can only move an order into preparing or ready", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
+  assert.match(source, /if \(error \|\| !updatedOrder\)/);
+});
