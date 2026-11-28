@@ -127,3 +127,26 @@ test("M-Pesa administration keeps credentials server-side and restricts gateway 
   assert.match(connectionRoute, /Cache-Control.*no-store/);
   assert.doesNotMatch(connectionRoute, /console\.(log|error)\(raw/);
 });
+
+
+test("latest billing migration serializes idempotent submissions and rejects cross-tenant key reuse", () => {
+  const latest = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
+  const submitFunction = latest.slice(latest.indexOf("create or replace function public.submit_billing_payment"), latest.indexOf("create or replace function public.review_billing_payment"));
+  assert.match(submitFunction, /pg_advisory_xact_lock\(hashtextextended\(p_tenant_id::text, 0\)\)/);
+  assert.match(submitFunction, /if v_existing_tenant <> p_tenant_id then raise exception 'idempotency_key_conflict'/);
+  assert.match(submitFunction, /select id, tenant_id into v_payment_id, v_existing_tenant[\s\S]*where idempotency_key = p_idempotency_key/);
+  assert.match(submitFunction, /requested_plan_code, requested_interval_months/);
+  assert.doesNotMatch(submitFunction, /insert into public\.tenant_subscriptions/i);
+});
+
+test("latest billing review creates or changes subscriptions only on confirmation and is service-role-only", () => {
+  const latest = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
+  const reviewFunction = latest.slice(latest.indexOf("create or replace function public.review_billing_payment"));
+  assert.match(reviewFunction, /if auth\.role\(\) <> 'service_role' then raise exception 'service_role_required'/);
+  assert.match(reviewFunction, /if v_payment\.status <> 'submitted' then raise exception 'payment_not_reviewable'/);
+  assert.match(reviewFunction, /if p_decision = 'confirmed' then[\s\S]*insert into public\.tenant_subscriptions/);
+  assert.match(reviewFunction, /if p_decision = 'rejected' then left\(coalesce\(p_failure_code/);
+  assert.match(reviewFunction, /billing\.payment_reviewed/);
+  assert.match(latest, /revoke all on function public\.review_billing_payment[\s\S]*from public, anon, authenticated/);
+  assert.match(latest, /grant execute on function public\.review_billing_payment[\s\S]*to service_role/);
+});
