@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+
+async function getAdminClient() {
+  const userClient = await createClient();
+  const { data: { user }, error } = await userClient.auth.getUser();
+  if (error || !user) return { response: NextResponse.json({ error: "authentication_required" }, { status: 401 }) };
+  const { data: platformAdmin, error: roleError } = await userClient.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (roleError || !platformAdmin) return { response: NextResponse.json({ error: "platform_admin_required" }, { status: 403 }) };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return { response: NextResponse.json({ error: "billing_not_configured" }, { status: 503 }) };
+  return { admin: createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }) };
+}
+
+export async function GET() {
+  const auth = await getAdminClient();
+  if ("response" in auth) return auth.response;
+  const { data, error } = await auth.admin.from("billing_payments")
+    .select("id,tenant_id,subscription_id,amount_minor,currency,method,status,provider,provider_reference,proof_storage_path,created_at,reviewed_at")
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) return NextResponse.json({ error: "billing_payments_read_failed" }, { status: 500 });
+  return NextResponse.json({ payments: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+}
