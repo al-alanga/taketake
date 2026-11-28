@@ -161,3 +161,27 @@ h2{font-size:clamp(31px,3.5vw,45px);line-height:1.17;letter-spacing:-2px;margin:
 @media(max-width:900px){.footer-main{grid-template-columns:1fr 1fr;gap:35px}.faq-layout{gap:40px}.menu-product-image{height:145px}}
 @media(max-width:760px){.menu-showcase{padding-top:58px;padding-bottom:64px}.menu-demo-header{padding:14px 15px}.menu-demo-intro{padding:23px 15px 18px;display:block}.menu-demo-intro h3{font-size:23px}.demo-service{margin-top:15px;display:inline-flex}.menu-categories{padding:0 15px 16px}.menu-product-grid{grid-template-columns:1fr;gap:11px;padding:0 15px 16px}.menu-product-card{display:grid;grid-template-columns:118px minmax(0,1fr)}.menu-product-image{height:100%;min-height:140px}.menu-product-info{padding:12px}.menu-product-info h4{font-size:12px}.menu-product-info p{font-size:9px;min-height:0;margin-bottom:9px}.menu-demo-foot{padding:12px 15px;font-size:7px}.menu-demo-foot span:last-child{text-align:right}.showcase-note{font-size:9px;align-items:flex-start}.capabilities-section{padding-top:60px;padding-bottom:65px}.capabilities-grid{grid-template-columns:1fr;gap:10px}.capability-card{min-height:0;padding:19px}.capability-card h3{margin-top:14px}.faq-section{padding:65px 0}.faq-layout{grid-template-columns:1fr;gap:28px}.faq-intro h2{font-size:34px}.faq-item summary{font-size:12px;padding:18px 0}.footer-main{grid-template-columns:1fr 1fr;gap:28px;padding-top:38px;padding-bottom:33px}.footer-about{grid-column:1/-1}.footer-cta{grid-column:1/-1}.footer-bottom{padding-top:17px;padding-bottom:17px;flex-wrap:wrap;justify-content:flex-start}.footer-bottom>span:first-child{width:100%}}
 @media(max-width:390px){.menu-product-card{grid-template-columns:98px minmax(0,1fr)}.menu-product-image{min-height:145px}.menu-product-info{padding:10px}.demo-open{font-size:8px;padding:7px 9px}.footer-main{gap:24px}.footer-column a{font-size:9px}}
+
+
+/* Intent-led landing page: clearer paths, fewer competing feature sections */
+.hero-intent{margin-top:26px;padding-top:17px;border-top:1px solid #e9e4dc;max-width:500px}
+.hero-intent>span{display:block;font-size:9px;letter-spacing:.8px;text-transform:uppercase;font-weight:800;color:#7b8075;margin-bottom:10px}
+.hero-intent>div{display:flex;flex-wrap:wrap;gap:8px}
+.hero-intent a{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #e6e3db;background:#fffdf9;border-radius:7px;font-size:10px;font-weight:700;color:#454d42;transition:all .18s}
+.hero-intent a:hover{border-color:#e8a084;color:#bd5934;transform:translateY(-1px)}
+.intent-section{padding-top:84px;padding-bottom:88px}
+.intent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.intent-card{min-height:280px;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:25px 23px;border:1px solid #e8e6df;background:#fff;border-radius:13px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.intent-card:hover{transform:translateY(-4px);border-color:#d8a58f;box-shadow:0 15px 35px #2b31240d}
+.intent-card-featured{background:#e9eee5;border-color:#d8e0d3}
+.intent-card-icon{width:44px;height:44px;border-radius:12px;background:#f9e6dc;color:#c7613b;display:grid;place-items:center;margin-bottom:20px}
+.intent-card-featured .intent-card-icon{background:#d9e4d3;color:#466342}
+.intent-card-number{font-size:8px;font-weight:800;letter-spacing:1px;color:#888d82}
+.intent-card h3{font-size:17px;line-height:1.4;letter-spacing:-.5px;margin:12px 0 10px;max-width:280px}
+.intent-card p{font-size:11px;line-height:1.8;color:#747a70;margin:0 0 22px}
+.intent-card-link{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;color:#bd5934}
+.intent-card-featured .intent-card-link{color:#3f603d}
+.intent-status{display:flex;justify-content:center;align-items:center;gap:7px;margin:19px auto 0;color:#85897f;font-size:10px;line-height:1.7;text-align:center}
+.intent-status svg{flex-shrink:0}
+@media(max-width:900px){.intent-grid{gap:10px}.intent-card{padding:20px 17px}.intent-card h3{font-size:15px}}
+@media(max-width:760px){.hero-intent{margin-top:22px}.hero-intent>div{display:grid;grid-template-columns:1fr}.hero-intent a{justify-content:space-between;padding:11px 12px}.intent-section{padding-top:61px;padding-bottom:65px}.intent-grid{grid-template-columns:1fr;gap:10px}.intent-card{min-height:0;padding:20px}.intent-card-icon{margin-bottom:14px}.intent-card h3{font-size:16px;max-width:none}.intent-card p{margin-bottom:17px}.intent-card-link{margin-top:0}.intent-status{font-size:9px;align-items:flex-start;text-align:left}}
