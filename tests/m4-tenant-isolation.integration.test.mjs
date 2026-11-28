@@ -149,6 +149,41 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     assert.equal(after.status, before[0].status, "Tenant B order must remain unchanged");
   });
 
+  await t.test("tenant B cannot mutate tenant A orders", async () => {
+    const { data: before, error: beforeError } = await tenantA
+      .from("orders")
+      .select("id, status")
+      .eq("tenant_id", env.tenantAId)
+      .limit(1);
+    assert.ifError(beforeError);
+    assert.ok(before?.length, "Configure at least one dedicated order fixture for tenant A");
+
+    const { data: changed, error: mutationError } = await tenantB
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", before[0].id)
+      .eq("tenant_id", env.tenantAId)
+      .select("id");
+    if (mutationError) {
+      assert.equal(
+        mutationError.code,
+        "42501",
+        "Cross-tenant mutation may only fail because database privileges or RLS deny it",
+      );
+    } else {
+      assert.equal(changed?.length ?? 0, 0, "Tenant B must not update tenant A orders");
+    }
+
+    const { data: after, error: afterError } = await tenantA
+      .from("orders")
+      .select("id, status")
+      .eq("id", before[0].id)
+      .eq("tenant_id", env.tenantAId)
+      .single();
+    assert.ifError(afterError);
+    assert.equal(after.status, before[0].status, "Tenant A order must remain unchanged");
+  });
+
   await t.test("authenticated API users cannot update order status directly", async () => {
     const { data: orders, error: selectError } = await tenantA
       .from("orders")
