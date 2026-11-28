@@ -89,7 +89,8 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Página de tracking mostra referência, estado, modo de recepção, total e linhas da encomenda sem expor telefone/nome/endereço.
 - [x] Migração 0009 aplicada ao Supabase.
 - [ ] Validar em deployment publicado: token válido, token alterado, token inexistente, encomenda cancelada/actualizada.
-- [ ] Adicionar rate limiting e monitorização de abuso no endpoint público.
+- [x] Rate limiting por hash da origem no endpoint público; migração 0011 aplicada e tabela/função confirmadas na base de dados.
+- [ ] Validar comportamento 429 sob carga e rever confiança no cabeçalho de origem atrás do proxy; definir limpeza periódica de registos antigos.
 - [ ] Checkout ainda requer configuração das variáveis de serviço no Vercel para funcionar em produção.
 
 
@@ -116,3 +117,12 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Testar refresh e transições com sessões de cada papel (owner, manager, staff, kitchen) no deployment do marco M4.
 - [ ] Validar o trigger de auditoria e isolamento entre tenants em cenário real de teste.
 - [ ] Confirmar que o comportamento de ignorar builds automáticos é correcto com commits normais e `[MILESTONE]`; ainda não testado por falta de quota.
+
+
+## Protecção de tracking — actualização 2026-11-28
+- [x] Migração 0011 aplicada no Supabase: tabela privada `public_endpoint_rate_limits`, RLS activo, sem privilégios directos para anon/authenticated.
+- [x] Função `consume_public_rate_limit(text,integer,integer)` confirmada na base de dados; execução limitada ao papel `service_role`.
+- [x] API de tracking consulta o limite antes de consultar o token privado e responde com 429 quando excedido.
+- [ ] Teste de carga do limite (30 consultas por 60 segundos), resposta 429 e recuperação após janela.
+- [ ] Adicionar rotina de limpeza dos registos antigos e validar a origem IP confiável no ambiente Vercel.
+- [ ] Build/deployment desta revisão ainda pendente, respeitando a política de publicação por marcos.
