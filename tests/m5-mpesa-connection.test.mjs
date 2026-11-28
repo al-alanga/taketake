@@ -8,6 +8,8 @@ test("M-Pesa connection test is super-admin only, server-side and does not start
   assert.match(route, /admin_get_mpesa_runtime_credentials/);
   assert.match(route, /publicEncrypt/);
   assert.match(route, /getSession/);
+  assert.match(route, /:18352/);
+  assert.match(route, /vodacomMZ/);
   assert.match(route, /AbortSignal\.timeout/);
   assert.match(route, /Nenhum pagamento foi iniciado/);
   assert.doesNotMatch(route, /console\.(log|error).*credentials/i);
