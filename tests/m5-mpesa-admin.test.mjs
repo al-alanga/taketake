@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261128192000_m5_mpesa_admin_configuration.sql", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/app/admin/mpesa/page.tsx", import.meta.url), "utf8");
+const form = readFileSync(new URL("../src/app/admin/mpesa/MpesaConfigurationForm.tsx", import.meta.url), "utf8");
 test("M-Pesa credentials are stored in Vault and never returned by configuration reads", () => {
   assert.match(migration, /vault\.create_secret/);
   assert.match(migration, /vault\.update_secret/);
@@ -18,10 +19,13 @@ test("M-Pesa configuration endpoints and UI are super-admin protected", () => {
   assert.match(route, /platform_admins/);
   assert.match(route, /admin_save_mpesa_configuration/);
   assert.match(route, /provide_both_credentials_or_leave_both_blank/);
-  assert.match(page, /name="apiKey"/);
-  assert.match(page, /name="publicKey"/);
-  assert.match(page, /type="password"/);
-  assert.match(page, /sandbox/);
-  assert.match(page, /production/);
-  assert.match(page, /configured/);
+  assert.match(page, /platform_admins/);
+  assert.match(form, /name="apiKey"/);
+  assert.match(form, /name="publicKey"/);
+  assert.match(form, /type="password"/);
+  assert.match(form, /sandbox/);
+  assert.match(form, /production/);
+  assert.match(form, /configured/);
+  assert.match(form, /apiHost/);
+  assert.match(form, /apiOrigin/);
 });
