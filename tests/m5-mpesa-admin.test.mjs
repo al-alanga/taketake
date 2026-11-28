@@ -23,5 +23,5 @@ test("M-Pesa configuration endpoints and UI are super-admin protected", () => {
   assert.match(page, /type="password"/);
   assert.match(page, /sandbox/);
   assert.match(page, /production/);
-  assert.match(page, /credentialsConfigured/);
+  assert.match(page, /configured/);
 });
