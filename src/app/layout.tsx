@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-int
 export const metadata: Metadata = {
   title: "TakeTake — O seu negócio, a sua loja digital",
   description:
-    "Uma plataforma simples para restaurantes receberem encomendas online, gerirem a cozinha e fazerem os clientes voltar.",
+    "Uma proposta de loja digital e gestão de encomendas para restaurantes, take-aways e pastelarias em Moçambique.",
   applicationName: "TakeTake",
 };
 
