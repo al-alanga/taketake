@@ -237,3 +237,11 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [!] Não alterar grants nem políticas com base apenas nesta revisão: as páginas de operação usam o cliente Supabase autenticado e as actualizações devem continuar a passar pela acção de servidor que valida transições, papel e `tenant_id`. Fazer teste negativo com sessão real antes de qualquer alteração.
 - [ ] Executar testes integrados de dois tenants e papéis owner/manager/staff/kitchen; verificar tentativa de acesso cruzado e tentativa de UPDATE directo pela API Supabase.
 - [ ] A auditoria de políticas/grants é somente leitura e não altera dados ou permissões. Não foi solicitado deployment `[MILESTONE]`.
+
+### M4 — achado de privilégios e migração correctiva proposta (2026-11-28)
+- [!] A consulta efectiva `has_table_privilege` no Supabase mostrou `TRUNCATE=true` para `anon`, `authenticated` e `service_role` nas tabelas centrais inspeccionadas. O ACL também contém privilégios `REFERENCES` e `TRIGGER` desnecessários para os papéis de API. Este achado exige validação e remoção dos privilégios excessivos.
+- [!] A mesma consulta mostrou ausência de privilégios efectivos `SELECT` para `authenticated` em `orders`, `order_items`, `memberships` e `locations`, e ausência de `UPDATE` em `orders`; isso pode impedir operações do backoffice mesmo quando as políticas RLS existem. As políticas RLS não substituem os privilégios SQL.
+- [x] Criada a migração `0013_api_table_grants.sql`: revoga `TRUNCATE/REFERENCES/TRIGGER` dos papéis de API, concede leituras necessárias e operações limitadas às tabelas de gestão, mantendo RLS como limite por tenant/role.
+- [x] Adicionado teste de contrato para a intenção de least privilege na migração.
+- [ ] Migração `0013` ainda não aplicada à base de dados real. Antes de aplicar, confirmar a revisão SQL, executar CI e planear verificação pós-migração de privilégios efectivos e operações com sessões de teste. Não declarar o backoffice validado até esses testes passarem.
+- [ ] Nenhum deployment `[MILESTONE]` solicitado; esta intervenção não altera o ambiente publicado.
