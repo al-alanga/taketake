@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.rpc("get_public_order_status", { p_tracking_token_hash: hash });
   if (error) {
     console.error("Order tracking failed:", error.code);
-    return response({ error: "Não foi possível consultar a encomenda." }, 500);
+    return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
   }
   if (!Array.isArray(data) || !data[0]) return response({ error: "Encomenda não encontrada. Confirme a ligação privada." }, 404);
   return response({ order: data[0] }, 200);
