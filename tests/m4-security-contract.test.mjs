@@ -234,3 +234,19 @@ test("tenant API grants are least-privilege and permit only operational order st
   assert.doesNotMatch(migration, /grant update on table public\.orders to authenticated/i);
   assert.doesNotMatch(migration, /grant\s+all\s+privileges/i);
 });
+
+test("order status changes go through the database transition guard", async () => {
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  assert.match(action, /rpc\("transition_order_status"/);
+  assert.doesNotMatch(action, /from\("orders"\)\.update\(/);
+  assert.match(migration, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /m\.tenant_id = p_tenant_id[\s\S]*?m\.user_id = auth\.uid\(\)/);
+  assert.match(migration, /v_role = 'kitchen'[\s\S]*?preparing[\s\S]*?ready/);
+  assert.match(migration, /v_current_status = 'received'[\s\S]*?v_current_status = 'ready'/);
+  assert.match(migration, /revoke all on function public\.transition_order_status\(uuid, uuid, text\) from public, anon/i);
+  assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
+});
