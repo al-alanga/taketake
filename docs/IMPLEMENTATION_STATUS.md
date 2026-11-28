@@ -181,3 +181,13 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Protecção contra palavras-passe comprometidas está desactivada no Supabase Auth; requer decisão/configuração no painel de Auth.
 - [ ] Não foi ainda executado teste end-to-end de checkout/tracking com dados de teste, nem teste de isolamento entre dois tenants.
 - [ ] Deployment `[MILESTONE]` permanece bloqueado até terminar os testes integrados e a revisão de segurança.
+
+
+### CI M4 — permissões de rate limit e provisionamento (2026-11-28)
+- [x] A execução do workflow M4 technical checks passou no commit 848aa3ee34f8e9685c040cb2913563ffa9235ee5.
+- [x] Passaram instalação de dependências, testes automatizados, ESLint, TypeScript e build de produção.
+- Evidência: https://github.com/al-alanga/taketake/actions/runs/46152219363
+- [x] Os testes de contrato cobrem privilégios da tabela public_endpoint_rate_limits, execução da RPC limitada a service_role, e verificações de admin/search_path nas funções de provisionamento.
+- [ ] Estes são testes estáticos de migrações; não substituem verificações efectivas com papéis anon, authenticated e service_role na base de dados.
+- [ ] Próximo bloco: testar autorização de transições de encomendas por papel e tenant; validar checkout e tracking end-to-end; rever as cinco funções SECURITY DEFINER antes de qualquer alteração de grants.
+- [ ] Deployment [MILESTONE] não solicitado. Continuar a agrupar alterações e preservar a quota de builds Vercel.
