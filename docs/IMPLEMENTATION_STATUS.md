@@ -263,3 +263,8 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] Migrações `0013` e `0014` não foram aplicadas ao Supabase; verificar sequência e resultado de privilégios depois de aplicação controlada.
 - [ ] Continuam pendentes testes integrados com duas lojas e sessões autenticadas reais; os testes de contrato não substituem essa validação.
 - [ ] Sem deployment `[MILESTONE]` solicitado.
+
+### CI — correcção dos contratos após mover a transição para RPC (2026-11-28)
+- [!] A primeira execução após introduzir `transition_order_status` falhou porque três testes antigos continuavam a exigir a implementação anterior (validação/UPDATE directamente na Server Action). O erro foi de contrato de teste desactualizado, não uma confirmação de falha do build.
+- [x] Actualizados os testes para verificar a máquina de estados na migração SQL, o limite específico do papel kitchen e o tenant enviado à RPC.
+- [ ] A nova execução CI para o commit `edcb46d` está em curso; aguardar resultado antes de considerar os testes consolidados.
