@@ -322,3 +322,10 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] CI das suites anteriores passou em testes, lint, typecheck e build: https://github.com/al-alanga/taketake/actions/runs/46159562217.
 - [ ] A nova execução após o commit `2176b5b` está pendente: https://github.com/al-alanga/taketake/actions/runs/46159655720.
 - [x] Política de deployments mantida: sem deployment nesta intervenção; deployment manual apenas num marco identificado com `[MILESTONE]`, depois de consolidação do conjunto de alterações.
+
+
+### Correcção da regressão automatizada — 2026-11-28
+- [x] Identificada falha nas novas asserções de contrato de catálogo: a expressão regular para URL HTTPS estava demasiado escapada e falhava no teste, antes de lint/typecheck/build.
+- [x] Simplificada a asserção para verificar directamente o contrato existente no código, sem alterar o comportamento de produção.
+- [ ] CI da correcção `587f1f3` em fila: https://github.com/al-alanga/taketake/actions/runs/46160048850.
+- [x] Sem deployment solicitado; o M4 só avança para um deployment manual num marco `[MILESTONE]` depois de a CI voltar a passar.
