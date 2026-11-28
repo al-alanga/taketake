@@ -41,6 +41,21 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     signIn(env.tenantBEmail, env.tenantBPassword),
   ]);
 
+  await t.test("anonymous storefront can still read published catalog", async () => {
+    const publicClient = makeClient();
+    const { data: publicProducts, error: productsError } = await publicClient
+      .from("products")
+      .select("tenant_id, status")
+      .eq("tenant_id", env.tenantBId)
+      .eq("status", "published");
+    assert.ifError(productsError);
+    assert.ok(
+      publicProducts?.length > 0,
+      "Anonymous visitors must be able to read the published catalog for an active storefront",
+    );
+    assert.ok(publicProducts.every((row) => row.tenant_id === env.tenantBId && row.status === "published"));
+  });
+
   t.after(async () => {
     await Promise.all([tenantA.auth.signOut(), tenantB.auth.signOut()]);
   });
