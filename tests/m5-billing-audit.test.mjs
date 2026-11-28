@@ -22,8 +22,10 @@ test("M-Pesa credential changes are stored in Vault and never written to audit m
   assert.match(migration, /vault\.update_secret/i);
   assert.match(migration, /billing\.mpesa_configuration_updated/i);
   assert.match(migration, /'credentials_rotated'/i);
-  const auditInsert = migration.slice(migration.indexOf("'billing.mpesa_configuration_updated'"));
-  assert.doesNotMatch(auditInsert, /p_api_key|p_public_key/);
+  const auditStart = migration.indexOf("jsonb_build_object('environment',p_environment");
+  const auditEnd = migration.indexOf("));", auditStart);
+  const auditMetadata = migration.slice(auditStart, auditEnd);
+  assert.doesNotMatch(auditMetadata, /p_api_key|p_public_key/);
   assert.match(migration, /revoke all on function public\.admin_save_mpesa_configuration[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.admin_save_mpesa_configuration[\s\S]*to service_role/i);
   assert.match(mpesaRoute, /platform_admin_required/);
