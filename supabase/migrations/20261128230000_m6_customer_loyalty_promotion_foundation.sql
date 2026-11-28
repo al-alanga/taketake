@@ -210,19 +210,20 @@ set search_path = ''
 as $$
 declare
   v_points integer;
+  v_customer_id uuid;
 begin
   if new.status is not distinct from old.status then
     return new;
   end if;
 
   if new.status = 'completed' then
-    select o.customer_id into new.customer_id
+    select o.customer_id into v_customer_id
     from public.orders o where o.id = new.id and o.tenant_id = new.tenant_id;
-    if new.customer_id is not null then
+    if v_customer_id is not null then
       v_points := floor(greatest(new.total_minor, 0)::numeric / 10000)::integer;
       if v_points > 0 then
         insert into public.loyalty_points_ledger (tenant_id, customer_id, order_id, entry_type, points_delta, note)
-        values (new.tenant_id, new.customer_id, new.id, 'earn', v_points, 'Pontos por encomenda concluída')
+        values (new.tenant_id, v_customer_id, new.id, 'earn', v_points, 'Pontos por encomenda concluída')
         on conflict (tenant_id, order_id, entry_type) do nothing;
       end if;
     end if;
