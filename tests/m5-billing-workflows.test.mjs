@@ -101,3 +101,12 @@ test("billing plans and billing history resolve the same authorised tenant deter
     assert.match(source, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
   }
 });
+
+test("admin proof access is platform-admin-only, short-lived and non-cacheable", () => {
+  const proofRoute = readFileSync(new URL("../src/app/api/admin/billing-payments/[id]/proof/route.ts", import.meta.url), "utf8");
+  assert.match(proofRoute, /from\("platform_admins"\)/);
+  assert.match(proofRoute, /platform_admin_required/);
+  assert.match(proofRoute, /createSignedUrl\(payment\.proof_storage_path, 60\)/);
+  assert.match(proofRoute, /Cache-Control.*no-store/);
+  assert.match(proofRoute, /invalid_payment_id/);
+});
