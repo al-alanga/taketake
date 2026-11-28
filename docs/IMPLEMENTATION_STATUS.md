@@ -349,3 +349,15 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [x] Adicionados contratos automatizados para privilégios SQL e políticas RLS em `tests/m4-security-contract.test.mjs`.
 - [ ] CI do commit `7882ddf` ainda em fila: https://github.com/al-alanga/taketake/actions/runs/46160680458.
 - [x] Nenhum deployment solicitado; manter deployments manuais agrupados em marcos identificados com `[MILESTONE]`.
+
+### Evidências consolidadas M4 — CI do commit 5df37d6 (2026-11-28)
+- [x] GitHub Actions **M4 technical checks** concluído com sucesso no commit `5df37d6dc3d0fde61a86c16f8edba0ce8152b87`: https://github.com/al-alanga/taketake/actions/runs/46161278827
+- [x] O job `quality` concluiu com `success`; os passos Install dependencies, Automated regression tests (`npm test`), ESLint (`npm run lint`), TypeScript (`npm run typecheck`) e Production build (`npm run build`) passaram.
+- [x] O build Next.js compilou e gerou 16/16 páginas estáticas/prerenderizadas, com rotas dinâmicas para acesso, API, cozinha, loja e painel.
+- [x] Corrigidos os contratos RLS que estavam a falhar devido a expressões regulares com escaping incorrecto; as verificações agora correspondem aos nomes e às migrações reais: políticas de membros em `0001_core_multitenant.sql` e políticas da montra pública em `0005_public_storefront_read.sql`.
+- [!] A CI passou com avisos não bloqueantes: 7 avisos ESLint (incluindo variável `money` não usada e uso de `<img>` em vez de `next/image`), aviso Autoprefixer em `globals.css` e aviso de depreciação de `punycode`/ações GitHub Node.js 20. Registar e tratar numa intervenção de qualidade separada.
+- [x] A suite de regressão foi executada na CI sem falha. A prova aqui é a execução automatizada do pipeline; não se afirma um número de testes porque o resumo numérico não foi extraído do log.
+- [ ] Teste de isolamento multi-tenant com dois JWTs/sessões reais continua opt-in e pendente; o teste é ignorado quando faltam credenciais de teste, pelo que esta CI não comprova o isolamento runtime entre duas lojas.
+- [ ] Testes HTTP no deployment (checkout, tracking, HTTP 429, concorrência/rollback e transições por papel) continuam pendentes.
+- [x] Nenhum deployment foi criado ou solicitado nesta intervenção; manter deployments manuais agrupados em marcos `[MILESTONE]`.
+- [x] A execução anterior `46161266872` falhou por contrato de teste ainda mal escapado; a execução posterior `46161278827` é a evidência consolidada e passou.
