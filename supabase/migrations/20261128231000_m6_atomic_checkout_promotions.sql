@@ -109,6 +109,9 @@ begin
       v_discount := least(v_subtotal, v_promotion.discount_value);
     end if;
     v_discount := greatest(0, least(v_subtotal, v_discount));
+    if v_discount <= 0 then
+      raise exception 'promotion_discount_zero' using errcode = '22023';
+    end if;
   end if;
 
   insert into public.orders (
