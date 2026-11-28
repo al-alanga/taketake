@@ -337,3 +337,15 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] A nova suite de paridade app/base de dados ainda aguarda CI após o commit `d240075`.
 - [x] Testes de sessões reais multi-tenant continuam adiados e não bloqueiam este bloco.
 - [x] Nenhum deployment solicitado; manter deployment manual exclusivamente para marcos `[MILESTONE]` após validação agrupada.
+
+
+### M4 — verificação directa na base de dados activa (2026-11-28)
+- [x] Confirmado no projecto Supabase `actxchdqfecwxmpsdkao` que as migrações `0013_api_table_grants`, `0014_guard_order_status_transition` e `0015_service_role_backend_grants` estão registadas como aplicadas.
+- [x] Consultadas as políticas efectivas em `pg_policies`: as sete tabelas operacionais verificadas (`tenants`, `memberships`, `orders`, `order_items`, `products`, `categories`, `platform_admins`) têm RLS activo.
+- [x] Verificados privilégios efectivos da RPC: `anon` não pode executar `transition_order_status`; `authenticated` pode; `authenticated` não tem privilégio de UPDATE directo na coluna `orders.status`.
+- [x] Invocação de guarda com argumentos nulos rejeitada pela função; verificados os cinco RPCs privilegiados quanto a `SECURITY DEFINER`, `search_path` vazio e privilégios de execução.
+- [x] A base de dados está vazia neste momento (0 tenants, memberships, encomendas, produtos e categorias); por isso, não existem dados de produção que pudessem ser reutilizados como fixtures de teste.
+- [ ] A autenticação real de dois utilizadores distintos e a prova de isolamento por JWT continuam pendentes, porque não existem contas/memberships de teste configuradas. Isto fica como complemento futuro, não bloqueia o desenvolvimento corrente.
+- [x] Adicionados contratos automatizados para privilégios SQL e políticas RLS em `tests/m4-security-contract.test.mjs`.
+- [ ] CI do commit `7882ddf` ainda em fila: https://github.com/al-alanga/taketake/actions/runs/46160680458.
+- [x] Nenhum deployment solicitado; manter deployments manuais agrupados em marcos identificados com `[MILESTONE]`.
