@@ -220,3 +220,13 @@ test("public tracking uses the same validated forwarded-IP contract for rate lim
   assert.match(source, /Never trust x-real-ip/i);
   assert.doesNotMatch(source, /headers\.get\("x-real-ip"\)/);
 });
+
+test("tenant API grants provide required reads/writes without broad destructive privileges", async () => {
+  const migration = await read("../supabase/migrations/0013_api_table_grants.sql");
+  assert.match(migration, /revoke truncate, references, trigger on table[\s\S]*?from anon, authenticated, service_role/i);
+  assert.match(migration, /grant select on table public\.tenants, public\.products, public\.categories to anon/i);
+  assert.match(migration, /grant select on table[\s\S]*?public\.orders, public\.order_items, public\.audit_logs[\s\S]*?to authenticated/i);
+  assert.match(migration, /grant insert, update, delete on table[\s\S]*?public\.memberships, public\.locations, public\.categories, public\.products[\s\S]*?to authenticated/i);
+  assert.match(migration, /grant update on table public\.orders to authenticated/i);
+  assert.doesNotMatch(migration, /grant\s+all\s+privileges/i);
+});
