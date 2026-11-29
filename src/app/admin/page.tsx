@@ -45,9 +45,9 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
         <p>Área reservada a administradores explicitamente autorizados. Ser proprietário de uma loja não concede privilégios administrativos.</p>
       </section>
       <section className="workspace-card">
-        <div className="workspace-card-heading"><div><span className="section-label">PAGAMENTOS DA PLATAFORMA</span><h2>Integrações de pagamento</h2></div><span className="workspace-status">Super Admin</span></div>
-        <p>Configure as credenciais M-Pesa Open API num formulário protegido. As chaves são guardadas no cofre seguro do Supabase e não ficam no código nem nas variáveis do Vercel.</p>
-        <div className="admin-payment-actions"><Link className="btn btn-primary" href="/admin/estabelecimentos">Gerir estabelecimentos</Link><Link className="btn btn-secondary" href="/admin/planos">Gerir planos</Link><Link className="btn btn-secondary" href="/admin/subscricoes">Planos e subscrições</Link><Link className="btn btn-secondary" href="/admin/auditoria">Consultar auditoria</Link><Link className="btn btn-secondary" href="/admin/mpesa">Configurar M-Pesa API</Link><Link className="btn btn-secondary" href="/admin/billing">Rever pagamentos</Link></div>
+        <div className="workspace-card-heading"><div><span className="section-label">GESTÃO COMERCIAL</span><h2>Planos, subscrições e pagamentos</h2></div><span className="workspace-status">Super Admin</span></div>
+        <p>Gira os planos comerciais, as subscrições e a revisão dos pagamentos submetidos por M-Pesa manual, e-Mola ou transferência bancária. A cobrança por API não está activa nesta fase.</p>
+        <div className="admin-payment-actions"><Link className="btn btn-primary" href="/admin/estabelecimentos">Gerir estabelecimentos</Link><Link className="btn btn-secondary" href="/admin/planos">Gerir planos</Link><Link className="btn btn-secondary" href="/admin/subscricoes">Planos e subscrições</Link><Link className="btn btn-secondary" href="/admin/auditoria">Consultar auditoria</Link><Link className="btn btn-secondary" href="/admin/billing">Rever pagamentos</Link></div>
       </section>
       <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">PROVISIONAMENTO</span><h2>Criar conta de cliente</h2></div><span className="workspace-status">Admin protegido</span></div>
