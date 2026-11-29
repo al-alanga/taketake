@@ -18,7 +18,7 @@ if (process.env.M5_DISPOSABLE_ENVIRONMENT !== "I_CONFIRM_DISPOSABLE") {
 }
 const supabaseUrl = new URL(process.env.M5_SUPABASE_URL);
 if (supabaseUrl.hostname.startsWith("actxchdqfecwxmpsdkao.")) {
-  throw new Error("Refusing to create test billing records in the TakeTake production Supabase project.");
+  throw new Error("Refusing to create test billing records in the Tekateka production Supabase project.");
 }
 const baseUrl = new URL(process.env.M5_BASE_URL);
 if (baseUrl.protocol !== "https:" && !(baseUrl.protocol === "http:" && ["localhost", "127.0.0.1"].includes(baseUrl.hostname))) throw new Error("M5_BASE_URL must use HTTPS, except for the local CI server.");
