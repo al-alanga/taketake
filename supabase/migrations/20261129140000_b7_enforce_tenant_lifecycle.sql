@@ -43,15 +43,23 @@ declare
   v_role public.member_role;
   v_next_status public.order_status;
   v_rows integer;
+  v_tenant_status public.tenant_status;
 begin
   if auth.uid() is null or p_order_id is null or p_tenant_id is null then
     return false;
   end if;
 
-  if not exists (
-    select 1 from public.tenants t
-    where t.id = p_tenant_id
-      and t.status in ('trial'::public.tenant_status, 'active'::public.tenant_status)
+  -- Serialize order transitions against platform status changes. The admin
+  -- lifecycle RPC takes FOR UPDATE on the same tenant row; FOR SHARE here
+  -- prevents a transition from slipping through concurrently with suspension.
+  select t.status into v_tenant_status
+  from public.tenants t
+  where t.id = p_tenant_id
+  for share;
+
+  if not found or v_tenant_status not in (
+    'trial'::public.tenant_status,
+    'active'::public.tenant_status
   ) then
     return false;
   end if;
