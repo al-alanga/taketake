@@ -2,21 +2,27 @@
 begin;
 
 alter table public.mpesa_configuration
-  add column if not exists api_host text not null default 'api.sandbox.vm.co.mz';
+  add column if not exists api_host text;
+
+-- Backfill the new host column from the saved environment before enforcing constraints.
+update public.mpesa_configuration
+set api_host = case environment
+  when 'production' then 'api.vm.co.mz'
+  else 'api.sandbox.vm.co.mz'
+end
+where api_host is null
+   or (environment = 'production' and api_host <> 'api.vm.co.mz')
+   or (environment = 'sandbox' and api_host <> 'api.sandbox.vm.co.mz');
+
+alter table public.mpesa_configuration
+  alter column api_host set default 'api.sandbox.vm.co.mz',
+  alter column api_host set not null;
 
 alter table public.mpesa_configuration
   drop constraint if exists mpesa_configuration_api_host_check;
 alter table public.mpesa_configuration
   add constraint mpesa_configuration_api_host_check
   check (api_host in ('api.sandbox.vm.co.mz', 'api.vm.co.mz'));
-
--- Preserve any pre-existing configuration, but infer a safe host from the saved environment.
-update public.mpesa_configuration
-set api_host = case environment
-  when 'production' then 'api.vm.co.mz'
-  else 'api.sandbox.vm.co.mz'
-end
-where api_host is null or api_host not in ('api.sandbox.vm.co.mz', 'api.vm.co.mz');
 
 drop function if exists public.admin_save_mpesa_configuration(text,text,text,text,text,text,text,boolean,uuid);
 
