@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const page = await readFile(new URL("../src/app/painel/fidelizacao/page.tsx", import.meta.url), "utf8");
+const actions = await readFile(new URL("../src/app/painel/fidelizacao/actions.ts", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261128230000_m6_customer_loyalty_promotion_foundation.sql", import.meta.url), "utf8");
+
+test("M6 customer and promotion panel is restricted to owner/manager and scopes every list to the current tenant", () => {
+  assert.match(page, /auth\.getUser\(\)/);
+  assert.match(page, /in\("role", \["owner", "manager"\]\)/);
+  assert.match(page, /from\("customers"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
+  assert.match(page, /from\("promotions"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
+  assert.match(page, /\.limit\(100\)/);
+});
+
+test("M6 promotion mutations validate input server-side, scope by tenant, and default to inactive", () => {
+  assert.match(actions, /in\("role", \["owner", "manager"\]\)/);
+  assert.match(actions, /\^\[A-Z0-9\]\[A-Z0-9_-\]\{2,39\}\$/);
+  assert.match(actions, /is_active: false/);
+  assert.match(actions, /eq\("id", id\)\.eq\("tenant_id", tenantId\)/);
+  assert.match(actions, /moneyToMinor/);
+});
+
+test("M6 customer aggregate and loyalty ledger cannot be edited by browser clients", () => {
+  assert.match(migration, /revoke insert, update, delete on public\.customers from public, anon, authenticated/i);
+  assert.match(migration, /revoke insert, update, delete on public\.loyalty_points_ledger from public, anon, authenticated/i);
+});
