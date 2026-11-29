@@ -1,4 +1,4 @@
-# M5 release gate — staging only
+# Tekateka M5 release gate — staging only
 
 M5 is not releasable until the automated checks and provider-dependent acceptance tests below pass. The default CI suite uses placeholders and does **not** prove authenticated billing or a real M-Pesa connection.
 
@@ -41,6 +41,10 @@ Add these as repository or environment secrets, using only the disposable stagin
 - `M5_MPESA_API_ORIGIN` — obrigatório e separado; usar apenas o Origin Sandbox aprovado para a aplicação, sem reutilizar automaticamente outros secrets de Origin.
 
 Then run **M5 release gate (disposable integration only)** with the input `confirm_disposable_environment=DISPOSABLE`. A missing secret or unconfigured Sandbox credential must fail the gate; do not substitute fake credentials.
+
+## Tekateka C2B implementation reference
+
+See [Tekateka M-Pesa C2B Sandbox integration](./TEKATEKA_MPESA_C2B.md) for the supplied C2B endpoint, example payload, environment boundaries and outstanding provider contract checks.
 
 ## Remaining provider acceptance gate
 
