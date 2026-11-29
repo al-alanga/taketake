@@ -100,3 +100,24 @@ test("audit and tenant detail views bound output and validate tenant identifiers
   assert.match(tenantDetail, /Promise\.all\(/);
   assert.match(tenantDetail, /limit\(10\)/);
 });
+
+
+const lifecycleMigration = await read("../supabase/migrations/20261129102240_b7_enforce_tenant_lifecycle.sql");
+
+test("tenant lifecycle migration is version-aligned with production and serializes order transitions against suspension", () => {
+  assert.match(lifecycleMigration, /create or replace function public\.has_tenant_role/);
+  assert.match(lifecycleMigration, /t\.status in \('trial'::public\.tenant_status, 'active'::public\.tenant_status\)/);
+  assert.match(lifecycleMigration, /for share/);
+  assert.match(lifecycleMigration, /revoke all on function public\.transition_order_status\(uuid, uuid, text\) from public, anon/);
+  assert.match(lifecycleMigration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/);
+});
+
+test("lifecycle status mutation is transactionally audited and idempotent", async () => {
+  const source = await read("../supabase/migrations/20261129100000_b7_platform_tenant_lifecycle.sql");
+  assert.match(source, /for update/);
+  assert.match(source, /if v_old_status = p_status then/);
+  assert.match(source, /'platform\.tenant_status_changed'/);
+  assert.match(source, /insert into public\.audit_logs/);
+  assert.match(source, /revoke all on function public\.admin_set_tenant_status\(uuid, public\.tenant_status\) from public, anon/);
+  assert.match(source, /grant execute on function public\.admin_set_tenant_status\(uuid, public\.tenant_status\) to authenticated/);
+});
