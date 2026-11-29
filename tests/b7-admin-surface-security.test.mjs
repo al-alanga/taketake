@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+const [billingPage, billingApi, reviewApi, proofApi, plansPage, subscriptionsPage, auditPage, tenantDetail, billingUi] = await Promise.all([
+  read("../src/app/admin/billing/page.tsx"),
+  read("../src/app/api/admin/billing-payments/route.ts"),
+  read("../src/app/api/billing/payments/[id]/review/route.ts"),
+  read("../src/app/api/admin/billing-payments/[id]/proof/route.ts"),
+  read("../src/app/admin/planos/page.tsx"),
+  read("../src/app/admin/subscricoes/page.tsx"),
+  read("../src/app/admin/auditoria/page.tsx"),
+  read("../src/app/admin/estabelecimentos/[tenantId]/page.tsx"),
+  read("../src/app/admin/billing/BillingPaymentsAdmin.tsx"),
+]);
+
+function assertAdminGateBeforeServiceKey(source, label) {
+  const roleCheck = source.indexOf('from("platform_admins")');
+  const serviceKey = source.indexOf("SUPABASE_SERVICE_ROLE_KEY");
+  assert.ok(roleCheck >= 0, label + ": missing platform-admin role check");
+  assert.ok(serviceKey > roleCheck, label + ": privileged service key is accessed before role check");
+  assert.doesNotMatch(source, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
+}
+
+test("all privileged B7 server surfaces verify platform-admin role before service credentials", () => {
+  for (const [source, label] of [
+    [billingPage, "billing page"],
+    [billingApi, "billing list API"],
+    [reviewApi, "payment review API"],
+    [proofApi, "payment proof API"],
+    [plansPage, "plan management"],
+    [subscriptionsPage, "subscription directory"],
+    [auditPage, "audit viewer"],
+    [tenantDetail, "tenant detail"],
+  ]) assertAdminGateBeforeServiceKey(source, label);
+});
+
+test("billing list endpoint is read-only, bounded, and non-cacheable", () => {
+  assert.match(billingApi, /export async function GET/);
+  assert.match(billingApi, /\.limit\(100\)/);
+  assert.match(billingApi, /Cache-Control/);
+  assert.match(billingApi, /status: 401/);
+  assert.match(billingApi, /status: 403/);
+  assert.match(billingApi, /status: 503/);
+  assert.doesNotMatch(billingApi, /export async function POST/);
+});
+
+test("payment review validates identity and decision before invoking the audited RPC", () => {
+  assert.match(reviewApi, /authentication_required/);
+  assert.match(reviewApi, /platform_admin_required/);
+  assert.match(reviewApi, /invalid_payment_id/);
+  assert.match(reviewApi, /invalid_json/);
+  assert.match(reviewApi, /decision !== "confirmed" && decision !== "rejected"/);
+  assert.match(reviewApi, /rpc\("review_billing_payment"/);
+  assert.match(reviewApi, /p_reviewed_by: user\.id/);
+  assert.match(reviewApi, /payment_not_reviewable/);
+  assert.match(reviewApi, /Cache-Control/);
+});
+
+test("payment proof endpoint requires platform admin and returns short-lived signed URL only", () => {
+  assert.match(proofApi, /platform_admin_required/);
+  assert.match(proofApi, /invalid_payment_id/);
+  assert.match(proofApi, /from\("billing-proofs"\)\.createSignedUrl\(payment\.proof_storage_path, 60\)/);
+  assert.match(proofApi, /Cache-Control/);
+  assert.doesNotMatch(proofApi, /download\(/);
+});
+
+test("billing UI never allows manual confirmation of automated M-Pesa payments", () => {
+  assert.match(billingPage, /M-Pesa automáticos exigem confirmação do operador/);
+  assert.match(billingUi, /payment\.status===\"submitted\"&&payment\.method!==\"mpesa_api\"/);
+  assert.match(billingUi, /noopener,noreferrer/);
+  assert.match(billingUi, /Abrir comprovativo privado/);
+});
+
+test("plan changes validate input and call the server-side audited RPC", () => {
+  assert.match(plansPage, /name\.length < 2 \|\| name\.length > 100/);
+  assert.match(plansPage, /\[1,3,6,12\]\.includes\(interval\)/);
+  assert.match(plansPage, /rpc\("admin_update_subscription_plan"/);
+  assert.match(plansPage, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(plansPage, /Desactivar um plano impede novas adesões/);
+});
+
+test("subscription directory has allowlisted status filters, bounded pagination, and read-only semantics", () => {
+  assert.match(subscriptionsPage, /\[\"trialing\", \"active\", \"past_due\", \"cancelled\", \"expired\"\]/);
+  assert.match(subscriptionsPage, /Math\.max\(1, Math\.min\(10000, requestedPage\)\)/);
+  assert.match(subscriptionsPage, /\.range\(\(page - 1\) \* 25, page \* 25 - 1\)/);
+  assert.match(subscriptionsPage, /Esta vista é apenas de leitura/);
+  assert.doesNotMatch(subscriptionsPage, /rpc\(/);
+});
+
+test("audit and tenant detail views bound output and validate tenant identifiers", () => {
+  assert.match(auditPage, /\.range\(\(page - 1\) \* 50, page \* 50 - 1\)/);
+  assert.match(auditPage, /password\|secret\|token\|credential\|authorization\|phone\|email\|address\|proof\|key/i);
+  assert.match(tenantDetail, /invalid UUID|admin\/estabelecimentos\?erro=dados/);
+  assert.match(tenantDetail, /Promise\.all\(/);
+  assert.match(tenantDetail, /limit\(10\)/);
+});
