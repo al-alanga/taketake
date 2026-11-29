@@ -116,6 +116,7 @@ alter table public.orders alter column status set default 'received';
 alter table public.orders alter column public_reference set default md5(gen_random_uuid()::text);
 alter table public.order_items add column product_id uuid;
 alter table public.order_items add column unit_price_minor bigint not null default 0;
+alter table public.promotions add column name text not null default 'Fixture promotion';
 alter table public.promotions add column code text;
 alter table public.promotions add column starts_at timestamptz not null default (now() - interval '1 day');
 alter table public.promotions add column ends_at timestamptz;
