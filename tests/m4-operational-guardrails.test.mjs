@@ -38,19 +38,27 @@ test("kitchen queue is limited to active workflow states and the current tenant"
   assert.match(source, /limit\(80\)/);
 });
 
-test("team invitation validates role, tenant UUID and email before privileged operations", async () => {
+test("team invitation validates role, tenant and email before privileged operations", async () => {
   const source = await read("../src/app/admin/actions.ts");
-  assert.match(source, /!\["owner", "manager", "staff", "kitchen"\]\.includes\(role\)/);
-  assert.match(source, /!uuidPattern\.test\(tenantId\)/);
-  assert.match(source, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//);
+  const teamAction = source.slice(source.indexOf("export async function inviteTeamMemberAction"));
+  assert.match(teamAction, /!\["owner", "manager", "staff", "kitchen"\]\.includes\(role\)/);
+  assert.match(teamAction, /!uuidPattern\.test\(tenantId\)/);
+  assert.match(teamAction, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//);
   assert.ok(
-    source.indexOf("const { data: tenant") < source.indexOf("inviteUserByEmail"),
+    teamAction.indexOf("const { data: tenant") < teamAction.indexOf("inviteUserByEmail"),
     "tenant must be verified before sending an invitation",
   );
   assert.ok(
-    source.indexOf("await requirePlatformAdmin()") < source.indexOf("inviteUserByEmail"),
+    teamAction.indexOf("await requirePlatformAdmin()") < teamAction.indexOf("inviteUserByEmail"),
     "platform admin identity must be verified before privileged invitation",
   );
+});
+
+test("new client onboarding compensates for a failed tenant creation after inviting", async () => {
+  const source = await read("../src/app/admin/actions.ts");
+  const createAction = source.slice(source.indexOf("export async function createTenantAction"), source.indexOf("export async function inviteTeamMemberAction"));
+  assert.match(createAction, /if \(invitationSent && ownerId\)[\s\S]*?auth\.admin\.deleteUser\(ownerId\)/);
+  assert.match(createAction, /slugConflict[\s\S]*?inviteUserByEmail/);
 });
 
 test("catalog inputs reject unsafe image URLs and scope every mutation to the tenant", async () => {
