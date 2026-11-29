@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261128231000_m6_atomic_checkout_promotions.sql'
       - 'supabase/migrations/20261128232000_m6_customer_aggregate_lifecycle.sql'
       - 'supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql'
       - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
@@ -14,6 +15,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261128231000_m6_atomic_checkout_promotions.sql'
       - 'supabase/migrations/20261128232000_m6_customer_aggregate_lifecycle.sql'
       - 'supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql'
       - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
