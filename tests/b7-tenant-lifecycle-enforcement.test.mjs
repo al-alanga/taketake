@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261129140000_b7_enforce_tenant_lifecycle.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261129102240_b7_enforce_tenant_lifecycle.sql", import.meta.url), "utf8");
 const helper = await readFile(new URL("../src/lib/tenant-lifecycle.ts", import.meta.url), "utf8");
 const catalogActions = await readFile(new URL("../src/app/painel/catalogo/actions.ts", import.meta.url), "utf8");
 const orderActions = await readFile(new URL("../src/app/painel/encomendas/actions.ts", import.meta.url), "utf8");
