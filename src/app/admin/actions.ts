@@ -59,6 +59,12 @@ export async function createTenantAction(formData: FormData) {
     tenant_name: name, tenant_slug: slug, owner_user_id: ownerId,
   });
   if (createError || !tenantId) {
+    // The invitation is sent before the tenant can be created because Auth
+    // generates the owner UUID. Compensate on failure so no orphan invite remains.
+    if (invitationSent && ownerId) {
+      const { error: cleanupError } = await adminClient.auth.admin.deleteUser(ownerId);
+      if (cleanupError) console.error("Client onboarding cleanup failed:", cleanupError.code ?? "unknown");
+    }
     const code = createError?.code === "23505" ? "slug" : createError?.code === "42501" ? "permissao" : "criar";
     redirect(`/admin?erro=${code}`);
   }
