@@ -40,8 +40,7 @@ export async function createPromotionAction(formData: FormData) {
   const endsAt = endsAtText ? new Date(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
-      !["fixed", "percentage"].includes(type) || !Number.isInteger(value) || value <= 0 ||
-      (type === "percentage" && value > 100) || !Number.isFinite(minimum) || minimum < 0 ||
+      !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value > 100) : (!Number.isFinite(value) || Math.round(value * 100) <= 0 || Math.round(value * 100) / 100 !== value)) || !Number.isFinite(minimum) || minimum < 0 ||
       (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
       !Number.isInteger(perCustomer) || perCustomer < 1 || perCustomer > 100 ||
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
