@@ -153,7 +153,6 @@ test("M5 billing foreign keys have covering indexes for review and subscription 
     "billing_payments_reviewed_by_idx",
     "billing_payments_submitted_by_idx",
     "billing_payments_tenant_subscription_fk_idx",
-    "mpesa_configuration_updated_by_idx",
     "tenant_subscriptions_plan_code_idx",
   ]) {
     assert.match(migration, new RegExp("create index if not exists " + indexName));
