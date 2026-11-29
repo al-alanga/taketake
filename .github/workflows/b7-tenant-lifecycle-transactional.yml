@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'supabase/migrations/0014_guard_order_status_transition.sql'
       - 'supabase/migrations/20261129100000_b7_platform_tenant_lifecycle.sql'
+      - 'supabase/migrations/20261129140000_b7_enforce_tenant_lifecycle.sql'
       - 'tests/sql/b7-tenant-lifecycle-transactional.sql'
       - '.github/workflows/b7-tenant-lifecycle-transactional.yml'
   workflow_dispatch:
