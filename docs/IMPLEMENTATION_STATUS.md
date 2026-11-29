@@ -431,3 +431,14 @@ Esta secção é a referência corrente para o estado dos milestones. As listas 
 4. Executar os gates da revisão final e confirmar estado do GitHub Actions.
 5. Preparar validação HTTP/funcional no deployment; não criar nem promover deployment sem pedido explícito [MILESTONE].
 6. Manter C2B M-Pesa real como trabalho adiado, fora do bloqueio de progressão de M5.
+
+
+## Decisão de âmbito — remoção da integração M-Pesa API (2026-11-29)
+
+- [x] Removida a página de configuração M-Pesa API do Super Admin e as rotas de configuração/teste de sessão.
+- [x] Removidos os testes específicos de configuração e conectividade da API; o gate integrado M5 deixou de exigir credenciais M-Pesa e executa apenas os cenários de billing manual, isolamento e revisão.
+- [x] A landing page já não oferece M-Pesa API como preferência; novos pedidos de interesse aceitam apenas M-Pesa manual, e-Mola manual ou transferência bancária.
+- [x] O fluxo de subscrições mantém envio de comprovativo privado e validação manual pelo administrador.
+- [ ] Aplicar e validar a migração `20261129210000_remove_mpesa_api_integration.sql` no Supabase activo; confirmar a remoção da tabela/configuração e dos RPCs de credenciais.
+- [x] A especificação `docs/TEKATEKA_MPESA_C2B.md` fica apenas como referência futura, sem integração activa. Não configurar credenciais nem iniciar chamadas ao operador até um novo milestone autorizado.
+- [ ] Reexecutar testes, ESLint, TypeScript e build na versão consolidada. Não foi criado deployment.
