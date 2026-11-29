@@ -1,0 +1,52 @@
+name: M5 release gate (disposable integration only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_disposable_environment:
+        description: "Type DISPOSABLE to allow creation of test billing records in the dedicated staging project"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  authenticated-billing-and-mpesa-sandbox:
+    if: ${{ inputs.confirm_disposable_environment == 'DISPOSABLE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      M5_BASE_URL: ${{ secrets.M5_BASE_URL }}
+      M5_SUPABASE_URL: ${{ secrets.M5_SUPABASE_URL }}
+      M5_SUPABASE_ANON_KEY: ${{ secrets.M5_SUPABASE_ANON_KEY }}
+      M5_TENANT_A_ID: ${{ secrets.M5_TENANT_A_ID }}
+      M5_OWNER_A_EMAIL: ${{ secrets.M5_OWNER_A_EMAIL }}
+      M5_OWNER_A_PASSWORD: ${{ secrets.M5_OWNER_A_PASSWORD }}
+      M5_TENANT_B_ID: ${{ secrets.M5_TENANT_B_ID }}
+      M5_OWNER_B_EMAIL: ${{ secrets.M5_OWNER_B_EMAIL }}
+      M5_OWNER_B_PASSWORD: ${{ secrets.M5_OWNER_B_PASSWORD }}
+      M5_PLATFORM_ADMIN_EMAIL: ${{ secrets.M5_PLATFORM_ADMIN_EMAIL }}
+      M5_PLATFORM_ADMIN_PASSWORD: ${{ secrets.M5_PLATFORM_ADMIN_PASSWORD }}
+      M5_DISPOSABLE_ENVIRONMENT: I_CONFIRM_DISPOSABLE
+      M5_PLAN_CODE: commerce
+      M5_PAYMENT_METHOD: mpesa_manual
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verify required staging secrets are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in M5_BASE_URL M5_SUPABASE_URL M5_SUPABASE_ANON_KEY M5_TENANT_A_ID M5_OWNER_A_EMAIL M5_OWNER_A_PASSWORD M5_TENANT_B_ID M5_OWNER_B_EMAIL M5_OWNER_B_PASSWORD M5_PLATFORM_ADMIN_EMAIL M5_PLATFORM_ADMIN_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then echo "::error::Missing required GitHub Actions secret for $name"; exit 1; fi
+          done
+          if [[ "$M5_SUPABASE_URL" == *"actxchdqfecwxmpsdkao.supabase.co"* ]]; then
+            echo "::error::Production Supabase project is forbidden for this test"; exit 1
+          fi
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run authenticated billing, isolation, review and M-Pesa Sandbox scenarios
+        run: node --test tests/m5-release-gate.integration.mjs
