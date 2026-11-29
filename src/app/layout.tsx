@@ -5,10 +5,10 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "TakeTake — O seu negócio, a sua loja digital",
+  title: "Tekateka — O seu negócio, a sua loja digital",
   description:
     "Uma proposta de loja digital e gestão de encomendas para restaurantes, take-aways e pastelarias em Moçambique.",
-  applicationName: "TakeTake",
+  applicationName: "Tekateka",
 };
 
 export const viewport: Viewport = {
