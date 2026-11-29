@@ -59,21 +59,21 @@ end $$;
 
 -- Tenant roles may operate only while the tenant is trial or active.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
-do $
+do $$
 begin
   if not public.has_tenant_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', array['owner']::public.member_role[]) then
     raise exception 'owner role should be operational in trial status';
   end if;
-end $;
+end $$;
 
 -- Active tenant can transition orders through the guarded RPC.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
-do $
+do $$
 begin
   if not public.transition_order_status('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted') then
     raise exception 'active tenant should be able to transition an order';
   end if;
-end $;
+end $$;
 
 -- Signed-in user without platform-admin membership must be rejected.
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
