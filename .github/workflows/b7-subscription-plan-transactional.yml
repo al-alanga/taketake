@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261129120000_b7_subscription_plan_admin.sql'
+      - 'tests/b7-subscription-plans-admin.test.mjs'
+      - 'tests/b7-subscriptions-admin.test.mjs'
       - 'tests/sql/b7-subscription-plan-transactional.sql'
       - '.github/workflows/b7-subscription-plan-transactional.yml'
   workflow_dispatch:
