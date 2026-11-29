@@ -61,7 +61,10 @@ async function updateSubscriptionPlanAction(formData: FormData) {
   if (!/^[a-zA-Z0-9_-]{1,60}$/.test(code) || name.length < 2 || name.length > 100 || !Number.isFinite(amount) || amount < 0 || amount > 100000000 || Math.abs(amount * 100 - minor) > 0.00001 || ![1,3,6,12].includes(interval)) redirect("/admin/planos?erro=dados");
   const session = await createClient();
   const { data: { user }, error: authError } = await session.auth.getUser();
-  if (authError || !user) redirect("/admin/acesso");
+  if (authError || !user) {
+    redirect("/admin/acesso");
+    throw new Error("Authentication required");
+  }
   const { data: admin, error: roleError } = await session.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
   if (roleError || !admin) redirect("/acesso?erro=sem-permissao");
   const { error } = await session.rpc("admin_update_subscription_plan", {
