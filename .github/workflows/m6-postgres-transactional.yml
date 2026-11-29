@@ -10,6 +10,7 @@ on:
       - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
       - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
       - 'tests/sql/m6-loyalty-transactional.sql'
+      - 'tests/sql/m6-concurrent-promotion-redemption.sh'
       - 'tests/m6-loyalty-safety-regression.test.mjs'
       - '.github/workflows/m6-postgres-transactional.yml'
   push:
@@ -60,3 +61,5 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Execute migrations and transactional lifecycle scenarios
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/m6-loyalty-transactional.sql
+      - name: Verify concurrent one-use promotion redemption
+        run: bash tests/sql/m6-concurrent-promotion-redemption.sh
