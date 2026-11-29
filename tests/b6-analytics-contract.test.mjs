@@ -33,6 +33,7 @@ test("B6 merchant analytics UI calls the protected RPC and contains useful empty
   assert.match(page, /\/acesso\?next=\/painel\/analytics/);
   assert.match(page, /Não foi possível carregar as métricas/);
   assert.match(page, /Ainda não há vendas concluídas neste período/);
-  assert.match(page, /Máximo de 366 dias por consulta/);\n  assert.match(page, /parsed\\.toISOString\\(\\)\\.slice\\(0, 10\\) === value/);
+  assert.match(page, /Máximo de 366 dias por consulta/);
+  assert.match(page, /parsed\.toISOString\(\)\.slice\(0, 10\) === value/);
   assert.match(workspace, /href="\/painel\/analytics"/);
 });
