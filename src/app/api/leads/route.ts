@@ -69,7 +69,8 @@ export async function POST(request: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const forwarded = request.headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()) ?? [];
-    const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0) ?? "unknown";
+    const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0);
+    if (!sourceIp) return json({ error: "Não foi possível validar a origem do pedido. Tente novamente." }, 503);
     const rateKey = createHash("sha256").update("tekateka-leads-v1:").update(sourceIp).digest("hex");
     const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
       p_key_hash: rateKey, p_limit: 5, p_window_seconds: 60,
