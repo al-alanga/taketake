@@ -13,10 +13,12 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user) redirect("/acesso?next=/painel/encomendas");
- const {data:memberships,error:memberError}=await supabase.from("memberships").select("tenant_id,role,tenants(name,slug,currency)").eq("user_id",user.id);
+ const {data:memberships,error:memberError}=await supabase.from("memberships").select("tenant_id,role,tenants(name,slug,currency,status)").eq("user_id",user.id);
  if(memberError || !memberships?.length) redirect("/acesso?erro=permissao");
  const membership=memberships.find((m)=>["owner","manager","staff"].includes(m.role));
  if(!membership) redirect("/cozinha");
+ const lifecycleTenant=Array.isArray(membership.tenants)?membership.tenants[0]:membership.tenants;
+ if(!lifecycleTenant || !["trial","active"].includes(lifecycleTenant.status)) redirect("/painel?erro=estabelecimento-suspenso");
  const tenantValue=membership.tenants; const tenant=Array.isArray(tenantValue)?tenantValue[0]:tenantValue;
  const {data:orders,error}=await supabase.from("orders").select("id,public_reference,customer_name,customer_phone,fulfillment,delivery_address,customer_note,status,total_minor,currency,created_at,order_items(product_name_snapshot,quantity,line_total_minor)").eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}).limit(100);
  const fmt=(v:string)=>new Date(v).toLocaleString("pt-MZ",{dateStyle:"short",timeStyle:"short"});
