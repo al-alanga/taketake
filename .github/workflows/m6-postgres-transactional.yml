@@ -10,6 +10,7 @@ on:
       - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
       - 'tests/sql/m6-loyalty-transactional.sql'
       - 'tests/m6-loyalty-safety-regression.test.mjs'
+      - 'tests/m6-loyalty-safety-regression.test.mjs'
       - '.github/workflows/m6-postgres-transactional.yml'
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - 'supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql'
       - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
       - 'tests/sql/m6-loyalty-transactional.sql'
+      - 'tests/m6-loyalty-safety-regression.test.mjs'
       - '.github/workflows/m6-postgres-transactional.yml'
 
 jobs:
