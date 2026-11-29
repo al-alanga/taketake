@@ -227,4 +227,50 @@ begin
   if v_status <> 'received' then raise exception 'cross-tenant order status changed to %', v_status; end if;
 end $$;
 
-select 'M6 transactional scenarios passed' as result;
+-- B6 analytics: aggregation is tenant-scoped, uses completed net sales, and respects Maputo day boundaries.
+insert into public.orders (
+  id, tenant_id, customer_id, status, total_minor, subtotal_minor, delivery_fee_minor, discount_minor, public_reference
+) values (
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+  'completed', 9000, 10000, 0, 1000, 'B6-ANALYTICS'
+);
+insert into public.order_items (tenant_id, order_id, product_name_snapshot, quantity, line_total_minor)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'Prato de teste', 2, 10000);
+insert into public.promotion_redemptions (tenant_id, promotion_id, order_id, discount_minor)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 1000);
+insert into public.loyalty_points_ledger (tenant_id, customer_id, order_id, entry_type, points_delta, note)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'earn', 1, 'Ponto de teste B6');
+
+do $
+declare v jsonb; v_denied boolean := false;
+begin
+  v := public.get_tenant_analytics('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', current_date, current_date);
+  if (v #>> '{summary,net_minor}')::bigint <> 9000 then
+    raise exception 'B6 net sales expected 9000, got %', v #>> '{summary,net_minor}';
+  end if;
+  if (v #>> '{summary,gross_minor}')::bigint <> 10000 then
+    raise exception 'B6 gross sales expected 10000, got %', v #>> '{summary,gross_minor}';
+  end if;
+  if (v #>> '{summary,discount_minor}')::bigint <> 1000 then
+    raise exception 'B6 discount expected 1000, got %', v #>> '{summary,discount_minor}';
+  end if;
+  if (v #>> '{promotions,redemptions}')::bigint <> 1 then
+    raise exception 'B6 promotion redemptions expected 1, got %', v #>> '{promotions,redemptions}';
+  end if;
+  if (v #>> '{loyalty,net_points}')::bigint <> 1 then
+    raise exception 'B6 net loyalty points expected 1, got %', v #>> '{loyalty,net_points}';
+  end if;
+  if jsonb_array_length(v->'daily') <> 1 or jsonb_array_length(v->'top_products') <> 1 then
+    raise exception 'B6 daily series or top products are missing';
+  end if;
+  begin
+    perform public.get_tenant_analytics('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', current_date, current_date);
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'B6 cross-tenant analytics access was not rejected'; end if;
+end $;
+
+select 'M6 and B6 transactional scenarios passed' as result;
