@@ -11,7 +11,7 @@ function field(formData: FormData, key: string, max: number) {
 
 function maputoDate(value: string) {
   if (!value) return new Date();
-  const explicitZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+  const explicitZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
   const parsed = new Date(explicitZone ? value : value + "+02:00");
   return parsed;
 }
