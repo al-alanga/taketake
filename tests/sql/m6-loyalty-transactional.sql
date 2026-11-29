@@ -282,6 +282,35 @@ begin
     v_denied := true;
   end;
   if not v_denied then raise exception 'B6 cross-tenant analytics access was not rejected'; end if;
-end $$;
+
+  -- Reject windows longer than 366 inclusive days (difference greater than 365).
+  v_denied := false;
+  begin
+    perform public.get_tenant_analytics(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      current_date - 366,
+      current_date
+    );
+  exception when invalid_parameter_value then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'B6 query window longer than 366 days was not rejected'; end if;
+
+  -- Staff membership is not sufficient for business analytics.
+  update public.memberships set role = 'staff'
+  where tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and user_id = '11111111-1111-4111-8111-111111111111';
+  v_denied := false;
+  begin
+    perform public.get_tenant_analytics(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      current_date,
+      current_date
+    );
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'B6 staff analytics access was not rejected'; end if;
+end $;
 
 select 'M6 and B6 transactional scenarios passed' as result;
