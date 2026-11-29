@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -66,6 +68,17 @@ export async function POST(request: NextRequest) {
     const supabase = createClient(url, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()) ?? [];
+    const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0) ?? "unknown";
+    const rateKey = createHash("sha256").update("tekateka-leads-v1:").update(sourceIp).digest("hex");
+    const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
+      p_key_hash: rateKey, p_limit: 5, p_window_seconds: 60,
+    });
+    if (rateError) {
+      console.error("Public lead rate limit failed:", rateError.code);
+      return json({ error: "O registo está temporariamente indisponível." }, 503);
+    }
+    if (allowed !== true) return json({ error: "Recebemos demasiados pedidos deste acesso. Tente novamente dentro de um minuto." }, 429);
     const { error } = await supabase.from("leads").insert({
       name,
       business_name: business,
