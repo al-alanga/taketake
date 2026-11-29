@@ -138,9 +138,9 @@ create table public.products (
 create or replace function public.normalize_customer_phone(p_phone text)
 returns text language sql immutable
 set search_path = ''
-as $
+as $$
   select regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')
-$;
+$$;
 
 create or replace function public.apply_loyalty_ledger_balance()
 returns trigger language plpgsql security definer set search_path = ''
