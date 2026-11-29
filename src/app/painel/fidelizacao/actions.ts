@@ -9,6 +9,13 @@ function field(formData: FormData, key: string, max: number) {
   return String(formData.get(key) ?? "").trim().slice(0, max);
 }
 
+function maputoDate(value: string) {
+  if (!value) return new Date();
+  const explicitZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+  const parsed = new Date(explicitZone ? value : value + "+02:00");
+  return parsed;
+}
+
 async function getManager() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -36,8 +43,8 @@ export async function createPromotionAction(formData: FormData) {
   const minimum = minimumText ? Number(minimumText) : 0;
   const usageLimit = limitText ? Number(limitText) : null;
   const perCustomer = perCustomerText ? Number(perCustomerText) : 1;
-  const startsAt = startsAtText ? new Date(startsAtText) : new Date();
-  const endsAt = endsAtText ? new Date(endsAtText) : null;
+  const startsAt = maputoDate(startsAtText);
+  const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
       !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value > 100) : (!Number.isFinite(value) || Math.round(value * 100) <= 0 || Math.round(value * 100) / 100 !== value)) || !Number.isFinite(minimum) || minimum < 0 ||
