@@ -94,6 +94,43 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
+  await t.test("B6 analytics RPC enforces tenant membership and date limits", async () => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Maputo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const fromDate = new Date(`${today}T00:00:00.000Z`);
+    fromDate.setUTCDate(fromDate.getUTCDate() - 6);
+    const from = fromDate.toISOString().slice(0, 10);
+
+    const ownAnalytics = await tenantA.rpc("get_tenant_analytics", {
+      p_tenant_id: env.tenantAId,
+      p_from: from,
+      p_to: today,
+    });
+    assert.ifError(ownAnalytics.error);
+    assert.ok(ownAnalytics.data?.summary, "Tenant A should receive its own analytics summary");
+    assert.ok(Array.isArray(ownAnalytics.data?.daily), "Analytics should include the daily series");
+
+    const foreignAnalytics = await tenantA.rpc("get_tenant_analytics", {
+      p_tenant_id: env.tenantBId,
+      p_from: from,
+      p_to: today,
+    });
+    assert.ok(foreignAnalytics.error, "Tenant A must not query Tenant B analytics");
+    assert.equal(foreignAnalytics.error.code, "42501");
+
+    const oversizedWindow = await tenantA.rpc("get_tenant_analytics", {
+      p_tenant_id: env.tenantAId,
+      p_from: "2020-01-01",
+      p_to: "2021-02-05",
+    });
+    assert.ok(oversizedWindow.error, "Analytics must reject a window longer than 366 days");
+    assert.equal(oversizedWindow.error.code, "22023");
+  });
+
   await t.test("tenant owners cannot invoke platform tenant provisioning", async () => {
     const { data: sessionData, error: sessionError } = await tenantA.auth.getSession();
     assert.ifError(sessionError);
