@@ -26,5 +26,7 @@ export async function GET() {
     .select("id,tenant_id,subscription_id,amount_minor,currency,requested_plan_code,requested_interval_months,method,status,provider,provider_reference,proof_storage_path,created_at,reviewed_at")
     .order("created_at", { ascending: false }).limit(100);
   if (error) return noStoreJson({ error: "billing_payments_read_failed" }, { status: 500 });
-  return noStoreJson({ payments: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+  // Never expose private Storage object paths to the browser; the proof endpoint resolves them server-side.
+  const payments = (data ?? []).map(({ proof_storage_path, ...payment }) => ({ ...payment, has_proof: Boolean(proof_storage_path) }));
+  return noStoreJson({ payments }, { headers: { "Cache-Control": "no-store" } });
 }
