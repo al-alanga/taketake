@@ -433,12 +433,29 @@ Esta secção é a referência corrente para o estado dos milestones. As listas 
 6. Manter C2B M-Pesa real como trabalho adiado, fora do bloqueio de progressão de M5.
 
 
-## Decisão de âmbito — remoção da integração M-Pesa API (2026-11-29)
+## Segurança e coerência funcional — revisão após remoção da API M-Pesa (2026-11-29)
 
-- [x] Removida a página de configuração M-Pesa API do Super Admin e as rotas de configuração/teste de sessão.
-- [x] Removidos os testes específicos de configuração e conectividade da API; o gate integrado M5 deixou de exigir credenciais M-Pesa e executa apenas os cenários de billing manual, isolamento e revisão.
-- [x] A landing page já não oferece M-Pesa API como preferência; novos pedidos de interesse aceitam apenas M-Pesa manual, e-Mola manual ou transferência bancária.
-- [x] O fluxo de subscrições mantém envio de comprovativo privado e validação manual pelo administrador.
-- [ ] Aplicar e validar a migração `20261129210000_remove_mpesa_api_integration.sql` no Supabase activo; confirmar a remoção da tabela/configuração e dos RPCs de credenciais.
-- [x] A especificação `docs/TEKATEKA_MPESA_C2B.md` fica apenas como referência futura, sem integração activa. Não configurar credenciais nem iniciar chamadas ao operador até um novo milestone autorizado.
-- [ ] Reexecutar testes, ESLint, TypeScript e build na versão consolidada. Não foi criado deployment.
+### Decisões de âmbito
+- M4, M5, M6, B6 e B7 mantêm-se fechados historicamente, mas isso não equivale à aprovação da versão corrente após a intervenção. Não reabrir um milestone por conveniência de checklist; reabrir apenas perante regressão funcional concreta.
+- A integração M-Pesa API foi retirada do produto activo e fica fora do âmbito pendente. Permanecem pagamentos manuais por M-Pesa/e-Mola e transferência bancária, com comprovativo privado e revisão humana.
+- B8 é o único bloco aberto de consolidação transversal: segurança efectiva, coerência entre código/migrações/testes, regressão integral e validação da versão publicada. A gestão de milestone não substitui os gates técnicos.
+
+### Implementação e evidência
+- [x] Removidas a página de configuração API, as rotas de configuração/teste de sessão, e os RPCs/tabela específicos da integração activa.
+- [x] Migração `20261129210000_remove_mpesa_api_integration.sql` aplicada no Supabase activo; consultas SQL confirmaram que a tabela `mpesa_configuration` e os três RPCs de API já não existem.
+- [x] Landing page e intake de leads limitados a modalidades manuais; o backoffice mantém revisão de comprovativos.
+- [x] CI da revisão anterior executou ESLint e TypeScript com sucesso; regressão falhou em cinco verificações que ainda assumiam a antiga API ou as antigas regras de pagamento automático.
+- [x] Corrigidos os testes obsoletos em `tests/b7-admin-surface-security.test.mjs`, `tests/m5-billing-admin.test.mjs`, `tests/m5-billing-workflows.test.mjs` e `tests/m5-billing-audit.test.mjs` para verificar o fluxo manual activo e a remoção da API, em vez de exigir ficheiros/RPCs apagados.
+- [ ] Aguardar e inspeccionar a CI da ponta actual de `main`: suite integral, ESLint, TypeScript e build de produção. Não declarar aprovação antes do resultado do pipeline.
+- [ ] Fazer revisão de autorização negativa das funções privilegiadas, RLS e privilégios efectivos, sem remover grants necessários sem validar o contrato de cada função.
+- [ ] Validar o fluxo manual completo com utilizador autorizado: submissão, comprovativo privado, revisão, activação apenas após confirmação e rejeição sem activar subscrição.
+- [ ] Rever configuração Supabase Auth para protecção contra palavras-passe comprometidas; confirmar compatibilidade e efeito antes de alterar.
+- [ ] Confirmar isolamento real entre dois tenants com JWTs e fixtures dedicadas; os testes ignorados por ausência de credenciais não contam como aprovação.
+- [ ] Validar endpoints HTTP no deployment do código actual, incluindo checkout, tracking, rate limit 429, concorrência/rollback e transições por papel/tenant.
+- [ ] Verificar estado do deployment Vercel depois dos gates. Não criar nem promover deployment sem autorização explícita `[MILESTONE]`.
+
+### Critério real de fecho de B8
+B8 só fecha com: (1) regressão, ESLint, TypeScript e build aprovados no mesmo commit; (2) testes transaccionais PostgreSQL aplicados e aprovados; (3) autorização negativa e isolamento multi-tenant com identidade real ou evidência equivalente robusta; (4) fluxo manual de billing comprovado sem activação antecipada; (5) verificação do deployment correspondente após autorização. Um item ignorado, um teste estático de contrato, uma aprovação histórica ou um estado de gestão não substitui estes critérios.
+
+### Regra de reporte
+Reportar separadamente: implementação no repositório, testes automatizados, testes reais com identidade/dados, estado de Supabase e estado de publicação. Não usar percentagens de gestão como prova de segurança. A integração M-Pesa API não é pendência de M5; é trabalho futuro fora do âmbito corrente.
