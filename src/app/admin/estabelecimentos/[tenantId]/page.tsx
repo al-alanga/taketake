@@ -46,7 +46,7 @@ export default async function PlatformTenantDetailPage({ params }: Props) {
       <p><strong>Endereço:</strong> /{tenant.slug}</p><p><strong>ID:</strong> <small>{tenant.id}</small></p>
       <p><strong>Fuso horário:</strong> {tenant.timezone} · <strong>Moeda:</strong> {tenant.currency}</p>
       <p><small>Criado em {date(tenant.created_at)} · Actualizado em {date(tenant.updated_at)}</small></p>
-      <p><Link className="btn btn-secondary" href="/admin/auditoria?tipo=tenant">Consultar auditoria</Link></p>
+      <p><Link className="btn btn-secondary" href={`/admin/auditoria?tipo=tenant&tenant=${tenant.id}`}>Consultar auditoria</Link></p>
     </section>
     <section className="workspace-card">
       <div className="workspace-card-heading"><div><span className="section-label">ACESSO</span><h2>Membros ({members.length})</h2></div></div>
