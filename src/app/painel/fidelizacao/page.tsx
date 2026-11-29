@@ -42,7 +42,7 @@ export default async function LoyaltyPromotionsPage({ searchParams }: Props) {
         <label>Nome da campanha<input name="name" required minLength={2} maxLength={120} placeholder="Desconto de boas-vindas"/></label>
         <label>Descrição<input name="description" maxLength={500} placeholder="Campanha de primeira compra"/></label>
         <label>Tipo de desconto<select name="discountType" defaultValue="percentage"><option value="percentage">Percentagem (%)</option><option value="fixed">Valor fixo (MZN)</option></select></label>
-        <label>Desconto<input name="discountValue" type="number" min="1" max="100" required defaultValue="10"/></label>
+        <label>Desconto<input name="discountValue" type="number" min="1" required defaultValue="10"/></label>
         <label>Compra mínima (MZN)<input name="minimumSubtotal" type="number" min="0" step="0.01" defaultValue="0"/></label>
         <label>Limite total de utilizações<input name="usageLimit" type="number" min="1" placeholder="Sem limite"/></label>
         <label>Limite por cliente<input name="perCustomerLimit" type="number" min="1" max="100" defaultValue="1" required/></label>
