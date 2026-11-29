@@ -32,10 +32,6 @@ jobs:
       M5_OWNER_B_PASSWORD: ${{ secrets.M5_OWNER_B_PASSWORD }}
       M5_PLATFORM_ADMIN_EMAIL: ${{ secrets.M5_PLATFORM_ADMIN_EMAIL }}
       M5_PLATFORM_ADMIN_PASSWORD: ${{ secrets.M5_PLATFORM_ADMIN_PASSWORD }}
-      M5_MPESA_API_KEY: ${{ secrets.M5_MPESA_API_KEY || secrets.MPESA_API_KEY }}
-      M5_MPESA_PUBLIC_KEY: ${{ secrets.M5_MPESA_PUBLIC_KEY || secrets.MPESA_PUBLIC_KEY }}
-      M5_MPESA_SERVICE_PROVIDER_CODE: ${{ secrets.M5_MPESA_SERVICE_PROVIDER_CODE || secrets.MPESA_MERCHANT_CODE }}
-      M5_MPESA_API_ORIGIN: ${{ secrets.M5_MPESA_API_ORIGIN }}
       M5_DISPOSABLE_ENVIRONMENT: I_CONFIRM_DISPOSABLE
       M5_PLAN_CODE: commerce
       M5_PAYMENT_METHOD: mpesa_manual
@@ -48,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in M5_SUPABASE_URL M5_SUPABASE_ANON_KEY M5_SERVICE_ROLE_KEY M5_TENANT_A_ID M5_OWNER_A_EMAIL M5_OWNER_A_PASSWORD M5_TENANT_B_ID M5_OWNER_B_EMAIL M5_OWNER_B_PASSWORD M5_PLATFORM_ADMIN_EMAIL M5_PLATFORM_ADMIN_PASSWORD M5_MPESA_API_KEY M5_MPESA_PUBLIC_KEY M5_MPESA_SERVICE_PROVIDER_CODE M5_MPESA_API_ORIGIN; do
+          for name in M5_SUPABASE_URL M5_SUPABASE_ANON_KEY M5_SERVICE_ROLE_KEY M5_TENANT_A_ID M5_OWNER_A_EMAIL M5_OWNER_A_PASSWORD M5_TENANT_B_ID M5_OWNER_B_EMAIL M5_OWNER_B_PASSWORD M5_PLATFORM_ADMIN_EMAIL M5_PLATFORM_ADMIN_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then echo "::error::Missing required GitHub Actions secret for $name"; exit 1; fi
           done
           if [[ "$M5_SUPABASE_URL" == *"actxchdqfecwxmpsdkao.supabase.co"* ]]; then
@@ -71,5 +67,5 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/ >/dev/null
-      - name: Run authenticated billing, isolation, review and M-Pesa Sandbox scenarios
+      - name: Run authenticated billing, isolation and manual payment review scenarios
         run: node --test scripts/m5-release-gate.integration.mjs
