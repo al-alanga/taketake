@@ -181,14 +181,14 @@ end $$;
 
 -- A failed audit insert must roll back the tenant status update in the same transaction.
 create or replace function public.b7_reject_lifecycle_audit()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $$
 begin
   if new.action = 'platform.tenant_status_changed' then
     raise exception 'forced audit failure for atomicity test' using errcode = '23514';
   end if;
   return new;
 end;
-$;
+$$;
 create trigger b7_reject_lifecycle_audit
 before insert on public.audit_logs
 for each row execute function public.b7_reject_lifecycle_audit();
