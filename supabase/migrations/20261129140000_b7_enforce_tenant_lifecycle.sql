@@ -37,7 +37,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_current_status public.order_status;
   v_role public.member_role;
@@ -102,7 +102,7 @@ begin
   get diagnostics v_rows = row_count;
   return v_rows = 1;
 end;
-$;
+$$;
 
 revoke all on function public.transition_order_status(uuid, uuid, text) from public, anon;
 grant execute on function public.transition_order_status(uuid, uuid, text) to authenticated;
