@@ -24,8 +24,10 @@ export default async function CatalogPage({ searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/catalogo");
-  const { data: membership, error: membershipError } = await supabase.from("memberships").select("tenant_id,role,tenants(name,slug)").eq("user_id", user.id).in("role", ["owner", "manager"]).limit(1).maybeSingle();
+  const { data: membership, error: membershipError } = await supabase.from("memberships").select("tenant_id,role,tenants(name,slug,status)").eq("user_id", user.id).in("role", ["owner", "manager"]).limit(1).maybeSingle();
   if (membershipError || !membership) redirect("/painel?erro=sem-permissao");
+  const lifecycleTenant = Array.isArray(membership.tenants) ? membership.tenants[0] : membership.tenants;
+  if (!lifecycleTenant || !["trial", "active"].includes(lifecycleTenant.status)) redirect("/painel?erro=estabelecimento-suspenso");
   const tenant = Array.isArray(membership.tenants) ? membership.tenants[0] : membership.tenants;
   const [{ data: categories }, { data: products }] = await Promise.all([
     supabase.from("categories").select("id,name,is_active,sort_order").eq("tenant_id", membership.tenant_id).order("sort_order").order("name").returns<Category[]>(),
