@@ -35,9 +35,10 @@ Add these as repository or environment secrets, using only the disposable stagin
 - `M5_TENANT_B_ID`
 - `M5_OWNER_B_EMAIL`, `M5_OWNER_B_PASSWORD`
 - `M5_PLATFORM_ADMIN_EMAIL`, `M5_PLATFORM_ADMIN_PASSWORD`
-- `M5_MPESA_API_KEY`, `M5_MPESA_PUBLIC_KEY`
-- `M5_MPESA_SERVICE_PROVIDER_CODE`
-- `M5_MPESA_API_ORIGIN` (Origin exacto aprovado para a aplicação Sandbox)
+- `M5_MPESA_API_KEY` (o workflow também aceita o secret já existente `MPESA_API_KEY`)
+- `M5_MPESA_PUBLIC_KEY` (ou `MPESA_PUBLIC_KEY`)
+- `M5_MPESA_SERVICE_PROVIDER_CODE` (ou `MPESA_MERCHANT_CODE`, se esse valor for o código de prestador válido para a conta Sandbox)
+- `M5_MPESA_API_ORIGIN` — obrigatório e separado; usar apenas o Origin Sandbox aprovado para a aplicação, sem reutilizar automaticamente outros secrets de Origin.
 
 Then run **M5 release gate (disposable integration only)** with the input `confirm_disposable_environment=DISPOSABLE`. A missing secret or unconfigured Sandbox credential must fail the gate; do not substitute fake credentials.
 
