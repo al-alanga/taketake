@@ -73,13 +73,13 @@ test("payment proof endpoint requires platform admin and returns short-lived sig
   assert.doesNotMatch(proofApi, /download\(/);
 });
 
-test("billing UI never allows manual confirmation of automated M-Pesa payments", () => {
-  assert.match(billingPage, /M-Pesa automáticos exigem confirmação do operador/);
-  assert.match(billingUi, /payment\.status===\"submitted\"&&payment\.method!==\"mpesa_api\"/);
+test("billing UI exposes only manual payment review and never refers to an automated M-Pesa flow", () => {
+  assert.match(billingPage, /Todos os pagamentos de subscrição são validados manualmente/);
+  assert.match(billingUi, /payment\.status===\"submitted\"/);
   assert.match(billingUi, /noopener,noreferrer/);
   assert.match(billingUi, /Abrir comprovativo privado/);
   assert.match(billingUi, /payment\.has_proof/);
-  assert.doesNotMatch(billingUi, /proof_storage_path/);
+  assert.doesNotMatch(billingUi, /proof_storage_path|mpesa_api|M-Pesa automáticos/);
 });
 
 test("plan changes validate input and call the server-side audited RPC", () => {
