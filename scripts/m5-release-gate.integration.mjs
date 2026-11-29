@@ -96,12 +96,20 @@ test("M5 authenticated payment submission, private proof upload and idempotent r
   assert.equal(retryBody.status, firstBody.status);
 });
 
+test("M5 non-admin cannot review a tenant payment", async () => {
+  assert.ok(paymentId, "payment submission test must create the isolated fixture first");
+  const response = await api(ownerB.cookie, `/api/billing/payments/${paymentId}/review`, {
+    method: "POST", body: JSON.stringify({ decision: "confirmed" }),
+  });
+  assert.equal(response.status, 403, await response.text());
+});
+
 test("M5 owner B cannot read owner A's payment history", async () => {
   const response = await api(ownerB.cookie, "/api/billing/payments/mine");
   assert.equal(response.status, 200, await response.text());
   const body = await response.json();
   assert.ok(Array.isArray(body.payments));
-  assert.ok(body.payments.every((payment) => payment.tenant_id !== tenantA), "tenant B response must not contain tenant A payments");
+  assert.ok(body.payments.every((payment) => payment.id !== paymentId), "tenant B response must not contain tenant A payment IDs");
 });
 
 test("M5 Super Admin can review a submitted payment exactly once and activate the subscription", async () => {
@@ -114,6 +122,10 @@ test("M5 Super Admin can review a submitted payment exactly once and activate th
     method: "POST", body: JSON.stringify({ decision: "confirmed" }),
   });
   assert.equal(retry.status, 409, "reviewing an already reviewed payment must conflict");
+  const history = await api(ownerA.cookie, "/api/billing/payments/mine");
+  assert.equal(history.status, 200, await history.text());
+  const historyBody = await history.json();
+  assert.ok(historyBody.subscriptions.some((subscription) => subscription.status === "active" && subscription.plan_code === planCode), "confirmed payment must activate the requested plan");
 });
 
 test("M5 Sandbox connection succeeds without initiating a payment", async () => {
