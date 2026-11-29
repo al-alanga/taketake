@@ -13,7 +13,7 @@ type AuditEvent = {
   metadata: Record<string, unknown>;
   created_at: string;
 };
-type Props = { searchParams: Promise<{ tipo?: string; acao?: string; page?: string }> };
+type Props = { searchParams: Promise<{ tipo?: string; acao?: string; tenant?: string; page?: string }> };
 const dateTime = (value: string) => new Date(value).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" });
 const safeMetadata = (metadata: Record<string, unknown>) => Object.entries(metadata ?? {})
   .filter(([key, value]) => !/(password|secret|token|credential|authorization|phone|email|address|proof|key)/i.test(key) && ["string", "number", "boolean"].includes(typeof value))
@@ -39,12 +39,14 @@ export default async function PlatformAuditPage({ searchParams }: Props) {
   const client = createSupabaseClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const entityType = ["tenant", "billing_payment", "subscription", "subscription_plan", "platform_admin"].includes(params.tipo ?? "") ? params.tipo! : "";
   const action = (params.acao ?? "").trim().slice(0, 80);
+  const tenantId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.tenant ?? "") ? params.tenant! : "";
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) ? Math.max(1, Math.min(10000, requestedPage)) : 1;
   let query = client.from("audit_logs")
     .select("id,tenant_id,actor_user_id,action,entity_type,entity_id,metadata,created_at", { count: "exact" })
     .order("created_at", { ascending: false });
   if (entityType) query = query.eq("entity_type", entityType);
+  if (tenantId) query = query.eq("tenant_id", tenantId);
   if (action) query = query.ilike("action", `%${action.replace(/[%_,()]/g, "")}%`);
   const { data, error, count } = await query.range((page - 1) * 50, page * 50 - 1);
   const events = (data ?? []) as AuditEvent[];
@@ -53,6 +55,7 @@ export default async function PlatformAuditPage({ searchParams }: Props) {
   const urlFor = (nextPage: number) => {
     const search = new URLSearchParams();
     if (entityType) search.set("tipo", entityType);
+    if (tenantId) search.set("tenant", tenantId);
     if (action) search.set("acao", action);
     search.set("page", String(nextPage));
     return `/admin/auditoria?${search.toString()}`;
@@ -66,6 +69,7 @@ export default async function PlatformAuditPage({ searchParams }: Props) {
       <form method="get" className="auth-form admin-provision-form">
         <label>Tipo de entidade<select name="tipo" defaultValue={entityType}><option value="">Todos os tipos</option><option value="tenant">Estabelecimento</option><option value="billing_payment">Pagamento</option><option value="subscription">Subscrição</option><option value="subscription_plan">Plano</option><option value="platform_admin">Administrador</option></select></label>
         <label>Acção contém<input name="acao" defaultValue={action} maxLength={80} placeholder="Ex.: platform.tenant_status_changed" /></label>
+        <label>ID do estabelecimento<input name="tenant" defaultValue={tenantId} maxLength={36} placeholder="UUID do estabelecimento" /></label>
         <button className="btn btn-primary" type="submit">Filtrar</button>
       </form>
       {error && <p className="auth-alert" role="alert">Não foi possível carregar o registo de auditoria.</p>}
