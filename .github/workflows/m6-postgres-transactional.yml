@@ -1,4 +1,4 @@
-name: M6 PostgreSQL transactional validation
+name: M6 PostgreSQL transactional and promotion validation
 
 on:
   pull_request:
@@ -27,6 +27,7 @@ on:
 jobs:
   postgres-transactional:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
