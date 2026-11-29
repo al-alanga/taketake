@@ -15,10 +15,10 @@ on:
       - 'src/app/painel/fidelizacao/page.tsx'
       - 'src/app/painel/fidelizacao/actions.ts'
       - 'tests/m6-customer-promotion-panel.test.mjs'
-      - 'src/app/painel/fidelizacao/page.tsx'
-      - 'src/app/painel/fidelizacao/actions.ts'
-      - 'tests/m6-customer-promotion-panel.test.mjs'
+      - 'supabase/migrations/20261128230000_m6_customer_loyalty_promotion_foundation.sql'
+      - 'src/app/painel/page.tsx'
       - '.github/workflows/m6-postgres-transactional.yml'
+
   push:
     branches: [main]
     paths:
@@ -29,6 +29,12 @@ on:
       - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
       - 'tests/sql/m6-loyalty-transactional.sql'
       - 'tests/m6-loyalty-safety-regression.test.mjs'
+      - 'supabase/migrations/20261128230000_m6_customer_loyalty_promotion_foundation.sql'
+      - 'tests/sql/m6-concurrent-promotion-redemption.sh'
+      - 'tests/m6-customer-promotion-panel.test.mjs'
+      - 'src/app/painel/fidelizacao/page.tsx'
+      - 'src/app/painel/fidelizacao/actions.ts'
+      - 'src/app/painel/page.tsx'
       - '.github/workflows/m6-postgres-transactional.yml'
 
 jobs:
