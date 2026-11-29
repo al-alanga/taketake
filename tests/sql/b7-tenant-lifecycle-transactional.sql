@@ -97,7 +97,7 @@ begin
 end $$;
 
 -- Continue through suspension and closure; every real transition is audited exactly once.
-do $
+do $$
 declare v_result jsonb;
 begin
   v_result := public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'suspended');
@@ -131,7 +131,7 @@ begin
   if (select count(*) from public.audit_logs where action = 'platform.tenant_status_changed') <> 3 then
     raise exception 'same-status retry must not duplicate audit events';
   end if;
-end $;
+end $$;
 
 -- A failed audit insert must roll back the tenant status update in the same transaction.
 create or replace function public.b7_reject_lifecycle_audit()
@@ -147,15 +147,15 @@ create trigger b7_reject_lifecycle_audit
 before insert on public.audit_logs
 for each row execute function public.b7_reject_lifecycle_audit();
 
-do $
+do $$
 begin
   perform public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'active');
   raise exception 'expected audit failure was not raised';
 exception when check_violation then
   null;
-end $;
+end $$;
 
-do $
+do $$
 begin
   if (select status from public.tenants where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'closed' then
     raise exception 'tenant status must roll back when its audit insert fails';
@@ -163,7 +163,7 @@ begin
   if (select count(*) from public.audit_logs where action = 'platform.tenant_status_changed') <> 3 then
     raise exception 'failed transition must not leave an audit event';
   end if;
-end $;
+end $$;
 
 drop trigger b7_reject_lifecycle_audit on public.audit_logs;
 drop function public.b7_reject_lifecycle_audit();
