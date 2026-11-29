@@ -1,0 +1,75 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isTenantOperational } from "@/lib/tenant-lifecycle";
+
+function field(formData: FormData, key: string, max: number) {
+  return String(formData.get(key) ?? "").trim().slice(0, max);
+}
+
+async function getManager() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/acesso?next=/painel/fidelizacao");
+  const { data: membership, error } = await supabase
+    .from("memberships").select("tenant_id,role").eq("user_id", user.id)
+    .in("role", ["owner", "manager"]).limit(1).maybeSingle();
+  if (error || !membership) redirect("/painel?erro=sem-permissao");
+  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
+  return { supabase, tenantId: membership.tenant_id as string };
+}
+
+export async function createPromotionAction(formData: FormData) {
+  const code = field(formData, "code", 40).toUpperCase();
+  const name = field(formData, "name", 120);
+  const description = field(formData, "description", 500);
+  const type = field(formData, "discountType", 16);
+  const valueText = field(formData, "discountValue", 12);
+  const minimumText = field(formData, "minimumSubtotal", 12);
+  const limitText = field(formData, "usageLimit", 12);
+  const perCustomerText = field(formData, "perCustomerLimit", 3);
+  const startsAtText = field(formData, "startsAt", 40);
+  const endsAtText = field(formData, "endsAt", 40);
+  const value = Number(valueText);
+  const minimum = minimumText ? Number(minimumText) : 0;
+  const usageLimit = limitText ? Number(limitText) : null;
+  const perCustomer = perCustomerText ? Number(perCustomerText) : 1;
+  const startsAt = startsAtText ? new Date(startsAtText) : new Date();
+  const endsAt = endsAtText ? new Date(endsAtText) : null;
+  const moneyToMinor = (amount: number) => Math.round(amount * 100);
+  if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
+      !["fixed", "percentage"].includes(type) || !Number.isInteger(value) || value <= 0 ||
+      (type === "percentage" && value > 100) || !Number.isFinite(minimum) || minimum < 0 ||
+      (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
+      !Number.isInteger(perCustomer) || perCustomer < 1 || perCustomer > 100 ||
+      Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
+    redirect("/painel/fidelizacao?erro=promocao");
+  }
+  const { supabase, tenantId } = await getManager();
+  const { error } = await supabase.from("promotions").insert({
+    tenant_id: tenantId, code, name, description, discount_type: type,
+    discount_value: type === "fixed" ? moneyToMinor(value) : value,
+    minimum_subtotal_minor: moneyToMinor(minimum),
+    usage_limit: usageLimit, per_customer_limit: perCustomer,
+    starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null,
+    is_active: false,
+  });
+  if (error) redirect(error.code === "23505" ? "/painel/fidelizacao?erro=codigo-duplicado" : "/painel/fidelizacao?erro=guardar");
+  revalidatePath("/painel/fidelizacao");
+  redirect("/painel/fidelizacao?sucesso=promocao");
+}
+
+export async function setPromotionStatusAction(formData: FormData) {
+  const id = field(formData, "promotionId", 36);
+  const active = field(formData, "active", 5);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["true", "false"].includes(active)) {
+    redirect("/painel/fidelizacao?erro=promocao");
+  }
+  const { supabase, tenantId } = await getManager();
+  const { error } = await supabase.from("promotions").update({ is_active: active === "true", updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId);
+  if (error) redirect("/painel/fidelizacao?erro=guardar");
+  revalidatePath("/painel/fidelizacao");
+  redirect("/painel/fidelizacao?sucesso=estado");
+}
