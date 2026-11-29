@@ -47,6 +47,12 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run M6 loyalty safety regression contracts
+        run: node --test tests/m6-loyalty-safety-regression.test.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Execute migrations and transactional lifecycle scenarios
