@@ -9,6 +9,7 @@ end $$;
 
 create type public.tenant_status as enum ('trial', 'active', 'suspended', 'closed');
 create type public.member_role as enum ('owner', 'manager', 'staff', 'kitchen');
+create type public.order_status as enum ('received', 'accepted', 'preparing', 'ready', 'completed', 'cancelled');
 create or replace function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -21,6 +22,7 @@ create table public.tenants (
   updated_at timestamptz not null default now()
 );
 create table public.platform_admins (user_id uuid primary key);
+create table public.orders (id uuid primary key, tenant_id uuid not null references public.tenants(id), status public.order_status not null, updated_at timestamptz not null default now());
 create table public.memberships (tenant_id uuid not null references public.tenants(id), user_id uuid not null, role public.member_role not null, primary key (tenant_id,user_id));
 create table public.audit_logs (
   id bigint generated always as identity primary key,
@@ -33,11 +35,13 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 
+\ir ../../supabase/migrations/0014_guard_order_status_transition.sql
 \ir ../../supabase/migrations/20261129100000_b7_platform_tenant_lifecycle.sql
 \ir ../../supabase/migrations/20261129140000_b7_enforce_tenant_lifecycle.sql
 
 insert into public.tenants (id, name, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'B7 fixture', 'trial');
+insert into public.orders (id,tenant_id,status) values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','received');
 insert into public.platform_admins (user_id)
 values ('11111111-1111-4111-8111-111111111111');
 insert into public.memberships (tenant_id,user_id,role)
@@ -59,6 +63,15 @@ do $
 begin
   if not public.has_tenant_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', array['owner']::public.member_role[]) then
     raise exception 'owner role should be operational in trial status';
+  end if;
+end $;
+
+-- Active tenant can transition orders through the guarded RPC.
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+do $
+begin
+  if not public.transition_order_status('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','accepted') then
+    raise exception 'active tenant should be able to transition an order';
   end if;
 end $;
 
