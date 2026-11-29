@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -7,24 +8,43 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
   headers.set("Cache-Control", "no-store, private");
   return NextResponse.json(body, { ...init, headers });
 }
+
+function logRpcFailure(operation: "read" | "save", requestId: string, error: { code?: string; status?: number }) {
+  // Never log request bodies, API keys, public keys, or raw database error details.
+  console.error("[mpesa-configuration] RPC failed", {
+    operation,
+    requestId,
+    code: error.code ?? "unknown",
+    status: error.status ?? null,
+  });
+}
+
 async function requireAdmin() {
   const userClient = await createClient();
   const { data: { user }, error } = await userClient.auth.getUser();
   if (error || !user) return { response: noStoreJson({ error: "authentication_required" }, { status: 401 }) };
   const { data: admin, error: adminError } = await userClient.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
   if (adminError || !admin) return { response: noStoreJson({ error: "platform_admin_required" }, { status: 403 }) };
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { response: noStoreJson({ error: "server_configuration_unavailable" }, { status: 503 }) };
   return { user, admin: createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }) };
 }
+
 export async function GET() {
+  const requestId = randomUUID();
   const auth = await requireAdmin();
   if ("response" in auth) return auth.response;
   const { data, error } = await auth.admin.rpc("admin_get_mpesa_configuration");
-  if (error) return noStoreJson({ error: "configuration_read_failed" }, { status: 500 });
+  if (error) {
+    logRpcFailure("read", requestId, error);
+    return noStoreJson({ error: "configuration_read_failed", requestId }, { status: 500 });
+  }
   return noStoreJson(data ?? { configured: false, enabled: false }, { headers: { "Cache-Control": "no-store" } });
 }
+
 export async function PUT(request: Request) {
+  const requestId = randomUUID();
   const auth = await requireAdmin();
   if ("response" in auth) return auth.response;
   let body: unknown;
@@ -48,6 +68,9 @@ export async function PUT(request: Request) {
     p_environment: environment, p_service_provider_code: serviceProviderCode, p_api_host: apiHost, p_api_origin: apiOrigin,
     p_country: "MZ", p_currency: "MZN", p_api_key: apiKey, p_public_key: publicKey, p_enable: enabled, p_updated_by: auth.user.id,
   });
-  if (error) return noStoreJson({ error: error.code === "22023" ? "invalid_configuration" : "configuration_save_failed" }, { status: error.code === "22023" ? 400 : 500 });
+  if (error) {
+    logRpcFailure("save", requestId, error);
+    return noStoreJson({ error: error.code === "22023" ? "invalid_configuration" : "configuration_save_failed", requestId }, { status: error.code === "22023" ? 400 : 500 });
+  }
   return noStoreJson(data, { headers: { "Cache-Control": "no-store" } });
 }
