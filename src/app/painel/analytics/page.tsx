@@ -31,7 +31,11 @@ const money = (minor: number) => new Intl.NumberFormat("pt-MZ", {
   style: "currency", currency: "MZN", maximumFractionDigits: 2,
 }).format((Number(minor) || 0) / 100);
 const number = (value: number) => new Intl.NumberFormat("pt-MZ").format(Number(value) || 0);
-const validDate = (value?: string) => {\n  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;\n  const parsed = new Date(`${value}T00:00:00.000Z`);\n  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;\n};
+const validDate = (value?: string) => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(\`${value}T00:00:00.000Z\`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 
 export default async function AnalyticsPage({ searchParams }: Props) {
   const params = await searchParams;
