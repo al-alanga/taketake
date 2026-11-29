@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [loyaltyMigration, lifecycleMigration, auditFixture] = await Promise.all([
+const [loyaltyMigration, lifecycleMigration, checkoutMigration, auditFixture] = await Promise.all([
   read("../supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql"),
   read("../supabase/migrations/20261128234000_m6_post_completion_cancellation_audit.sql"),
+  read("../supabase/migrations/20261128231000_m6_atomic_checkout_promotions.sql"),
   read("./sql/m6-loyalty-transactional.sql"),
 ]);
 
@@ -31,4 +32,14 @@ test("M6 disposable SQL scenarios assert partial/full/zero reversal, retained li
   assert.match(auditFixture, /lifetime spend must remain 25000 without refund/i);
   assert.match(auditFixture, /bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/);
   assert.match(auditFixture, /M6 and B6 transactional scenarios passed/);
+});
+
+test("M6 checkout serializes promotion redemption and enforces tenant, customer, usage and discount bounds atomically", () => {
+  assert.match(checkoutMigration, /where p\\.tenant_id = v_tenant\\.id[\\s\\S]*?and p\\.code = v_code[\\s\\S]*?for update/i);
+  assert.match(checkoutMigration, /v_promotion\\.usage_count >= v_promotion\\.usage_limit/i);
+  assert.match(checkoutMigration, /where r\\.tenant_id = v_tenant\\.id[\\s\\S]*?and r\\.promotion_id = v_promotion\\.id[\\s\\S]*?and r\\.customer_phone_normalized = v_normalized_phone/i);
+  assert.match(checkoutMigration, /v_existing_uses >= v_promotion\\.per_customer_limit/i);
+  assert.match(checkoutMigration, /v_discount := greatest\\(0, least\\(v_subtotal, v_discount\\)\\)/i);
+  assert.match(checkoutMigration, /insert into public\\.promotion_redemptions[\\s\\S]*?update public\\.promotions set usage_count = usage_count \+ 1/i);
+  assert.match(checkoutMigration, /revoke all on function public\\.create_public_order\\(text,text,text,text,text,text,jsonb,text,text\\) from public, anon, authenticated/i);
 });
