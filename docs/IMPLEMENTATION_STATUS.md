@@ -397,3 +397,37 @@ As tabelas centrais e as funções de provisionamento foram verificadas no Supab
 - [ ] CI do commit que actualiza o workflow ainda deve ser confirmada após esta alteração.
 - [ ] O aviso de depreciação do módulo `punycode` vem da árvore de dependências/ferramentas e permanece registado; não afecta a aprovação do build.
 - [ ] Testes multi-tenant reais e testes HTTP no deployment continuam pendentes por dependerem de ambiente de teste com contas/fixtures e publicação do código actual. Não são marcados como concluídos.
+
+
+---
+
+## B8 — Consolidação de segurança e prontidão (actualização 2026-11-29)
+
+Esta secção é a referência corrente para o estado dos milestones. As listas históricas acima registam o progresso à data em que foram escritas; os itens B6, B7 e M6 assinalados como pendentes nesses registos foram entretanto fechados e não devem ser reabertos sem regressão concreta.
+
+### Estado confirmado dos marcos
+- [x] M4 — gates técnicos automatizados aprovados na main.
+- [x] M5 — aceite para progressão por decisão de gestão; a cobrança C2B M-Pesa real permanece explicitamente adiada e não é declarada testada.
+- [x] M6 — fechado em CI: testes PostgreSQL transaccionais e de resgate concorrente de cupões aprovados; gate principal de regressão, ESLint, TypeScript e build aprovados no registo de fecho.
+- [x] B6 — analytics fechado por CI.
+- [x] B7 — administração da plataforma fechada por testes transaccionais e gates técnicos.
+- [ ] B8 — prontidão de produção: consolidar documentação, rever avisos de segurança Supabase, verificar permissões de runtime, confirmar gates na revisão corrente e validar o deployment apenas após autorização explícita [MILESTONE].
+
+### Evidência observada nesta revisão
+- Commit principal observado antes desta actualização: ed2dc54c380804aee221bbd723f344098de8f2a5.
+- GitHub Actions no commit observado: Main quality gates (no deployment), M4 technical checks, M5 billing/application checks e B6 Analytics Quality Gates com conclusão success.
+- O projecto Vercel tekateka reporta live=false; os 10 deployments recentes consultados estavam CANCELED. Não considerar a versão corrente publicada.
+- A base Supabase tem RLS activo nas tabelas públicas inspeccionadas. As tabelas sem políticas explícitas (incluindo leads, billing_payments, billing_webhook_events, mpesa_configuration, public_endpoint_rate_limits, subscription_plans e tenant_subscriptions) também não concedem privilégios directos a anon/authenticated nas verificações SQL; manter este acesso negado por defeito.
+- As funções administrativas SECURITY DEFINER que aceitam authenticated incluem verificações de auth.uid() e associação em platform_admins no corpo inspeccionado. As funções de analytics e transição de encomendas verificam a associação/role de tenant no servidor. A existência de EXECUTE para authenticated, por si só, não demonstra autorização incorrecta; continuar a validar chamadas negadas e privilégios mínimos.
+- O advisor de segurança continua a assinalar a protecção de palavras-passe comprometidas desactivada, RLS sem políticas explícitas em tabelas de acesso indirecto/servidor, e funções SECURITY DEFINER expostas a authenticated. Avaliar e corrigir apenas após confirmar o contrato de cada função; não retirar grants indiscriminadamente porque pode quebrar políticas RLS e operações legítimas.
+- O advisor de performance sinaliza múltiplas políticas permissivas SELECT na tabela promotions. É uma oportunidade de optimização, não evidência de falha funcional.
+- O advisor de segurança foi consultado em 2026-11-29; as verificações SQL de privilégios e definições foram somente de leitura. Nenhuma tabela de negócio foi alterada nesta revisão.
+- Não foram efectuados deployment, activação de pagamento, alteração de credenciais, alteração destrutiva de permissões ou mudança de dados de clientes.
+
+### Próximas acções B8
+1. Acrescentar testes de autorização negativos para funções privilegiadas e validar a regressão com as suites existentes.
+2. Rever a política de palavras-passe comprometidas no Supabase Auth e activá-la quando a configuração suportar a alteração.
+3. Consolidar avisos de segurança/performance, distinguindo acessos intencionalmente service-role-only de funções administrativas legitimamente invocadas por authenticated.
+4. Executar os gates da revisão final e confirmar estado do GitHub Actions.
+5. Preparar validação HTTP/funcional no deployment; não criar nem promover deployment sem pedido explícito [MILESTONE].
+6. Manter C2B M-Pesa real como trabalho adiado, fora do bloqueio de progressão de M5.
