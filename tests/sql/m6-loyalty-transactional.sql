@@ -91,6 +91,16 @@ create table public.promotion_redemptions (
   redeemed_at timestamptz not null default now()
 );
 
+-- B6 adds an index to promotions.created_by; model that prerequisite in the
+-- disposable fixture so the real migration is executed, not merely regex-tested.
+create table public.promotions (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  created_by uuid,
+  is_active boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 create or replace function public.apply_loyalty_ledger_balance()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
