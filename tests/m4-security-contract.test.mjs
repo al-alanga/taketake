@@ -211,7 +211,7 @@ test("public checkout derives its rate-limit key from a validated forwarded IP, 
   assert.match(source, /import \{ isIP \} from "node:net"/);
   assert.match(source, /headers\.get\("x-forwarded-for"\)/);
   assert.match(source, /\.reverse\(\)\.find\(\(candidate\) => isIP\(candidate\) !== 0\)/);
-  assert.match(source, /\?\? "unknown"/);
+  assert.match(source, /if \(!sourceIp\) return json\([\s\S]*?503\);/);
   assert.match(source, /Never trust x-real-ip/i);
   assert.doesNotMatch(source, /headers\.get\("x-real-ip"\)/);
 });
@@ -222,7 +222,7 @@ test("public tracking uses the same validated forwarded-IP contract for rate lim
   assert.match(source, /import \{ isIP \} from "node:net"/);
   assert.match(source, /headers\.get\("x-forwarded-for"\)/);
   assert.match(source, /\.reverse\(\)\.find\(\(candidate\) => isIP\(candidate\) !== 0\)/);
-  assert.match(source, /\?\? "unknown"/);
+  assert.match(source, /if \(!sourceIp\) return response\([\s\S]*?503\);/);
   assert.match(source, /Never trust x-real-ip/i);
   assert.doesNotMatch(source, /headers\.get\("x-real-ip"\)/);
 });
