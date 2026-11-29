@@ -8,6 +8,7 @@ const required = [
   "M5_TENANT_A_ID", "M5_OWNER_A_EMAIL", "M5_OWNER_A_PASSWORD",
   "M5_TENANT_B_ID", "M5_OWNER_B_EMAIL", "M5_OWNER_B_PASSWORD",
   "M5_PLATFORM_ADMIN_EMAIL", "M5_PLATFORM_ADMIN_PASSWORD",
+  "M5_MPESA_API_KEY", "M5_MPESA_PUBLIC_KEY", "M5_MPESA_SERVICE_PROVIDER_CODE", "M5_MPESA_API_ORIGIN",
 ];
 for (const name of required) {
   if (!process.env[name]) throw new Error(`M5 release gate requires ${name}; use a disposable staging environment.`);
@@ -57,6 +58,23 @@ before(async () => {
   ownerA = await login(process.env.M5_OWNER_A_EMAIL, process.env.M5_OWNER_A_PASSWORD);
   ownerB = await login(process.env.M5_OWNER_B_EMAIL, process.env.M5_OWNER_B_PASSWORD);
   admin = await login(process.env.M5_PLATFORM_ADMIN_EMAIL, process.env.M5_PLATFORM_ADMIN_PASSWORD);
+  const configure = await api(admin.cookie, "/api/admin/mpesa-configuration", {
+    method: "PUT",
+    body: JSON.stringify({
+      environment: "sandbox",
+      serviceProviderCode: process.env.M5_MPESA_SERVICE_PROVIDER_CODE,
+      apiHost: "api.sandbox.vm.co.mz",
+      apiOrigin: process.env.M5_MPESA_API_ORIGIN,
+      apiKey: process.env.M5_MPESA_API_KEY,
+      publicKey: process.env.M5_MPESA_PUBLIC_KEY,
+      enabled: true,
+    }),
+  });
+  assert.equal(configure.status, 200, await configure.text());
+  const saved = await configure.json();
+  assert.equal(saved.environment, "sandbox");
+  assert.equal(saved.enabled, true);
+  assert.equal(saved.configured, true);
 });
 
 test("M5 cross-tenant isolation denies owner A proof upload for tenant B", async () => {
