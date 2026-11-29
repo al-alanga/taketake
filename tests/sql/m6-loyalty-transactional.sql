@@ -39,6 +39,10 @@ create table public.orders (
   customer_id uuid,
   status public.order_status not null,
   total_minor bigint not null,
+  subtotal_minor bigint not null default 0,
+  delivery_fee_minor bigint not null default 0,
+  discount_minor bigint not null default 0,
+  created_at timestamptz not null default now(),
   public_reference text not null,
   updated_at timestamptz not null default now(),
   unique (tenant_id, id),
@@ -69,6 +73,24 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 
+create table public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  order_id uuid not null,
+  product_name_snapshot text not null,
+  quantity integer not null,
+  line_total_minor bigint not null,
+  created_at timestamptz not null default now()
+);
+create table public.promotion_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  promotion_id uuid not null,
+  order_id uuid not null,
+  discount_minor bigint not null,
+  redeemed_at timestamptz not null default now()
+);
+
 create or replace function public.apply_loyalty_ledger_balance()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -97,6 +119,7 @@ after update of status on public.orders
 for each row execute function public.audit_order_status_change();
 
 \ir ../../supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql
+\ir ../../supabase/migrations/20261129060000_b6_tenant_analytics.sql
 
 -- Seed isolated tenant, owner, customers and orders.
 insert into public.tenants values
