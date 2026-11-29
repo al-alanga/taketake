@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isTenantOperational } from "@/lib/tenant-lifecycle";
 
 const transitions: Record<string, string[]> = {
   received: ["accepted", "cancelled"],
@@ -21,6 +22,7 @@ async function authorizedTenant(allowedRoles: string[]) {
   if (error || !memberships?.length) redirect("/acesso?erro=permissao");
   const membership = memberships.find((row) => allowedRoles.includes(row.role));
   if (!membership) redirect("/painel?erro=permissao");
+  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
   return { supabase, membership };
 }
 
