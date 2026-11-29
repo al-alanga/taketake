@@ -38,11 +38,11 @@ begin
     raise exception 'analytics_forbidden' using errcode = '42501';
   end if;
 
-  v_start := p_from::timestamptz;
-  v_end := (p_to + 1)::timestamptz;
+  v_start := p_from::timestamp at time zone 'Africa/Maputo';
+  v_end := (p_to + 1)::timestamp at time zone 'Africa/Maputo';
   v_days := (p_to - p_from) + 1;
   v_previous_end := v_start;
-  v_previous_start := v_start - make_interval(days => v_days);
+  v_previous_start := (p_from::timestamp - make_interval(days => v_days)) at time zone 'Africa/Maputo';
 
   select jsonb_build_object(
     'orders', count(*),
@@ -80,7 +80,8 @@ begin
     from generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') d(day)
     left join public.orders o
       on o.tenant_id = p_tenant_id
-     and o.created_at >= d.day and o.created_at < d.day + interval '1 day'
+     and o.created_at >= (d.day at time zone 'Africa/Maputo')
+     and o.created_at < ((d.day + interval '1 day') at time zone 'Africa/Maputo')
     group by d.day
   ) daily_rows;
 
