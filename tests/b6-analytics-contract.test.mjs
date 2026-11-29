@@ -27,6 +27,9 @@ test("B6 analytics limits query window and scopes all aggregates to the tenant",
   assert.match(migration, /'points_reversed'/i);
   assert.match(migration, /create index if not exists orders_tenant_created_at_analytics_idx[\s\S]*on public\.orders \(tenant_id, created_at desc\)/i);
   assert.match(migration, /create index if not exists loyalty_ledger_tenant_created_at_analytics_idx[\s\S]*on public\.loyalty_points_ledger \(tenant_id, created_at desc\)/i);
+  assert.match(migration, /create index if not exists orders_tenant_customer_idx[\s\S]*on public\.orders \(tenant_id, customer_id\)/i);
+  assert.match(migration, /create index if not exists orders_tenant_promotion_idx[\s\S]*on public\.orders \(tenant_id, promotion_id\)/i);
+  assert.match(migration, /create index if not exists promotions_created_by_idx[\s\S]*on public\.promotions \(created_by\)/i);
 });
 
 test("B6 merchant analytics UI calls the protected RPC and contains useful empty/error states", () => {
