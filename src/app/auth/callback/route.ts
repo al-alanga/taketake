@@ -25,9 +25,10 @@ function safeNext(value: string | null) {
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const next = safeNext(request.nextUrl.searchParams.get("next"));
+  // Do not derive redirect origin from the incoming Host header.
   const appOrigin = process.env.NEXT_PUBLIC_APP_URL
     ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin
-    : request.nextUrl.origin;
+    : "https://tekateka-bubble-shop.vercel.app";
 
   if (code) {
     const supabase = await createClient();
