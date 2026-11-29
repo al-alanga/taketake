@@ -105,6 +105,12 @@ begin
   if (select status from public.tenants where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'active' then
     raise exception 'tenant status did not change';
   end if;
+  if not public.has_tenant_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', array['owner']::public.member_role[]) then
+    raise exception 'active tenant should retain operational owner role';
+  end if;
+  if not public.transition_order_status('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','preparing') then
+    raise exception 'active tenant should be able to transition an order';
+  end if;
   if (select count(*) from public.audit_logs where action = 'platform.tenant_status_changed') <> 1 then
     raise exception 'expected exactly one audit row for a state change';
   end if;
