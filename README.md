@@ -23,7 +23,12 @@ Cada estabelecimento terá uma loja digital própria, com marca e catálogo inde
 Next.js, React, TypeScript, PostgreSQL, Supabase Auth/Realtime/Storage e Vercel. Segurança, permissões e regras financeiras devem ser verificadas no servidor.
 
 ## Estado atual
-Fundação inicial em construção. As páginas de interface nesta fase são scaffolding e não devem ser consideradas prontas para produção. Autenticação, persistência, isolamento RLS, pagamentos e fluxos operacionais terão de ser implementados e testados antes do lançamento.
+
+A plataforma já inclui implementação para storefront e catálogo multi-tenant, checkout público com recálculo transaccional de preços e tracking privado, workspace do comerciante e cozinha, billing/subscrições com fluxos manuais, fidelização e promoções, analytics e administração da plataforma. Os marcos M4, M5 (aceite para progressão), M6, B6 e B7 foram fechados com evidência de CI/testes registada no repositório.
+
+**Ainda não declarar produção pronta.** Na verificação de 2026-11-29, o projecto Vercel `tekateka` reportava `live=false` e os deployments recentes consultados estavam cancelados. Continuam por concluir a validação funcional HTTP no ambiente publicado, a revisão final de segurança/configuração Auth e a integração real C2B M-Pesa. O fluxo M-Pesa C2B continua explicitamente adiado; a preferência de pagamento ou o registo de um pedido não significam cobrança ou activação automática.
+
+Consultar [Estado de implementação](docs/IMPLEMENTATION_STATUS.md) para evidência, limites e tarefas B8. Não criar/promover deployments sem autorização explícita `[MILESTONE]`.
 
 ## Desenvolvimento local
 ```bash
