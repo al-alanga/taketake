@@ -424,13 +424,14 @@ Esta secção é a referência corrente para o estado dos milestones. As listas 
 - O advisor de segurança foi consultado em 2026-11-29; as verificações SQL de privilégios e definições foram somente de leitura. Nenhuma tabela de negócio foi alterada nesta revisão.
 - Não foram efectuados deployment, activação de pagamento, alteração de credenciais, alteração destrutiva de permissões ou mudança de dados de clientes.
 
-### Próximas acções B8
-1. Acrescentar testes de autorização negativos para funções privilegiadas e validar a regressão com as suites existentes.
-2. Rever a política de palavras-passe comprometidas no Supabase Auth e activá-la quando a configuração suportar a alteração.
-3. Consolidar avisos de segurança/performance, distinguindo acessos intencionalmente service-role-only de funções administrativas legitimamente invocadas por authenticated.
-4. Executar os gates da revisão final e confirmar estado do GitHub Actions.
-5. Preparar validação HTTP/funcional no deployment; não criar nem promover deployment sem pedido explícito [MILESTONE].
-6. Manter C2B M-Pesa real como trabalho adiado, fora do bloqueio de progressão de M5.
+### Próximas acções B8 — sem repetir validações históricas aprovadas
+1. Não repetir os testes de analytics B6, os testes transaccionais M6 de isolamento/concorrência/fidelização/promoções, nem os cenários B7/M5 que já foram executados e aprovados e cujo código de negócio não foi alterado nesta intervenção. A evidência histórica mantém-se válida para esses mesmos commits/caminhos; só reabrir se uma alteração concreta os afectar.
+2. Corrigir e executar a suite automatizada uma vez na ponta actual da `main`, porque foram alterados testes de contrato após remoção de ficheiros/índices M-Pesa. O run de 2026-11-29 às 19:01 identificou cinco falhas de teste por expectativas obsoletas: a UI de billing, a verificação do painel, o teste de auditoria e duas referências à rota M-Pesa apagada. As referências obsoletas foram corrigidas; não há ainda evidência de um novo run de GitHub Actions concluído.
+3. Se a suite identificar uma falha de implementação (não apenas teste obsoleto), executar somente o cenário funcional afectado, reutilizando as fixtures/identidades já aprovadas.
+4. Rever a protecção de palavras-passe comprometidas no Supabase Auth; o aviso foi observado, mas não foi alterada a configuração Auth nesta intervenção.
+5. Reconciliar os avisos `SECURITY DEFINER` com os contratos de autorização. Não revogar grants em massa: a consulta confirmou verificações internas nas funções inspeccionadas, e as tabelas server-only mantêm privilégios directos negados.
+6. O estado de Vercel para os commits de documentação/testes aponta para `build-rate-limit`; não há novo deployment confirmado. Não promover deployment sem o gate e a autorização explícita [MILESTONE].
+7. Manter C2B M-Pesa real fora do âmbito activo de M5.
 
 
 ## Segurança e coerência funcional — revisão após remoção da API M-Pesa (2026-11-29)
@@ -446,11 +447,11 @@ Esta secção é a referência corrente para o estado dos milestones. As listas 
 - [x] Landing page e intake de leads limitados a modalidades manuais; o backoffice mantém revisão de comprovativos.
 - [x] CI da revisão anterior executou ESLint e TypeScript com sucesso; regressão falhou em cinco verificações que ainda assumiam a antiga API ou as antigas regras de pagamento automático.
 - [x] Corrigidos os testes obsoletos em `tests/b7-admin-surface-security.test.mjs`, `tests/m5-billing-admin.test.mjs`, `tests/m5-billing-workflows.test.mjs` e `tests/m5-billing-audit.test.mjs` para verificar o fluxo manual activo e a remoção da API, em vez de exigir ficheiros/RPCs apagados.
-- [ ] Aguardar e inspeccionar a CI da ponta actual de `main`: suite integral, ESLint, TypeScript e build de produção. Não declarar aprovação antes do resultado do pipeline.
+- [ ] Executar/confirmar a CI da ponta actual de `main`: suite integral, ESLint, TypeScript e build de produção. Não declarar aprovação antes do resultado do pipeline; não repetir separadamente testes funcionais históricos não afectados.
 - [ ] Fazer revisão de autorização negativa das funções privilegiadas, RLS e privilégios efectivos, sem remover grants necessários sem validar o contrato de cada função.
 - [ ] Validar o fluxo manual completo com utilizador autorizado: submissão, comprovativo privado, revisão, activação apenas após confirmação e rejeição sem activar subscrição.
 - [ ] Rever configuração Supabase Auth para protecção contra palavras-passe comprometidas; confirmar compatibilidade e efeito antes de alterar.
-- [ ] Confirmar isolamento real entre dois tenants com JWTs e fixtures dedicadas; os testes ignorados por ausência de credenciais não contam como aprovação.
+- [ ] Reutilizar a evidência de isolamento multi-tenant previamente aprovada; só repetir o teste com JWTs se a CI mostrar regressão ou se o código de autorização afectado mudar. Testes ignorados não contam como prova nova.
 - [ ] Validar endpoints HTTP no deployment do código actual, incluindo checkout, tracking, rate limit 429, concorrência/rollback e transições por papel/tenant.
 - [ ] Verificar estado do deployment Vercel depois dos gates. Não criar nem promover deployment sem autorização explícita `[MILESTONE]`.
 
