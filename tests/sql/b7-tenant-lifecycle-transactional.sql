@@ -137,6 +137,15 @@ begin
   if v_result->>'changed' <> 'true' or v_result->>'previous_status' <> 'active' then
     raise exception 'active to suspended transition failed: %', v_result;
   end if;
+  if public.has_tenant_role('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', array['owner']::public.member_role[]) then
+    raise exception 'suspended tenant must not retain operational owner role';
+  end if;
+  if public.transition_order_status('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','ready') then
+    raise exception 'suspended tenant must not transition an order';
+  end if;
+  if (select status from public.orders where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc') <> 'preparing' then
+    raise exception 'suspended tenant order status changed unexpectedly';
+  end if;
   v_result := public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'closed');
   if v_result->>'changed' <> 'true' or v_result->>'previous_status' <> 'suspended' then
     raise exception 'suspended to closed transition failed: %', v_result;
