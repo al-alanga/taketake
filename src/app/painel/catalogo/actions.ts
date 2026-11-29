@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isTenantOperational } from "@/lib/tenant-lifecycle";
 
 function field(formData: FormData, key: string, max: number) {
   return String(formData.get(key) ?? "").trim().slice(0, max);
@@ -16,6 +17,7 @@ async function getCatalogManager() {
     .from("memberships").select("tenant_id,role").eq("user_id", user.id)
     .in("role", ["owner", "manager"]).limit(1).maybeSingle();
   if (error || !membership) redirect("/painel?erro=sem-permissao");
+  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
   return { supabase, tenantId: membership.tenant_id as string };
 }
 
