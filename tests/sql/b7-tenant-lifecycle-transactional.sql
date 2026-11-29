@@ -96,6 +96,43 @@ begin
   end if;
 end $$;
 
+-- Continue through suspension and closure; every real transition is audited exactly once.
+do $
+declare v_result jsonb;
+begin
+  v_result := public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'suspended');
+  if v_result->>'changed' <> 'true' or v_result->>'previous_status' <> 'active' then
+    raise exception 'active to suspended transition failed: %', v_result;
+  end if;
+  v_result := public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'closed');
+  if v_result->>'changed' <> 'true' or v_result->>'previous_status' <> 'suspended' then
+    raise exception 'suspended to closed transition failed: %', v_result;
+  end if;
+  if (select status from public.tenants where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 'closed' then
+    raise exception 'final tenant status should be closed';
+  end if;
+  if (select count(*) from public.audit_logs where action = 'platform.tenant_status_changed') <> 3 then
+    raise exception 'expected exactly three audit events for three real state transitions';
+  end if;
+  if not exists (
+    select 1 from public.audit_logs
+    where action = 'platform.tenant_status_changed'
+      and metadata->>'previous_status' = 'active'
+      and metadata->>'new_status' = 'suspended'
+  ) then raise exception 'active-to-suspended audit event missing'; end if;
+  if not exists (
+    select 1 from public.audit_logs
+    where action = 'platform.tenant_status_changed'
+      and metadata->>'previous_status' = 'suspended'
+      and metadata->>'new_status' = 'closed'
+  ) then raise exception 'suspended-to-closed audit event missing'; end if;
+  v_result := public.admin_set_tenant_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'closed');
+  if v_result->>'changed' <> 'false' then raise exception 'closed status retry should be idempotent'; end if;
+  if (select count(*) from public.audit_logs where action = 'platform.tenant_status_changed') <> 3 then
+    raise exception 'same-status retry must not duplicate audit events';
+  end if;
+end $;
+
 -- Missing tenant must return P0002 without creating an audit record.
 do $$
 begin
