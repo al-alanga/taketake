@@ -1,0 +1,37 @@
+name: B6 authenticated analytics API test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/b6-analytics-api.integration.test.mjs"
+      - ".github/workflows/b6-analytics-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authenticated-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run only B6 authenticated API tests
+        run: node --test tests/b6-analytics-api.integration.test.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.M4_SUPABASE_ANON_KEY }}
+          M4_TENANT_A_ID: ${{ secrets.M4_TENANT_A_ID }}
+          M4_TENANT_B_ID: ${{ secrets.M4_TENANT_B_ID }}
+          M4_TENANT_A_EMAIL: ${{ secrets.M4_TENANT_A_EMAIL }}
+          M4_TENANT_A_PASSWORD: ${{ secrets.M4_TENANT_A_PASSWORD }}
+          M4_TENANT_B_EMAIL: ${{ secrets.M4_TENANT_B_EMAIL }}
+          M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
