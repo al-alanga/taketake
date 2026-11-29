@@ -17,18 +17,14 @@ test("billing review audit is atomic and only callable by service_role", () => {
   assert.match(reviewRoute, /p_reviewed_by: user\.id/);
 });
 
-test("M-Pesa credential changes are stored in Vault and never written to audit metadata", () => {
-  assert.match(migration, /vault\.create_secret/i);
-  assert.match(migration, /vault\.update_secret/i);
-  assert.match(migration, /billing\.mpesa_configuration_updated/i);
-  assert.match(migration, /'credentials_rotated'/i);
-  const auditStart = migration.indexOf("jsonb_build_object('environment',p_environment");
-  const auditEnd = migration.indexOf("));", auditStart);
-  const auditMetadata = migration.slice(auditStart, auditEnd);
-  assert.doesNotMatch(auditMetadata, /['"](api_key|public_key)['"]\s*:/i);
-  assert.match(auditMetadata, /'credentials_rotated'/i);
-  assert.match(migration, /revoke all on function public\.admin_save_mpesa_configuration[\s\S]*from public, anon, authenticated/i);
-  assert.match(migration, /grant execute on function public\.admin_save_mpesa_configuration[\s\S]*to service_role/i);
-  assert.match(mpesaRoute, /platform_admin_required/);
-  assert.match(mpesaRoute, /admin_save_mpesa_configuration/);
+const removeMpesaApiMigration = readFileSync(new URL("../supabase/migrations/20261129210000_remove_mpesa_api_integration.sql", import.meta.url), "utf8");
+
+test("M-Pesa API secrets, configuration table and privileged RPCs are removed", () => {
+  assert.match(removeMpesaApiMigration, /drop table if exists public\.mpesa_configuration/i);
+  assert.match(removeMpesaApiMigration, /vault\.delete_secret/i);
+  for (const rpc of ["admin_save_mpesa_configuration", "admin_get_mpesa_configuration", "admin_get_mpesa_runtime_credentials"]) {
+    assert.match(removeMpesaApiMigration, new RegExp("'" + rpc + "'"));
+  }
+  assert.match(removeMpesaApiMigration, /M-Pesa — carteira manual/);
+  assert.match(removeMpesaApiMigration, /Transferência bancária/);
 });
