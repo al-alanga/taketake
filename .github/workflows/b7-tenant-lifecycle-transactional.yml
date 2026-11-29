@@ -1,0 +1,45 @@
+name: B7 tenant lifecycle transactional validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261129100000_b7_platform_tenant_lifecycle.sql'
+      - 'tests/sql/b7-tenant-lifecycle-transactional.sql'
+      - '.github/workflows/b7-tenant-lifecycle-transactional.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-transactional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: b7_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d b7_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: b7_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply real B7 migration and test authorization, atomic audit, idempotency
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/b7-tenant-lifecycle-transactional.sql
