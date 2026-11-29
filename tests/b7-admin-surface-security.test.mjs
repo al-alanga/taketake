@@ -48,6 +48,9 @@ test("billing list endpoint is read-only, bounded, and non-cacheable", () => {
   assert.match(billingApi, /status: 403/);
   assert.match(billingApi, /status: 503/);
   assert.doesNotMatch(billingApi, /export async function POST/);
+  assert.match(billingApi, /proof_storage_path, \.\.\.payment/);
+  assert.match(billingApi, /has_proof: Boolean\(proof_storage_path\)/);
+  assert.doesNotMatch(billingApi, /payments: data \?\? \[\]/);
 });
 
 test("payment review validates identity and decision before invoking the audited RPC", () => {
@@ -75,6 +78,8 @@ test("billing UI never allows manual confirmation of automated M-Pesa payments",
   assert.match(billingUi, /payment\.status===\"submitted\"&&payment\.method!==\"mpesa_api\"/);
   assert.match(billingUi, /noopener,noreferrer/);
   assert.match(billingUi, /Abrir comprovativo privado/);
+  assert.match(billingUi, /payment\.has_proof/);
+  assert.doesNotMatch(billingUi, /proof_storage_path/);
 });
 
 test("plan changes validate input and call the server-side audited RPC", () => {
