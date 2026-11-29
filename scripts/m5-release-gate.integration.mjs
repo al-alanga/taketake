@@ -1,4 +1,4 @@
-import test, { before, after } from "node:test";
+import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -20,23 +20,19 @@ if (supabaseUrl.hostname.startsWith("actxchdqfecwxmpsdkao.")) {
   throw new Error("Refusing to create test billing records in the TakeTake production Supabase project.");
 }
 const baseUrl = new URL(process.env.M5_BASE_URL);
-if (baseUrl.protocol !== "https:") throw new Error("M5_BASE_URL must use HTTPS.");
+if (baseUrl.protocol !== "https:" && !(baseUrl.protocol === "http:" && ["localhost", "127.0.0.1"].includes(baseUrl.hostname))) throw new Error("M5_BASE_URL must use HTTPS, except for the local CI server.");
 const projectRef = supabaseUrl.hostname.split(".")[0];
 const anonKey = process.env.M5_SUPABASE_ANON_KEY;
 const tenantA = process.env.M5_TENANT_A_ID;
 const tenantB = process.env.M5_TENANT_B_ID;
 const planCode = process.env.M5_PLAN_CODE || "commerce";
 const method = process.env.M5_PAYMENT_METHOD || "mpesa_manual";
-const sessions = {};
-const clients = {};
 
-async function login(key, email, password) {
+async function login(email, password) {
   const client = createClient(process.env.M5_SUPABASE_URL, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(error);
   assert.ok(data.session?.access_token, "test account must receive an authenticated session");
-  sessions[key] = data.session;
-  clients[key] = client;
   // @supabase/ssr's server cookie format. Keep the session in the test process only.
   const cookieValue = "base64-" + Buffer.from(JSON.stringify(data.session)).toString("base64url");
   return { cookie: `sb-${projectRef}-auth-token=${cookieValue}`, session: data.session, client };
@@ -58,9 +54,9 @@ let proofPath;
 const idempotencyKey = `m5-e2e-${randomUUID()}`;
 
 before(async () => {
-  ownerA = await login("ownerA", process.env.M5_OWNER_A_EMAIL, process.env.M5_OWNER_A_PASSWORD);
-  ownerB = await login("ownerB", process.env.M5_OWNER_B_EMAIL, process.env.M5_OWNER_B_PASSWORD);
-  admin = await login("admin", process.env.M5_PLATFORM_ADMIN_EMAIL, process.env.M5_PLATFORM_ADMIN_PASSWORD);
+  ownerA = await login(process.env.M5_OWNER_A_EMAIL, process.env.M5_OWNER_A_PASSWORD);
+  ownerB = await login(process.env.M5_OWNER_B_EMAIL, process.env.M5_OWNER_B_PASSWORD);
+  admin = await login(process.env.M5_PLATFORM_ADMIN_EMAIL, process.env.M5_PLATFORM_ADMIN_PASSWORD);
 });
 
 test("M5 cross-tenant isolation denies owner A proof upload for tenant B", async () => {
