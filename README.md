@@ -1,4 +1,4 @@
-# TakeTake — Plataforma White-Label de Encomendas
+# Tekateka — Plataforma White-Label de Encomendas
 
 Plataforma SaaS white-label para restaurantes, take-aways, pastelarias e outros negócios de alimentação, com mercado inicial em Maputo, Moçambique.
 
