@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!["Commerce", "Growth"].includes(selectedPlan)) return json({ error: "Seleccione um plano válido." }, 400);
-  if (!["M-Pesa — API online", "M-Pesa — carteira manual", "e-Mola — carteira manual", "Transferência bancária"].includes(paymentPreference)) return json({ error: "Seleccione uma forma de pagamento válida." }, 400);
+  if (!["M-Pesa — carteira manual", "e-Mola — carteira manual", "Transferência bancária"].includes(paymentPreference)) return json({ error: "Seleccione uma forma de pagamento válida." }, 400);
   if (contractIntent && interest !== "Quero contratar um plano") return json({ error: "O pedido de contratação é inválido." }, 400);
 
   try {
