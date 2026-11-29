@@ -31,6 +31,12 @@ const money = (minor: number) => new Intl.NumberFormat("pt-MZ", {
   style: "currency", currency: "MZN", maximumFractionDigits: 2,
 }).format((Number(minor) || 0) / 100);
 const number = (value: number) => new Intl.NumberFormat("pt-MZ").format(Number(value) || 0);
+const percentChange = (current: number, previous: number) => {
+  if (previous === 0) return current === 0 ? "Sem variação" : "Novo período com actividade";
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  const formatted = new Intl.NumberFormat("pt-MZ", { maximumFractionDigits: 1 }).format(Math.abs(change));
+  return `${change > 0 ? "+" : change < 0 ? "−" : ""}${formatted}% face ao período anterior`;
+};
 const validDate = (value?: string) => {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -143,12 +149,12 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         <section className="workspace-card analytics-section">
           <div className="analytics-section-heading"><div><span className="section-label">COMPARAÇÃO</span><h2>Período anterior</h2></div></div>
           <div className="analytics-compare-grid">
-            <div><span>Vendas líquidas anteriores</span><strong>{money(previous.net_minor)}</strong></div>
-            <div><span>Encomendas anteriores</span><strong>{number(previous.orders)}</strong></div>
-            <div><span>Vendas líquidas actuais</span><strong>{money(summary.net_minor)}</strong></div>
-            <div><span>Encomendas actuais</span><strong>{number(summary.orders)}</strong></div>
+            <div><span>Vendas líquidas anteriores</span><strong>{money(previous.net_minor)}</strong><small>{number(previous.completed_orders)} concluídas</small></div>
+            <div><span>Vendas líquidas actuais</span><strong>{money(summary.net_minor)}</strong><small>{percentChange(summary.net_minor, previous.net_minor)}</small></div>
+            <div><span>Encomendas anteriores</span><strong>{number(previous.orders)}</strong><small>{number(previous.cancelled_orders)} canceladas</small></div>
+            <div><span>Encomendas actuais</span><strong>{number(summary.orders)}</strong><small>{percentChange(summary.orders, previous.orders)}</small></div>
           </div>
-          <p className="analytics-muted">A receita considera apenas encomendas concluídas. As encomendas canceladas são contabilizadas à parte.</p>
+          <p className="analytics-muted">A variação compara valores absolutos com o período imediatamente anterior, de igual duração. Quando o período anterior não tem actividade, o painel indica um novo período com actividade em vez de apresentar uma percentagem enganadora. A receita considera apenas encomendas concluídas.</p>
         </section>
       </>}
       {!invalidRange && !loadError && !analytics && <section className="workspace-card"><h2>Sem dados para apresentar</h2><p>Não existem métricas disponíveis para este período.</p></section>}
