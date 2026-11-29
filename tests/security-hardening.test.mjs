@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("auth callback rejects protocol-relative and backslash-based redirect targets", async () => {
   const source = await read("../src/app/auth/callback/route.ts");
   assert.match(source, /value\.startsWith\("\/\/"\)/);
-  assert.match(source, /value\.startsWith\("\/\\\\\\"\)/);
+  assert.ok(source.includes('value.startsWith("/\\\\")'));
   assert.match(source, /target\.origin !== appOrigin/);
   assert.match(source, /new URL\(next, appOrigin\)/);
 });
