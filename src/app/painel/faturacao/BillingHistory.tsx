@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 type Payment={id:string;amount_minor:number;currency:string;requested_plan_code:string|null;requested_interval_months:number|null;method:string;status:string;provider_reference:string|null;created_at:string;reviewed_at:string|null};
 type Subscription={id:string;plan_code:string;status:string;billing_interval_months:number;current_period_start:string|null;current_period_end:string|null;trial_ends_at:string|null;created_at:string};
 const statuses:Record<string,string>={trialing:"Período de avaliação",active:"Activa",past_due:"Pagamento em atraso",cancelled:"Cancelada",expired:"Expirada",pending:"Pendente",submitted:"Em revisão",confirmed:"Confirmado",rejected:"Rejeitado",failed:"Falhou",refunded:"Reembolsado"};
-const methods:Record<string,string>={mpesa_api:"M-Pesa online",mpesa_manual:"M-Pesa manual",emola_manual:"e-Mola",bank_transfer:"Transferência bancária"};
+const methods:Record<string,string>={mpesa_manual:"M-Pesa manual",emola_manual:"e-Mola",bank_transfer:"Transferência bancária"};
 function date(value:string|null){return value?new Date(value).toLocaleDateString("pt-MZ"):"—";}
 export default function BillingHistory(){
  const [payments,setPayments]=useState<Payment[]>([]);const [subs,setSubs]=useState<Subscription[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
