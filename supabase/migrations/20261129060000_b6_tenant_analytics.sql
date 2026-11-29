@@ -1,6 +1,15 @@
 -- B6: tenant-scoped analytics, aggregated server-side.
 begin;
 
+-- Analytics reads every status by tenant and date; existing tenant/status/date index
+-- cannot efficiently serve this predicate because status is not constrained.
+create index if not exists orders_tenant_created_at_analytics_idx
+  on public.orders (tenant_id, created_at desc);
+
+-- Loyalty analytics aggregates the ledger by tenant and period, not by customer.
+create index if not exists loyalty_ledger_tenant_created_at_analytics_idx
+  on public.loyalty_points_ledger (tenant_id, created_at desc);
+
 create or replace function public.get_tenant_analytics(
   p_tenant_id uuid,
   p_from date,
