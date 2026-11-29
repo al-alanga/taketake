@@ -94,7 +94,11 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
-  await t.test("B6 analytics RPC enforces tenant membership and date limits", async () => {
+  await t.test("B6 analytics RPC enforces tenant membership and date limits", {
+    skip: process.env.M4_B6_ANALYTICS_ENABLED !== "true"
+      ? "Enable only after the B6 migration is applied to the dedicated integration database"
+      : false,
+  }, async () => {
     const today = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Africa/Maputo",
       year: "numeric",
