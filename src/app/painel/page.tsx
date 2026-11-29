@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../acesso/actions";
 
-export default async function WorkspacePage() {
+export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel");
@@ -21,6 +22,7 @@ export default async function WorkspacePage() {
   if (!membership) redirect("/configurar");
   const tenantValue = membership.tenants;
   const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
+  const operational = !!tenant && ["trial", "active"].includes(tenant.status);
 
   return (
     <main className="workspace-page">
@@ -35,15 +37,17 @@ export default async function WorkspacePage() {
         <p>Consulte o plano, o estado da subscrição e o histórico de pagamentos do seu estabelecimento.</p>
         <Link className="btn btn-primary" href="/painel/faturacao">Consultar faturação <span aria-hidden="true">→</span></Link>
       </section>
-      <section className="workspace-card">
+      {operational && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">DESEMPENHO</span><h2>Analytics do estabelecimento</h2></div><span className="workspace-status">B6</span></div>
         <p>Acompanhe vendas concluídas, ticket médio, cancelamentos, produtos mais vendidos e resultados da fidelização.</p>
         <Link className="btn btn-primary" href="/painel/analytics">Ver analytics <span aria-hidden="true">→</span></Link>
-      </section>
+      </section>}
+      {!operational && <section className="workspace-card"><h2>Operação temporariamente suspensa</h2><p>O estabelecimento está {tenant?.status === "closed" ? "encerrado" : "suspenso"}. O catálogo, as encomendas e a cozinha estão bloqueados. A faturação continua disponível para regularização.</p></section>}
+      {params.erro === "estabelecimento-suspenso" && <p className="auth-alert" role="alert">Esta operação está indisponível porque o estabelecimento não está activo.</p>}
       <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">ESTABELECIMENTO</span><h2>{tenant?.name ?? "O seu estabelecimento"}</h2></div><span className="workspace-status">{tenant?.status ?? "configuração pendente"}</span></div>
         <dl className="workspace-details"><div><dt>Endereço</dt><dd>{tenant?.slug ? `/${tenant.slug}` : "—"}</dd></div><div><dt>Moeda</dt><dd>{tenant?.currency ?? "MZN"}</dd></div><div><dt>O seu perfil</dt><dd>{membership.role}</dd></div></dl>
-        <div className="workspace-next"><h3>Gestão do catálogo</h3><p>Crie categorias, adicione produtos e publique o menu digital do seu estabelecimento.</p><Link className="btn btn-primary" href="/painel/catalogo">Gerir catálogo <span aria-hidden="true">→</span></Link></div>
+        {operational && <div className="workspace-next"><h3>Gestão do catálogo</h3><p>Crie categorias, adicione produtos e publique o menu digital do seu estabelecimento.</p><Link className="btn btn-primary" href="/painel/catalogo">Gerir catálogo <span aria-hidden="true">→</span></Link></div>}
       </section>
     </main>
   );
