@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261128190000_m5_billing_workflows.sql", import.meta.url), "utf8");
 const deferredMigration = readFileSync(new URL("../supabase/migrations/20261128203000_m5_defer_subscription_changes_until_payment_confirmation.sql", import.meta.url), "utf8");
+const removeMpesaApiMigration = readFileSync(new URL("../supabase/migrations/20261129210000_remove_mpesa_api_integration.sql", import.meta.url), "utf8");
 const submitRoute = readFileSync(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
 const reviewRoute = readFileSync(new URL("../src/app/api/billing/payments/[id]/review/route.ts", import.meta.url), "utf8");
 test("billing submission is atomic, plan-priced, tenant-scoped and idempotent", () => {
@@ -111,23 +112,16 @@ test("admin proof access is platform-admin-only, short-lived and non-cacheable",
   assert.match(proofRoute, /invalid_payment_id/);
 });
 
-test("M-Pesa administration keeps credentials server-side and restricts gateway hosts", () => {
-  const configRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
-  const connectionRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/test-connection/route.ts", import.meta.url), "utf8");
-  const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261128194000_m5_mpesa_host_allowlist.sql", import.meta.url), "utf8");
-  assert.match(configRoute, /from\("platform_admins"\)/);
-  assert.match(configRoute, /admin_get_mpesa_configuration/);
-  assert.doesNotMatch(configRoute, /admin_get_mpesa_runtime_credentials/);
-  assert.match(configRoute, /\["api\.sandbox\.vm\.co\.mz", "api\.vm\.co\.mz"\]/);
-  assert.match(configRoute, /Cache-Control.*no-store/);
-  assert.match(allowlistMigration, /api_host in \('api\.sandbox\.vm\.co\.mz', 'api\.vm\.co\.mz'\)/);
-  assert.match(connectionRoute, /admin_get_mpesa_runtime_credentials/);
-  assert.match(connectionRoute, /AbortSignal\.timeout\(12000\)/);
-  assert.match(connectionRoute, /cache: "no-store"/);
-  assert.match(connectionRoute, /Cache-Control.*no-store/);
-  assert.doesNotMatch(connectionRoute, /console\.(log|error)\(raw/);
+test("M-Pesa API configuration is removed while manual billing remains available", () => {
+  assert.match(removeMpesaApiMigration, /drop table if exists public\.mpesa_configuration/i);
+  for (const rpc of ["admin_save_mpesa_configuration", "admin_get_mpesa_configuration", "admin_get_mpesa_runtime_credentials"]) {
+    assert.match(removeMpesaApiMigration, new RegExp("'" + rpc + "'"));
+  }
+  assert.match(removeMpesaApiMigration, /M-Pesa — carteira manual/);
+  assert.match(removeMpesaApiMigration, /e-Mola — carteira manual/);
+  assert.match(submitRoute, /mpesa_manual/);
+  assert.match(submitRoute, /emola_manual/);
 });
-
 
 test("latest billing migration serializes idempotent submissions and rejects cross-tenant key reuse", () => {
   const latest = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
@@ -166,7 +160,7 @@ test("M5 billing foreign keys have covering indexes for review and subscription 
   }
 });
 
-test("all billing, proof and M-Pesa admin responses are non-cacheable", () => {
+test("all active billing and proof responses are non-cacheable", () => {
   const routes = [
     "../src/app/api/billing/payments/route.ts",
     "../src/app/api/billing/proofs/upload-url/route.ts",
@@ -174,8 +168,6 @@ test("all billing, proof and M-Pesa admin responses are non-cacheable", () => {
     "../src/app/api/billing/payments/[id]/review/route.ts",
     "../src/app/api/admin/billing-payments/route.ts",
     "../src/app/api/admin/billing-payments/[id]/proof/route.ts",
-    "../src/app/api/admin/mpesa-configuration/route.ts",
-    "../src/app/api/admin/mpesa-configuration/test-connection/route.ts",
   ];
   for (const route of routes) {
     const source = readFileSync(new URL(route, import.meta.url), "utf8");
