@@ -354,4 +354,86 @@ begin
   if not v_denied then raise exception 'B6 staff analytics access was not rejected'; end if;
 end $b6$;
 
+
+-- Exercise the real atomic checkout promotion RPC against isolated fixture data.
+insert into public.products (id, tenant_id, name, price_minor, status) values
+ ('abababab-abab-4bab-8bab-abababababab', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Fixture product A', 2500, 'published'),
+ ('bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Fixture product B', 2500, 'published');
+insert into public.promotions (
+  id, tenant_id, code, name, discount_type, discount_value,
+  minimum_subtotal_minor, usage_limit, usage_count, per_customer_limit,
+  is_active, starts_at, ends_at
+) values (
+ 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+ 'SAVE20', 'Fixture discount', 'fixed', 2000, 0, 2, 0, 1,
+ true, now() - interval '1 day', now() + interval '1 day'
+);
+
+do $m6checkout$
+declare
+  v_order record;
+  v_denied boolean;
+  v_before integer;
+  v_after integer;
+begin
+  select * into v_order from public.create_public_order(
+    'tenant-a', 'Customer One', '+258 84 123 4567', 'pickup', null, '',
+    '[{"productId":"abababab-abab-4bab-8bab-abababababab","quantity":2}]'::jsonb,
+    repeat('a',64), 'save20'
+  );
+  if v_order.total_minor <> 3000 or v_order.discount_minor <> 2000 then
+    raise exception 'M6 checkout discount mismatch: total %, discount %', v_order.total_minor, v_order.discount_minor;
+  end if;
+  if (select usage_count from public.promotions where id = 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd') <> 1 then
+    raise exception 'M6 promotion usage_count was not incremented exactly once';
+  end if;
+
+  select count(*) into v_before from public.orders;
+  v_denied := false;
+  begin
+    perform * from public.create_public_order(
+      'tenant-a', 'Customer One', '+258 84 123 4567', 'pickup', null, '',
+      '[{"productId":"abababab-abab-4bab-8bab-abababababab","quantity":2}]'::jsonb,
+      repeat('b',64), 'SAVE20'
+    );
+  exception when invalid_parameter_value then
+    v_denied := sqlerrm = 'promotion_customer_limit';
+  end;
+  if not v_denied then raise exception 'M6 per-customer coupon limit was not enforced'; end if;
+  select count(*) into v_after from public.orders;
+  if v_after <> v_before then raise exception 'M6 rejected coupon left a partial order'; end if;
+
+  select * into v_order from public.create_public_order(
+    'tenant-a', 'Customer Two', '+258 82 765 4321', 'pickup', null, '',
+    '[{"productId":"abababab-abab-4bab-8bab-abababababab","quantity":2}]'::jsonb,
+    repeat('c',64), 'SAVE20'
+  );
+  if v_order.discount_minor <> 2000 then raise exception 'M6 second eligible customer did not receive promotion'; end if;
+
+  v_denied := false;
+  begin
+    perform * from public.create_public_order(
+      'tenant-a', 'Customer Three', '+258 86 111 2222', 'pickup', null, '',
+      '[{"productId":"abababab-abab-4bab-8bab-abababababab","quantity":2}]'::jsonb,
+      repeat('d',64), 'SAVE20'
+    );
+  exception when invalid_parameter_value then
+    v_denied := sqlerrm = 'promotion_usage_limit';
+  end;
+  if not v_denied then raise exception 'M6 global coupon usage limit was not enforced'; end if;
+
+  v_denied := false;
+  begin
+    perform * from public.create_public_order(
+      'tenant-b', 'Tenant B Customer', '+258 87 111 2222', 'pickup', null, '',
+      '[{"productId":"bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc","quantity":2}]'::jsonb,
+      repeat('e',64), 'SAVE20'
+    );
+  exception when invalid_parameter_value then
+    v_denied := sqlerrm = 'promotion_unavailable';
+  end;
+  if not v_denied then raise exception 'M6 cross-tenant promotion access was not rejected'; end if;
+end $m6checkout$;
+
 select 'M6 and B6 transactional scenarios passed' as result;
