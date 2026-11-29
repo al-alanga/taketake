@@ -1,4 +1,4 @@
-# TakeTake — arquitectura inicial
+# Tekateka — arquitectura inicial
 
 ## Produto e mercado inicial
 
