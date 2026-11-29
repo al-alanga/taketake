@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOutAction } from "../../acesso/actions";
+
+type Props = { searchParams: Promise<{ from?: string; to?: string }> };
+type Summary = {
+  orders: number;
+  completed_orders: number;
+  cancelled_orders: number;
+  gross_minor: number;
+  discount_minor: number;
+  net_minor: number;
+  average_ticket_minor: number;
+};
+type Analytics = {
+  from: string;
+  to: string;
+  summary: Summary;
+  previous_period: Summary;
+  daily: { date: string; orders: number; completed_orders: number; cancelled_orders: number; net_minor: number }[];
+  top_products: { name: string; quantity: number; revenue_minor: number }[];
+  promotions: { redemptions: number; discount_minor: number; distinct_promotions: number };
+  loyalty: { points_earned: number; points_reversed: number; net_points: number };
+};
+
+const maputoDate = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Maputo", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
+const money = (minor: number) => new Intl.NumberFormat("pt-MZ", {
+  style: "currency", currency: "MZN", maximumFractionDigits: 2,
+}).format((Number(minor) || 0) / 100);
+const number = (value: number) => new Intl.NumberFormat("pt-MZ").format(Number(value) || 0);
+const validDate = (value?: string) => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)));
+
+export default async function AnalyticsPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/acesso?next=/painel/analytics");
+
+  const { data: memberships, error: membershipError } = await supabase
+    .from("memberships")
+    .select("tenant_id, role, tenants(name)")
+    .eq("user_id", user.id)
+    .in("role", ["owner", "manager"])
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const membership = memberships?.[0];
+  if (membershipError || !membership) redirect("/painel?erro=sem-permissao");
+  const tenantValue = membership.tenants;
+  const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
+
+  const to = validDate(params.to) ? params.to! : maputoDate();
+  const fallbackFrom = new Date(Date.parse(`${to}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
+  const from = validDate(params.from) ? params.from! : fallbackFrom;
+  const rangeDays = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000;
+  const invalidRange = rangeDays < 0 || rangeDays > 365;
+  let analytics: Analytics | null = null;
+  let loadError = false;
+  if (!invalidRange) {
+    const { data, error } = await supabase.rpc("get_tenant_analytics", {
+      p_tenant_id: membership.tenant_id,
+      p_from: from,
+      p_to: to,
+    });
+    if (error) loadError = true;
+    else analytics = data as Analytics;
+  }
+
+  const summary = analytics?.summary;
+  const previous = analytics?.previous_period;
+  const cards = [
+    { label: "Vendas líquidas", value: money(summary?.net_minor ?? 0), detail: `${number(summary?.completed_orders ?? 0)} encomendas concluídas` },
+    { label: "Encomendas", value: number(summary?.orders ?? 0), detail: `${number(summary?.cancelled_orders ?? 0)} canceladas` },
+    { label: "Ticket médio", value: money(summary?.average_ticket_minor ?? 0), detail: "Por encomenda concluída" },
+    { label: "Descontos concedidos", value: money(summary?.discount_minor ?? 0), detail: `${number(analytics?.promotions.redemptions ?? 0)} utilizações de promoções` },
+  ];
+
+  return (
+    <main className="workspace-page">
+      <header className="workspace-top">
+        <Link className="auth-brand" href="/">TakeTake<span>.</span></Link>
+        <nav className="operations-nav"><Link href="/painel">Painel</Link><Link href="/painel/encomendas">Encomendas</Link><Link href="/painel/catalogo">Catálogo</Link></nav>
+        <form action={signOutAction}><button className="workspace-signout" type="submit">Terminar sessão</button></form>
+      </header>
+      <section className="workspace-welcome">
+        <span className="section-label">DESEMPENHO DO ESTABELECIMENTO</span>
+        <h1>Analytics</h1>
+        <p>{tenant?.name ?? "O seu estabelecimento"} · vendas, encomendas, produtos e fidelização.</p>
+      </section>
+      <section className="workspace-card" style={{ marginBottom: 20 }}>
+        <form method="get" className="analytics-filter">
+          <label>De <input type="date" name="from" defaultValue={from} required /></label>
+          <label>Até <input type="date" name="to" defaultValue={to} required /></label>
+          <button className="btn btn-primary" type="submit">Aplicar período</button>
+          <span className="analytics-period-note">Máximo de 366 dias por consulta</span>
+        </form>
+      </section>
+      {invalidRange && <p className="auth-alert" role="alert">O intervalo é inválido. Escolha um período de até 366 dias.</p>}
+      {loadError && <p className="auth-alert" role="alert">Não foi possível carregar as métricas. Confirme as permissões e tente novamente.</p>}
+      {!invalidRange && !loadError && analytics && <>
+        <section className="analytics-summary-grid">
+          {cards.map((card) => <article className="analytics-summary-card" key={card.label}><span>{card.label}</span><strong>{card.value}</strong><small>{card.detail}</small></article>)}
+        </section>
+        <section className="workspace-card analytics-section">
+          <div className="analytics-section-heading"><div><span className="section-label">TENDÊNCIA DIÁRIA</span><h2>Vendas concluídas</h2></div><span className="analytics-muted">{from} — {to}</span></div>
+          <div className="analytics-daily-list">
+            {analytics.daily.map((day) => {
+              const max = Math.max(1, ...analytics!.daily.map((item) => item.net_minor));
+              const width = Math.round((day.net_minor / max) * 100);
+              return <div className="analytics-day" key={day.date}>
+                <time>{new Intl.DateTimeFormat("pt-MZ", { timeZone: "Africa/Maputo", day: "2-digit", month: "short" }).format(new Date(`${day.date}T12:00:00Z`))}</time>
+                <div className="analytics-bar-track"><span style={{ width: `${width}%` }} /></div>
+                <strong>{money(day.net_minor)}</strong>
+                <small>{number(day.orders)} enc.</small>
+              </div>;
+            })}
+          </div>
+        </section>
+        <div className="analytics-two-columns">
+          <section className="workspace-card analytics-section">
+            <div className="analytics-section-heading"><div><span className="section-label">PRODUTOS</span><h2>Mais vendidos</h2></div></div>
+            {analytics.top_products.length ? <div className="analytics-table">{analytics.top_products.map((product) => <div className="analytics-table-row" key={product.name}><div><strong>{product.name}</strong><small>{number(product.quantity)} unidades</small></div><strong>{money(product.revenue_minor)}</strong></div>)}</div> : <p className="analytics-empty">Ainda não há vendas concluídas neste período.</p>}
+          </section>
+          <section className="workspace-card analytics-section">
+            <div className="analytics-section-heading"><div><span className="section-label">CLIENTES E FIDELIZAÇÃO</span><h2>Resumo do período</h2></div></div>
+            <dl className="analytics-facts">
+              <div><dt>Encomendas concluídas</dt><dd>{number(summary.completed_orders)}</dd></div>
+              <div><dt>Cancelamentos</dt><dd>{number(summary.cancelled_orders)}</dd></div>
+              <div><dt>Pontos emitidos</dt><dd>{number(analytics.loyalty.points_earned)}</dd></div>
+              <div><dt>Pontos revertidos</dt><dd>{number(analytics.loyalty.points_reversed)}</dd></div>
+              <div><dt>Saldo de pontos gerado</dt><dd>{number(analytics.loyalty.net_points)}</dd></div>
+              <div><dt>Descontos em promoções</dt><dd>{money(analytics.promotions.discount_minor)}</dd></div>
+            </dl>
+          </section>
+        </div>
+        <section className="workspace-card analytics-section">
+          <div className="analytics-section-heading"><div><span className="section-label">COMPARAÇÃO</span><h2>Período anterior</h2></div></div>
+          <div className="analytics-compare-grid">
+            <div><span>Vendas líquidas anteriores</span><strong>{money(previous.net_minor)}</strong></div>
+            <div><span>Encomendas anteriores</span><strong>{number(previous.orders)}</strong></div>
+            <div><span>Vendas líquidas actuais</span><strong>{money(summary.net_minor)}</strong></div>
+            <div><span>Encomendas actuais</span><strong>{number(summary.orders)}</strong></div>
+          </div>
+          <p className="analytics-muted">A receita considera apenas encomendas concluídas. As encomendas canceladas são contabilizadas à parte.</p>
+        </section>
+      </>}
+      {!invalidRange && !loadError && !analytics && <section className="workspace-card"><h2>Sem dados para apresentar</h2><p>Não existem métricas disponíveis para este período.</p></section>}
+    </main>
+  );
+}
