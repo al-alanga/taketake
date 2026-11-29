@@ -8,12 +8,9 @@
 - Enables RLS and removes direct browser-role table grants. Billing mutations go through authenticated server handlers.
 - Provides the merchant payment-submission flow at `/painel/faturacao`: active plan selection, manual M-Pesa/e-Mola/bank-transfer selection, private proof upload (PDF/JPG/PNG/WEBP, maximum 10 MB), idempotency key and clear pending-review feedback.
 - Captures the requested plan and billing interval separately from the current subscription; selecting a plan does not change an active subscription until a manual payment is confirmed.
-- Provides the Super Admin page at `/admin/mpesa` for M-Pesa Open API environment, service-provider code, allowlisted gateway host, Origin, API Key and public key. Credentials are stored in Supabase Vault and configuration reads do not return secret values.
-- Provides a server-side connection test that attempts to obtain an M-Pesa session without initiating a payment.
 - Provides the Super Admin payment-review page at `/admin/billing`, protected listing, confirm/reject actions and 60-second signed URLs for private proof files.
 - Provides merchant billing/history UI at `/painel/faturacao` and tenant-scoped payment/subscription history, including the requested plan on each payment.
-- Restricts gateway hosts to `api.sandbox.vm.co.mz` and `api.vm.co.mz`; environment and host must match.
-- Adds audit events for payment-review decisions and M-Pesa configuration changes. Audit metadata records whether credentials were rotated, never the credential values.
+- Adds audit events for manual payment-review decisions without storing credential values.
 
 ## Security and financial invariants
 
@@ -35,22 +32,20 @@
 | Manual payment submission and review | Implemented; automated checks passed | [latest M5 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459933); a real manual-payment transaction is still required |
 | Private proof handling | Implemented | Live storage bucket verified private with a 10 MiB limit and PDF/JPG/PNG/WEBP MIME allowlist; access uses signed upload/download links |
 | Requested plan and subscription lifecycle | Implemented | Automated regression tests, live migration, and rolled-back database-path checks; first-time subscription creation and activation occur only after confirmation |
-| M-Pesa Super Admin configuration | Implemented | Vault-backed secrets; host allowlist and environment checks |
+| M-Pesa API integration | Removed from active product | To be designed and integrated in a future phase |
 | Audit trail | Implemented | Automated tests assert secret values are not audit metadata |
 | Automated M5 checks | Passed | [latest M5 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459933): regression/M5 tests, ESLint, TypeScript and production build passed |
 | M4 automated and authenticated multi-tenant checks | Passed | [latest M4 workflow](https://github.com/al-alanga/taketake/actions/runs/46177459872): regression, authenticated integration, ESLint, TypeScript and production build passed |
-| Live M-Pesa authentication | Pending | Requires valid sandbox credentials for the assigned Vodacom account |
-| Online payment initiation/callback | Intentionally gated | Must follow the provider's verified API and callback contract; do not guess protocol details |
-| Real sandbox end-to-end payment | Pending | Requires provider access and successful reconciliation |
+| Live M-Pesa authentication | Out of scope | No API configuration or session test is exposed by the current product |
+| Online payment initiation/callback | Deferred | No online M-Pesa API flow is active |
+| Real sandbox end-to-end payment | Deferred | Revisit when the integration is explicitly scheduled |
 | Production deployment | Pending | Wait for Vercel daily deployment quota; deploy only with a `[MILESTONE]` release |
 
 ## Remaining work before M5 closure
 
-1. Enter valid sandbox credentials in the Super Admin page and verify the live session test against the assigned Vodacom account.
-2. Confirm the exact session and C2B request/response contract, callback authenticity and transaction-status reconciliation with official provider documentation/account.
-3. Only then implement idempotent online-payment initiation and callback processing, including signature/authentication verification, replay handling and reconciliation.
-4. Run an end-to-end sandbox transaction and verify the payment ledger, audit trail and subscription state transition.
-5. Run a real manual-payment E2E in a controlled test tenant, including proof upload, platform-admin review and the resulting subscription state.
+1. Keep current subscriptions on manual proof submission and administrator review.
+2. Revisit M-Pesa API integration only as a separately authorised future milestone, with verified provider contract, credentials, callback authenticity and reconciliation requirements.
+ 5. Run a real manual-payment E2E in a controlled test tenant, including proof upload, platform-admin review and the resulting subscription state.
 6. Re-run the full M5 checks and create one `[MILESTONE]` deployment when Vercel quota permits.
 
 ## Latest progress note (2026-11-28)
@@ -59,11 +54,11 @@
 - The M4 technical workflow also passed on the same commit, including authenticated multi-tenant integration checks.
 - Applied migration `20261128210000_m5_no_subscription_before_payment_confirmation` to live Supabase.
 - A transactional database-path check exercised idempotent retry, rejected first payment without subscription creation, and confirmed first payment activating the requested plan. The test deliberately raised a sentinel exception inside a nested transaction so all fixture writes were rolled back; live counts remain zero for subscriptions, payments and billing audit events.
-- The above does not substitute for authenticated browser/API E2E or a live M-Pesa sandbox transaction.
+- M-Pesa API integration has been removed from the active scope; manual-payment E2E remains a release gate.
 
 ## Validation notes
 
-- Automated tests cover schema contracts, billing submission/review guards, private proof access, Super Admin access to M-Pesa configuration, connection-test contracts, requested-plan display and audit safeguards.
+- Automated tests cover schema contracts, billing submission/review guards, private proof access, requested-plan display and audit safeguards.
 - The M5 CI workflow runs regression tests, ESLint, TypeScript and production build.
 - M4's authenticated multi-tenant integration has passed in the latest workflow; this confirms the tested isolation path, not every possible production scenario.
-- Successful tests/builds do not prove that the external M-Pesa API works with real credentials. Live session authentication and a sandbox payment remain outstanding.
+- The current product does not expose an M-Pesa API configuration, session test or online payment flow.
