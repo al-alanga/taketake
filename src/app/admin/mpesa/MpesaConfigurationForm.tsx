@@ -6,7 +6,7 @@ export default function MpesaConfigurationForm() {
   const [environment, setEnvironment] = useState<"sandbox" | "production">("sandbox");
   const [serviceProviderCode, setServiceProviderCode] = useState("");
   const [apiHost, setApiHost] = useState("api.sandbox.vm.co.mz");
-  const [apiOrigin, setApiOrigin] = useState("developer.mpesa.vm.co.mz");
+  const [apiOrigin, setApiOrigin] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [publicKey, setPublicKey] = useState("");
   const [enabled, setEnabled] = useState(false);
@@ -58,7 +58,7 @@ export default function MpesaConfigurationForm() {
       <label>Ambiente<select value={environment} onChange={e => { const next = e.target.value as "sandbox" | "production"; setEnvironment(next); setApiHost(next === "sandbox" ? "api.sandbox.vm.co.mz" : "api.vm.co.mz"); }}><option value="sandbox">Sandbox / testes</option><option value="production">Produção</option></select></label>
       <label>Service Provider Code<input value={serviceProviderCode} onChange={e => setServiceProviderCode(e.target.value)} required maxLength={40} autoComplete="off" /></label>
       <label>Host da API (sem https://)<input value={apiHost} onChange={e => setApiHost(e.target.value)} required maxLength={255} autoComplete="off" /><small>Sandbox: api.sandbox.vm.co.mz. Produção: api.vm.co.mz. Confirme com a Vodacom o host autorizado para a sua conta.</small></label>
-      <label>Origin header<input value={apiOrigin} onChange={e => setApiOrigin(e.target.value)} required maxLength={255} autoComplete="off" /><small>Valor normalmente associado ao portal de desenvolvimento; confirme os parâmetros exactos da sua aplicação.</small></label>
+      <label>Origin header (confirmar com a Vodacom)<input value={apiOrigin} placeholder="Introduza apenas o Origin aprovado" onChange={e => setApiOrigin(e.target.value)} required maxLength={255} autoComplete="off" /><small>Não assumir developer.mpesa.vm.co.mz. Introduza o Origin autorizado para esta aplicação no Sandbox; confirme no portal/conta Vodacom.</small></label>
       <label>API Key {config.configured ? "(deixe vazio para manter a actual)" : ""}<input name="apiKey" type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} maxLength={4096} autoComplete="new-password" required={!config.configured} /></label>
       <label>Public Key / chave pública do operador {config.configured ? "(deixe vazio para manter a actual)" : ""}<textarea name="publicKey" value={publicKey} onChange={e => setPublicKey(e.target.value)} maxLength={12000} autoComplete="off" required={!config.configured} rows={4} /></label>
       <label className="admin-mpesa-toggle"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Activar integração depois de guardar</label>
