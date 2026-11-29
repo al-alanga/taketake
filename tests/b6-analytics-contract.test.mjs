@@ -34,6 +34,9 @@ test("B6 merchant analytics UI calls the protected RPC and contains useful empty
   assert.match(page, /Não foi possível carregar as métricas/);
   assert.match(page, /Ainda não há vendas concluídas neste período/);
   assert.match(page, /Máximo de 366 dias por consulta/);
+  assert.match(page, /const percentChange = \(current: number, previous: number\)/);
+  assert.match(page, /Novo período com actividade/);
+  assert.match(page, /período imediatamente anterior, de igual duração/);
   assert.match(page, /parsed\.toISOString\(\)\.slice\(0, 10\) === value/);
   assert.match(workspace, /href="\/painel\/analytics"/);
 });
