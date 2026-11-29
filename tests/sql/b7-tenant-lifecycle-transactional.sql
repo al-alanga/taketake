@@ -214,23 +214,7 @@ end $$;
 drop trigger b7_reject_lifecycle_audit on public.audit_logs;
 drop function public.b7_reject_lifecycle_audit();
 
--- Suspended tenants must not pass the guarded order transition RPC.
-update public.tenants set status = 'suspended' where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-do $
-begin
-  if public.transition_order_status(
-    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    'accepted'
-  ) then
-    raise exception 'suspended tenant must not transition orders';
-  end if;
-  if (select status from public.orders where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc') <> 'received' then
-    raise exception 'suspended tenant order status must remain unchanged';
-  end if;
-end $;
-
-update public.tenants set status = 'active' where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+-- Suspended/closed order-transition denial is covered above in the lifecycle scenario.
 
 -- Missing tenant must return P0002 without creating an audit record.
 do $$
