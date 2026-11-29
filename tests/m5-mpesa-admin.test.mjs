@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261128192000_m5_mpesa_admin_configuration.sql", import.meta.url), "utf8");
+const alignmentMigration = readFileSync(new URL("../supabase/migrations/20261129153000_m5_mpesa_host_runtime_alignment.sql", import.meta.url), "utf8");
+const connectionRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/test-connection/route.ts", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/app/admin/mpesa/page.tsx", import.meta.url), "utf8");
 const form = readFileSync(new URL("../src/app/admin/mpesa/MpesaConfigurationForm.tsx", import.meta.url), "utf8");
@@ -28,4 +30,15 @@ test("M-Pesa configuration endpoints and UI are super-admin protected", () => {
   assert.match(form, /configured/);
   assert.match(form, /apiHost/);
   assert.match(form, /apiOrigin/);
+});
+test("M-Pesa admin API, database RPC and runtime use the same host/origin contract", () => {
+  assert.match(route, /p_api_host:\s*apiHost/);
+  assert.match(route, /p_api_origin:\s*apiOrigin/);
+  assert.match(alignmentMigration, /add column if not exists api_host text/i);
+  assert.match(alignmentMigration, /p_api_host text/i);
+  assert.match(alignmentMigration, /'api_host', p_api_host/i);
+  assert.match(alignmentMigration, /'api_host', v_config\.api_host/i);
+  assert.match(alignmentMigration, /invalid_mpesa_host_for_environment/);
+  assert.match(connectionRoute, /config\.api_host/);
+  assert.match(connectionRoute, /config\.api_origin/);
 });
