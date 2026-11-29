@@ -38,3 +38,10 @@ test("tracking responses prohibit referrer transmission", async () => {
   const source = await read("../src/app/api/orders/track/route.ts");
   assert.match(source, /Referrer-Policy": "no-referrer"/);
 });
+
+test("auth callback never trusts the incoming Host header as redirect origin", async () => {
+  const source = await read("../src/app/auth/callback/route.ts");
+  assert.match(source, /Do not derive redirect origin from the incoming Host header/);
+  assert.match(source, /: "https:\/\/tekateka-bubble-shop\.vercel\.app"/);
+  assert.doesNotMatch(source, /:\s*request\.nextUrl\.origin/);
+});
