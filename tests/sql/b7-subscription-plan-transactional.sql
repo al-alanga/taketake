@@ -52,13 +52,13 @@ end $$;
 -- No authenticated user or non-admin can mutate plans.
 select set_config('request.jwt.claim.sub', '', false);
 do $$ begin
-  perform public.admin_update_subscription_plan('starter','Starter Plus',12000,1,true);
+  perform public.admin_update_subscription_plan('starter','Starter Plus',12000,1::smallint,true);
   raise exception 'anonymous call unexpectedly succeeded';
 exception when sqlstate '42501' then null;
 end $$;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
 do $$ begin
-  perform public.admin_update_subscription_plan('starter','Starter Plus',12000,1,true);
+  perform public.admin_update_subscription_plan('starter','Starter Plus',12000,1::smallint,true);
   raise exception 'non-admin call unexpectedly succeeded';
 exception when sqlstate '42501' then null;
 end $$;
@@ -76,7 +76,7 @@ select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 do $$
 declare v jsonb;
 begin
-  v := public.admin_update_subscription_plan('starter','Starter Plus',12500,3,false);
+  v := public.admin_update_subscription_plan('starter','Starter Plus',12500,3::smallint,false);
   if v->>'changed' <> 'true' then raise exception 'expected plan update: %', v; end if;
   if not exists (select 1 from public.subscription_plans where code='starter' and name='Starter Plus' and amount_minor=12500 and interval_months=3 and not is_active) then
     raise exception 'plan data was not updated';
@@ -87,7 +87,7 @@ begin
   if not exists (select 1 from public.audit_logs where actor_user_id='11111111-1111-4111-8111-111111111111' and entity_id='starter' and metadata->>'previous_name'='Starter' and metadata->>'new_name'='Starter Plus' and metadata->>'previous_amount_minor'='10000' and metadata->>'new_amount_minor'='12500') then
     raise exception 'audit event missing actor or previous/new values';
   end if;
-  v := public.admin_update_subscription_plan('starter','Starter Plus',12500,3,false);
+  v := public.admin_update_subscription_plan('starter','Starter Plus',12500,3::smallint,false);
   if v->>'changed' <> 'false' then raise exception 'same-value retry should be idempotent: %', v; end if;
   if (select count(*) from public.audit_logs where action='platform.subscription_plan_updated') <> 1 then
     raise exception 'idempotent retry duplicated audit';
@@ -95,13 +95,13 @@ begin
 end $$;
 
 do $$ begin
-  perform public.admin_update_subscription_plan('missing','Missing',100,1,true);
+  perform public.admin_update_subscription_plan('missing','Missing',100,1::smallint,true);
   raise exception 'missing plan unexpectedly accepted';
 exception when sqlstate 'P0002' then null;
 end $$;
 
 do $$ begin
-  perform public.admin_update_subscription_plan('starter','X',-1,2,true);
+  perform public.admin_update_subscription_plan('starter','X',-1,2::smallint,true);
   raise exception 'invalid plan data unexpectedly accepted';
 exception when sqlstate '22023' then null;
 end $$;
