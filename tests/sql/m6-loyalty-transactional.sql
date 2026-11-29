@@ -243,7 +243,7 @@ values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff-8fff-fffffff
 insert into public.loyalty_points_ledger (tenant_id, customer_id, order_id, entry_type, points_delta, note)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'earn', 1, 'Ponto de teste B6');
 
-do $
+do $$
 declare v jsonb; v_denied boolean := false;
 begin
   v := public.get_tenant_analytics('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', current_date, current_date);
@@ -271,6 +271,6 @@ begin
     v_denied := true;
   end;
   if not v_denied then raise exception 'B6 cross-tenant analytics access was not rejected'; end if;
-end $;
+end $$;
 
 select 'M6 and B6 transactional scenarios passed' as result;
