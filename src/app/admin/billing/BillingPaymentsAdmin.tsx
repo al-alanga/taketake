@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 type Payment = { id:string; tenant_id:string; subscription_id:string|null; amount_minor:number; currency:string; requested_plan_code:string|null; requested_interval_months:number|null; method:string; status:string; provider:string|null; provider_reference:string|null; has_proof:boolean; created_at:string; reviewed_at:string|null };
-const methodLabels: Record<string,string> = { mpesa_api:"M-Pesa API", mpesa_manual:"M-Pesa manual", emola_manual:"e-Mola manual", bank_transfer:"Transferência bancária" };
+const methodLabels: Record<string,string> = { mpesa_manual:"M-Pesa manual", emola_manual:"e-Mola manual", bank_transfer:"Transferência bancária" };
 const statusLabels: Record<string,string> = { pending:"Pendente", submitted:"A aguardar revisão", confirmed:"Confirmado", rejected:"Rejeitado", failed:"Falhou", refunded:"Reembolsado" };
 export default function BillingPaymentsAdmin() {
   const [payments,setPayments]=useState<Payment[]>([]);
@@ -20,7 +20,7 @@ export default function BillingPaymentsAdmin() {
       <p><small>Loja: {payment.tenant_id} · Pagamento: {payment.id}</small></p>
       {payment.provider_reference&&<p>Referência do operador: {payment.provider_reference}</p>}
       {payment.has_proof&&<button className="btn btn-secondary" onClick={()=>void openProof(payment)} disabled={busy===payment.id}>Abrir comprovativo privado</button>}
-      {payment.status==="submitted"&&payment.method!=="mpesa_api"&&<div className="admin-payment-actions"><button className="btn btn-primary" disabled={busy===payment.id} onClick={()=>void review(payment,"confirmed")}>{busy===payment.id?"A processar…":"Confirmar pagamento"}</button><button className="btn btn-secondary" disabled={busy===payment.id} onClick={()=>void review(payment,"rejected")}>Rejeitar</button></div>}
+      {payment.status==="submitted"&&<div className="admin-payment-actions"><button className="btn btn-primary" disabled={busy===payment.id} onClick={()=>void review(payment,"confirmed")}>{busy===payment.id?"A processar…":"Confirmar pagamento"}</button><button className="btn btn-secondary" disabled={busy===payment.id} onClick={()=>void review(payment,"rejected")}>Rejeitar</button></div>}
     </article>)}</div>}
   </section>;
 }
