@@ -24,9 +24,9 @@ Next.js, React, TypeScript, PostgreSQL, Supabase Auth/Realtime/Storage e Vercel.
 
 ## Estado atual
 
-A plataforma já inclui implementação para storefront e catálogo multi-tenant, checkout público com recálculo transaccional de preços e tracking privado, workspace do comerciante e cozinha, billing/subscrições com fluxos manuais, fidelização e promoções, analytics e administração da plataforma. Os marcos M4, M5 (aceite para progressão), M6, B6 e B7 foram fechados com evidência de CI/testes registada no repositório.
+A plataforma já inclui implementação para storefront e catálogo multi-tenant, checkout público com recálculo transaccional de preços e tracking privado, workspace do comerciante e cozinha, billing/subscrições com pagamentos manuais, fidelização e promoções, analytics e administração da plataforma. Os marcos M4, M5 (aceite para progressão), M6, B6 e B7 foram fechados com evidência de CI/testes registada no repositório.
 
-**Ainda não declarar produção pronta.** Na verificação de 2026-11-29, o projecto Vercel `tekateka` reportava `live=false` e os deployments recentes consultados estavam cancelados. Continuam por concluir a validação funcional HTTP no ambiente publicado, a revisão final de segurança/configuração Auth e a integração real C2B M-Pesa. O fluxo M-Pesa C2B continua explicitamente adiado; a preferência de pagamento ou o registo de um pedido não significam cobrança ou activação automática.
+**Ainda não declarar produção pronta.** Na verificação de 2026-11-29, o projecto Vercel `tekateka` reportava `live=false` e os deployments recentes consultados estavam cancelados. Continuam por concluir a validação funcional HTTP no ambiente publicado e a revisão final de segurança/configuração Auth. A integração M-Pesa por API foi removida do produto por decisão de gestão e será considerada numa fase futura; as subscrições usam apenas pagamento manual com comprovativo e revisão administrativa.
 
 Consultar [Estado de implementação](docs/IMPLEMENTATION_STATUS.md) para evidência, limites e tarefas B8. Não criar/promover deployments sem autorização explícita `[MILESTONE]`.
 
