@@ -33,7 +33,7 @@ const money = (minor: number) => new Intl.NumberFormat("pt-MZ", {
 const number = (value: number) => new Intl.NumberFormat("pt-MZ").format(Number(value) || 0);
 const validDate = (value?: string) => {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(\`${value}T00:00:00.000Z\`);
+  const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
