@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +13,19 @@ export async function POST(request: Request) {
   const userClient = await createClient();
   const { data: { user }, error: userError } = await userClient.auth.getUser();
   if (userError || !user) return noStoreJson({ error: "authentication_required" }, { status: 401 });
+  const rateUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const rateKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!rateUrl || !rateKey) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
+  const rateClient = createSupabaseClient(rateUrl, rateKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const rateHash = createHash("sha256").update("tekateka-proof-upload-v1:").update(user.id).digest("hex");
+  const { data: allowed, error: rateError } = await rateClient.rpc("consume_public_rate_limit", {
+    p_key_hash: rateHash, p_limit: 10, p_window_seconds: 60,
+  });
+  if (rateError) {
+    console.error("Billing proof upload rate limit failed:", rateError.code);
+    return noStoreJson({ error: "proof_upload_temporarily_unavailable" }, { status: 503 });
+  }
+  if (allowed !== true) return noStoreJson({ error: "proof_upload_rate_limited" }, { status: 429 });
   let body: unknown;
   try { body = await request.json(); } catch { return noStoreJson({ error: "invalid_json" }, { status: 400 }); }
   if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
