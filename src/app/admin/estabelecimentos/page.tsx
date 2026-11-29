@@ -93,7 +93,7 @@ export default async function TenantAdministrationPage({ searchParams }: Props) 
       </form>
       {tenants.length === 0 ? <p>{error ? "Os dados não estão disponíveis neste momento." : "Não foram encontrados estabelecimentos para estes filtros."}</p> :
         <div className="admin-payment-list">{tenants.map((tenant) => <article className="admin-payment-item" key={tenant.id}>
-          <div className="workspace-card-heading"><div><strong>{tenant.name}</strong><p>/{tenant.slug}</p><p><small>UUID: {tenant.id}</small></p></div><span className="workspace-status">{statusLabels[tenant.status]}</span></div>
+          <div className="workspace-card-heading"><div><strong>{tenant.name}</strong><p>/{tenant.slug}</p><p><small>UUID: {tenant.id}</small></p><p><Link className="btn btn-secondary" href={`/admin/estabelecimentos/${tenant.id}`}>Ver ficha completa</Link></p></div><span className="workspace-status">{statusLabels[tenant.status]}</span></div>
           <p><small>Criado em {new Date(tenant.created_at).toLocaleString("pt-MZ")} · Actualizado em {new Date(tenant.updated_at).toLocaleString("pt-MZ")}</small></p>
           <form action={changeTenantStatusAction} className="admin-payment-actions">
             <input type="hidden" name="tenantId" value={tenant.id} />
