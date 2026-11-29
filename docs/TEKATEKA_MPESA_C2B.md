@@ -4,7 +4,7 @@
 
 Este documento adapta os parâmetros fornecidos para o produto **Tekateka**, a plataforma SaaS de encomendas para restaurantes, take-aways e pastelarias em Moçambique. A integração serve inicialmente para pagamentos de subscrições/planos da plataforma; não deve ser confundida com pagamentos de encomendas dos clientes dos restaurantes, que são um fluxo de produto separado.
 
-**Estado: configuração de referência, ainda não validada de ponta a ponta.** A presença dos parâmetros não comprova que as credenciais funcionam, que a conta tem permissões C2B ou que o pagamento foi reconciliado. M5 permanece aberto. Não activar produção nem iniciar cobranças reais.
+**Estado: integração futura, removida do produto activo.** O ecrã de configuração, as rotas de API e o teste de sessão foram removidos. Este documento fica apenas como referência histórica para uma futura intervenção explicitamente autorizada; nenhum parâmetro aqui descrito está activo ou deve ser usado para iniciar pagamentos.
 
 ## Parâmetros de Sandbox fornecidos
 
@@ -86,7 +86,7 @@ MPESA_PUBLIC_KEY=
 M5_MPESA_API_ORIGIN=
 ```
 
-O código existente também usa os nomes `M5_MPESA_API_KEY`, `M5_MPESA_PUBLIC_KEY` e `M5_MPESA_SERVICE_PROVIDER_CODE` no gate de staging, com aliases documentados no workflow. Não criar aliases de Origin sem aprovação.
+As variáveis abaixo são apenas referências históricas para uma possível integração futura. O gate actual de release já não solicita credenciais M-Pesa API nem executa teste de sessão.
 
 ## Segurança e critérios de aceitação
 
