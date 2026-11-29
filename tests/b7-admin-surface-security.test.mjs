@@ -19,7 +19,7 @@ function assertAdminGateBeforeServiceKey(source, label) {
   const roleCheck = source.indexOf('from("platform_admins")');
   const serviceKey = source.indexOf("SUPABASE_SERVICE_ROLE_KEY");
   assert.ok(roleCheck >= 0, label + ": missing platform-admin role check");
-  assert.ok(serviceKey > roleCheck, label + ": privileged service key is accessed before role check");
+  if (serviceKey >= 0) assert.ok(serviceKey > roleCheck, label + ": privileged service key is accessed before role check");
   assert.doesNotMatch(source, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
 }
 
