@@ -10,7 +10,7 @@ const [loyaltyMigration, lifecycleMigration, auditFixture] = await Promise.all([
 ]);
 
 test("M6 loyalty reversal locks the tenant-scoped customer aggregate before calculating available points", () => {
-  assert.match(loyaltyMigration, /where tenant_id = new\.tenant_id and id = v_customer_id[\s\S]*?for update/i);
+  assert.match(loyaltyMigration, /where c\.tenant_id = new\.tenant_id and c\.id = v_customer_id[\s\S]*?for update/i);
   assert.match(loyaltyMigration, /least\(v_earned_points::bigint, greatest\(coalesce\(v_available_points, 0\), 0\)\)/i);
   assert.match(loyaltyMigration, /on conflict \(tenant_id, order_id, entry_type\) do nothing/i);
   assert.match(loyaltyMigration, /if v_points > 0 then[\s\S]*?entry_type,[\s\S]*?'reversal'/i);
