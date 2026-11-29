@@ -9,13 +9,17 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
   return NextResponse.json(body, { ...init, headers });
 }
 
-function logRpcFailure(operation: "read" | "save", requestId: string, error: { code?: string; status?: number }) {
+function logRpcFailure(operation: "read" | "read-fallback" | "save", requestId: string, error: { code?: string; status?: number; message?: string }) {
   // Never log request bodies, API keys, public keys, or raw database error details.
+  // The short generic message helps distinguish missing RPC/schema-cache issues
+  // from Vault permission failures without including SQL parameters.
+  const safeMessage = (error.message ?? "unknown").replace(/[^a-zA-Z0-9 _.:/-]/g, "").slice(0, 180);
   console.error("[mpesa-configuration] RPC failed", {
     operation,
     requestId,
     code: error.code ?? "unknown",
     status: error.status ?? null,
+    message: safeMessage,
   });
 }
 
