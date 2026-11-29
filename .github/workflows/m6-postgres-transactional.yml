@@ -12,6 +12,12 @@ on:
       - 'tests/sql/m6-loyalty-transactional.sql'
       - 'tests/sql/m6-concurrent-promotion-redemption.sh'
       - 'tests/m6-loyalty-safety-regression.test.mjs'
+      - 'src/app/painel/fidelizacao/page.tsx'
+      - 'src/app/painel/fidelizacao/actions.ts'
+      - 'tests/m6-customer-promotion-panel.test.mjs'
+      - 'src/app/painel/fidelizacao/page.tsx'
+      - 'src/app/painel/fidelizacao/actions.ts'
+      - 'tests/m6-customer-promotion-panel.test.mjs'
       - '.github/workflows/m6-postgres-transactional.yml'
   push:
     branches: [main]
