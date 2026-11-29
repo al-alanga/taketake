@@ -102,6 +102,46 @@ create table public.promotions (
   created_at timestamptz not null default now()
 );
 
+-- Checkout prerequisites for exercising the real atomic-promotion migration in this disposable database.
+create type public.fulfillment_type as enum ('pickup', 'delivery');
+alter table public.tenants add column slug text unique;
+alter table public.tenants add column status text not null default 'active';
+alter table public.orders add column customer_name text;
+alter table public.orders add column customer_phone text;
+alter table public.orders add column fulfillment public.fulfillment_type;
+alter table public.orders add column delivery_address text;
+alter table public.orders add column customer_note text;
+alter table public.orders add column tracking_token_hash text;
+alter table public.orders alter column status set default 'received';
+alter table public.orders alter column public_reference set default md5(gen_random_uuid()::text);
+alter table public.order_items add column product_id uuid;
+alter table public.order_items add column unit_price_minor bigint not null default 0;
+alter table public.promotions add column code text;
+alter table public.promotions add column starts_at timestamptz not null default (now() - interval '1 day');
+alter table public.promotions add column ends_at timestamptz;
+alter table public.promotions add column minimum_subtotal_minor integer not null default 0;
+alter table public.promotions add column usage_limit integer;
+alter table public.promotions add column usage_count integer not null default 0;
+alter table public.promotions add column per_customer_limit integer not null default 1;
+alter table public.promotions add column discount_type text not null default 'fixed';
+alter table public.promotions add column discount_value integer not null default 100;
+alter table public.promotions add column maximum_discount_minor integer;
+alter table public.promotions add column updated_at timestamptz not null default now();
+alter table public.promotion_redemptions add column customer_id uuid;
+create table public.products (
+  id uuid primary key,
+  tenant_id uuid not null references public.tenants(id),
+  name text not null,
+  price_minor integer not null check (price_minor >= 0),
+  status text not null default 'published'
+);
+create or replace function public.normalize_customer_phone(p_phone text)
+returns text language sql immutable
+set search_path = ''
+as $
+  select regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')
+$;
+
 create or replace function public.apply_loyalty_ledger_balance()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -130,12 +170,13 @@ after update of status on public.orders
 for each row execute function public.audit_order_status_change();
 
 \ir ../../supabase/migrations/20261128235000_m6_loyalty_balance_and_spend_safety.sql
+\ir ../../supabase/migrations/20261128231000_m6_atomic_checkout_promotions.sql
 \ir ../../supabase/migrations/20261129060000_b6_tenant_analytics.sql
 
 -- Seed isolated tenant, owner, customers and orders.
-insert into public.tenants values
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
- ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+insert into public.tenants (id, slug, status) values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'tenant-a', 'active'),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'tenant-b', 'active');
 insert into public.memberships values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'owner'),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'owner');
