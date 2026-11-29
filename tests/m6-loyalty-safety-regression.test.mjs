@@ -35,11 +35,11 @@ test("M6 disposable SQL scenarios assert partial/full/zero reversal, retained li
 });
 
 test("M6 checkout serializes promotion redemption and enforces tenant, customer, usage and discount bounds atomically", () => {
-  assert.match(checkoutMigration, /where p\\.tenant_id = v_tenant\\.id[\\s\\S]*?and p\\.code = v_code[\\s\\S]*?for update/i);
-  assert.match(checkoutMigration, /v_promotion\\.usage_count >= v_promotion\\.usage_limit/i);
-  assert.match(checkoutMigration, /where r\\.tenant_id = v_tenant\\.id[\\s\\S]*?and r\\.promotion_id = v_promotion\\.id[\\s\\S]*?and r\\.customer_phone_normalized = v_normalized_phone/i);
-  assert.match(checkoutMigration, /v_existing_uses >= v_promotion\\.per_customer_limit/i);
-  assert.match(checkoutMigration, /v_discount := greatest\\(0, least\\(v_subtotal, v_discount\\)\\)/i);
-  assert.match(checkoutMigration, /insert into public\\.promotion_redemptions[\\s\\S]*?update public\\.promotions set usage_count = usage_count \+ 1/i);
-  assert.match(checkoutMigration, /revoke all on function public\\.create_public_order\\(text,text,text,text,text,text,jsonb,text,text\\) from public, anon, authenticated/i);
+  assert.match(checkoutMigration, /where p\.tenant_id = v_tenant\.id[\s\S]*?and p\.code = v_code[\s\S]*?for update/i);
+  assert.match(checkoutMigration, /v_promotion\.usage_count >= v_promotion\.usage_limit/i);
+  assert.match(checkoutMigration, /where r\.tenant_id = v_tenant\.id[\s\S]*?and r\.promotion_id = v_promotion\.id[\s\S]*?and r\.customer_phone_normalized = v_normalized_phone/i);
+  assert.match(checkoutMigration, /v_existing_uses >= v_promotion\.per_customer_limit/i);
+  assert.match(checkoutMigration, /v_discount := greatest\(0, least\(v_subtotal, v_discount\)\)/i);
+  assert.match(checkoutMigration, /insert into public\.promotion_redemptions[\s\S]*?update public\.promotions set usage_count = usage_count \+ 1/i);
+  assert.match(checkoutMigration, /revoke all on function public\.create_public_order\(text,text,text,text,text,text,jsonb,text,text\) from public, anon, authenticated/i);
 });
