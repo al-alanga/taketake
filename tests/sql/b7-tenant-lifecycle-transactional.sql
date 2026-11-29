@@ -37,7 +37,7 @@ create table public.audit_logs (
 
 \ir ../../supabase/migrations/0014_guard_order_status_transition.sql
 \ir ../../supabase/migrations/20261129100000_b7_platform_tenant_lifecycle.sql
-\ir ../../supabase/migrations/20261129140000_b7_enforce_tenant_lifecycle.sql
+\ir ../../supabase/migrations/20261129102240_b7_enforce_tenant_lifecycle.sql
 
 insert into public.tenants (id, name, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'B7 fixture', 'trial');
