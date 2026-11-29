@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261128200000_m5_billing_audit_trail.sql", import.meta.url), "utf8");
 const reviewRoute = readFileSync(new URL("../src/app/api/billing/payments/[id]/review/route.ts", import.meta.url), "utf8");
-const mpesaRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
 
 test("billing review audit is atomic and only callable by service_role", () => {
   assert.match(migration, /function public\.review_billing_payment/i);
