@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261128192000_m5_mpesa_admin_configuration.sql", import.meta.url), "utf8");
-const alignmentMigration = readFileSync(new URL("../supabase/migrations/20261129153000_m5_mpesa_host_runtime_alignment.sql", import.meta.url), "utf8");
+const alignmentMigration = readFileSync(new URL("../supabase/migrations/20261129145348_m5_mpesa_host_runtime_alignment.sql", import.meta.url), "utf8");
 const connectionRoute = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/test-connection/route.ts", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/app/api/admin/mpesa-configuration/route.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/app/admin/mpesa/page.tsx", import.meta.url), "utf8");
