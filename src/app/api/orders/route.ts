@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
   // Use the right-most valid address: proxies append their observed client address.
   // Never trust x-real-ip, which may be supplied by the caller.
   const forwarded = request.headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()) ?? [];
-  const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0) ?? "unknown";
+  const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0);
+  if (!sourceIp) return json({ error: "Não foi possível validar a origem do pedido. Tente novamente." }, 503);
   const rateKey = createHash("sha256").update("taketake-checkout-v1:").update(sourceIp).digest("hex");
   const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
     p_key_hash: rateKey,
