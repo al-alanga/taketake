@@ -19,7 +19,7 @@ Prepare a dedicated Supabase project with the repository migrations applied. Cre
 - A platform-admin test user, registered in `public.platform_admins`.
 - Active subscription plan `commerce` (or set `M5_PLAN_CODE` in the workflow).
 - Private Storage bucket `billing-proofs` with the migration's allowed MIME types and size limit.
-- Configure M-Pesa **Sandbox** credentials in `/admin/mpesa` using the actual test API key, public key, service-provider code and Origin supplied/approved by Vodacom. Save and enable the Sandbox configuration. Do not enter production credentials.
+- The guarded workflow configures M-Pesa **Sandbox** in the staging project through the authenticated Super Admin API, using the real test API key, public key, service-provider code and Origin from GitHub Actions secrets. Do not enter production credentials.
 
 The workflow logs in through Supabase Auth and runs the current `main` build on the GitHub runner. It tests cross-tenant upload denial, real signed proof upload, payment submission, idempotent retry, payment-history isolation, non-admin review denial, Super Admin confirmation, subscription activation and the M-Pesa session-connection check. It must never use production credentials.
 
@@ -35,6 +35,9 @@ Add these as repository or environment secrets, using only the disposable stagin
 - `M5_TENANT_B_ID`
 - `M5_OWNER_B_EMAIL`, `M5_OWNER_B_PASSWORD`
 - `M5_PLATFORM_ADMIN_EMAIL`, `M5_PLATFORM_ADMIN_PASSWORD`
+- `M5_MPESA_API_KEY`, `M5_MPESA_PUBLIC_KEY`
+- `M5_MPESA_SERVICE_PROVIDER_CODE`
+- `M5_MPESA_API_ORIGIN` (Origin exacto aprovado para a aplicação Sandbox)
 
 Then run **M5 release gate (disposable integration only)** with the input `confirm_disposable_environment=DISPOSABLE`. A missing secret or unconfigured Sandbox credential must fail the gate; do not substitute fake credentials.
 
