@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../acesso/actions";
 import { createTenantAction, inviteTeamMemberAction } from "./actions";
@@ -26,6 +27,14 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
   if (!user) redirect("/admin/acesso");
   const { data: admin, error } = await supabase.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
   if (error || !admin) redirect("/acesso?erro=sem-permissao");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  let tenantOptions: Array<{ id: string; name: string; slug: string }> = [];
+  if (serviceKey && supabaseUrl) {
+    const adminClient = createSupabaseClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data } = await adminClient.from("tenants").select("id,name,slug").order("name", { ascending: true }).limit(500);
+    tenantOptions = data ?? [];
+  }
 
   return (
     <main className="workspace-page">
@@ -79,7 +88,7 @@ export default async function PlatformAdminPage({ searchParams }: Props) {
           {params.convite === "1" && <p className="auth-success" role="status">Convite enviado e associação à loja registada.</p>}
           <form action={inviteTeamMemberAction} className="auth-form admin-provision-form">
             <label>Email do convidado<input name="email" type="email" required maxLength={254} placeholder="membro@empresa.co.mz" /></label>
-            <label>UUID do estabelecimento<input name="tenantId" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" placeholder="UUID do estabelecimento" /></label>
+            <label>Estabelecimento<select name="tenantId" required defaultValue=""><option value="" disabled>Seleccione um estabelecimento</option>{tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} ({tenant.slug})</option>)}</select></label>
             <label>Perfil<select name="role" defaultValue="staff"><option value="owner">Proprietário</option><option value="manager">Gestor</option><option value="staff">Equipa</option><option value="kitchen">Cozinha</option></select></label>
             <button className="btn btn-primary" type="submit">Enviar convite</button>
           </form>
