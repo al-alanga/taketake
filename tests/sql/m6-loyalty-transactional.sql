@@ -113,6 +113,7 @@ alter table public.orders add column delivery_address text;
 alter table public.orders add column customer_note text;
 alter table public.orders add column tracking_token_hash text;
 alter table public.orders alter column status set default 'received';
+alter table public.orders alter column id set default gen_random_uuid();
 alter table public.orders alter column public_reference set default md5(gen_random_uuid()::text);
 alter table public.order_items add column product_id uuid;
 alter table public.order_items add column unit_price_minor bigint not null default 0;
