@@ -36,6 +36,11 @@ export default async function WorkspacePage() {
         <Link className="btn btn-primary" href="/painel/faturacao">Consultar faturação <span aria-hidden="true">→</span></Link>
       </section>
       <section className="workspace-card">
+        <div className="workspace-card-heading"><div><span className="section-label">DESEMPENHO</span><h2>Analytics do estabelecimento</h2></div><span className="workspace-status">B6</span></div>
+        <p>Acompanhe vendas concluídas, ticket médio, cancelamentos, produtos mais vendidos e resultados da fidelização.</p>
+        <Link className="btn btn-primary" href="/painel/analytics">Ver analytics <span aria-hidden="true">→</span></Link>
+      </section>
+      <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">ESTABELECIMENTO</span><h2>{tenant?.name ?? "O seu estabelecimento"}</h2></div><span className="workspace-status">{tenant?.status ?? "configuração pendente"}</span></div>
         <dl className="workspace-details"><div><dt>Endereço</dt><dd>{tenant?.slug ? `/${tenant.slug}` : "—"}</dd></div><div><dt>Moeda</dt><dd>{tenant?.currency ?? "MZN"}</dd></div><div><dt>O seu perfil</dt><dd>{membership.role}</dd></div></dl>
         <div className="workspace-next"><h3>Gestão do catálogo</h3><p>Crie categorias, adicione produtos e publique o menu digital do seu estabelecimento.</p><Link className="btn btn-primary" href="/painel/catalogo">Gerir catálogo <span aria-hidden="true">→</span></Link></div>
