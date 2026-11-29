@@ -157,6 +157,10 @@ begin
 end;
 $$;
 
+-- The eight-argument overload predates promotion support and is no longer used
+-- by the application. Remove it so there is one authoritative checkout RPC.
+drop function if exists public.create_public_order(text,text,text,text,text,text,jsonb,text);
+
 revoke all on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) from public, anon, authenticated;
 grant execute on function public.create_public_order(text,text,text,text,text,text,jsonb,text,text) to service_role;
 commit;
