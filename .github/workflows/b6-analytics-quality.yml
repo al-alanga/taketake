@@ -1,0 +1,43 @@
+name: B6 Analytics Quality Gates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: b6-analytics-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          # package-lock.json is not tracked in this repository yet; avoid npm cache setup failure.
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Regression and B6 contract tests
+        run: npm test
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
