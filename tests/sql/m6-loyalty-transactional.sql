@@ -37,6 +37,7 @@ create table public.orders (
   id uuid primary key,
   tenant_id uuid not null references public.tenants(id),
   customer_id uuid,
+  promotion_id uuid,
   status public.order_status not null,
   total_minor bigint not null,
   subtotal_minor bigint not null default 0,
