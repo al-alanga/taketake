@@ -63,7 +63,7 @@ jobs:
           npm run start -- --hostname 127.0.0.1 > /tmp/taketake-m5-next.log 2>&1 &
           echo $! > /tmp/taketake-m5-next.pid
           for i in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3000/api/billing/plans >/dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then break; fi
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/ >/dev/null
