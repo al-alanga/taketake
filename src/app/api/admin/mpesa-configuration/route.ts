@@ -36,11 +36,34 @@ export async function GET() {
   const auth = await requireAdmin();
   if ("response" in auth) return auth.response;
   const { data, error } = await auth.admin.rpc("admin_get_mpesa_configuration");
-  if (error) {
-    logRpcFailure("read", requestId, error);
+  if (!error) {
+    return noStoreJson(data ?? { configured: false, enabled: false }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  // Fallback to a direct, allow-listed read. This avoids a stale PostgREST
+  // function cache from making the admin panel unusable, while never selecting
+  // the Vault secret or credentials_secret_id.
+  logRpcFailure("read", requestId, error);
+  const { data: row, error: tableError } = await auth.admin
+    .from("mpesa_configuration")
+    .select("environment,service_provider_code,api_host,api_origin,country,currency,enabled,updated_at,credentials_secret_id")
+    .eq("id", true)
+    .maybeSingle();
+  if (tableError) {
+    logRpcFailure("read-fallback", requestId, tableError);
     return noStoreJson({ error: "configuration_read_failed", requestId }, { status: 500 });
   }
-  return noStoreJson(data ?? { configured: false, enabled: false }, { headers: { "Cache-Control": "no-store" } });
+  return noStoreJson(row ? {
+    configured: Boolean(row.credentials_secret_id),
+    environment: row.environment,
+    service_provider_code: row.service_provider_code,
+    api_host: row.api_host,
+    api_origin: row.api_origin,
+    country: row.country,
+    currency: row.currency,
+    enabled: row.enabled,
+    updated_at: row.updated_at,
+  } : { configured: false, enabled: false }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
