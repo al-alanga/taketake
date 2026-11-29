@@ -99,12 +99,8 @@ As variáveis abaixo são apenas referências históricas para uma possível int
 - Gate apenas num projecto Supabase descartável, nunca em `actxchdqfecwxmpsdkao`.
 - Não efectuar deploy no Vercel nesta fase; respeitar o gate de release `[MILESTONE]`.
 
-## Pendências para fechar M5
+## Estado final deste documento
 
-1. Confirmar Origin, permissões e credenciais de Sandbox da conta.
-2. Validar o contrato de autenticação e a chamada `getSession` existente.
-3. Confirmar request/response C2B e o endpoint de consulta de estado no pacote oficial da conta.
-4. Obter contrato oficial de callback e decidir síncrono vs. assíncrono com evidência.
-5. Implementar a iniciação C2B e a reconciliação real sem activar créditos antes de confirmação verificada.
-6. Executar o gate autenticado no ambiente descartável e depois uma transacção Sandbox real com prova no ledger.
-7. Só então reavaliar o fecho de M5.
+A integração M-Pesa C2B foi removida do produto activo por decisão de âmbito. Este ficheiro é apenas uma referência histórica para uma eventual integração futura autorizada. Os parâmetros, payloads, endpoints, variáveis e passos descritos acima não representam uma implementação existente nem uma configuração activa.
+
+Não há pendências de implementação M-Pesa API dentro de M5. Se a integração for retomada no futuro, deverá ter um novo escopo/milestone, documentação oficial confirmada, credenciais seguras, reconciliação idempotente e testes em ambiente isolado antes de qualquer deployment.
