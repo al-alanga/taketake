@@ -68,8 +68,9 @@ export default async function AnalyticsPage({ searchParams }: Props) {
     else analytics = data as Analytics;
   }
 
-  const summary = analytics?.summary;
-  const previous = analytics?.previous_period;
+  const emptySummary: Summary = { orders: 0, completed_orders: 0, cancelled_orders: 0, gross_minor: 0, discount_minor: 0, net_minor: 0, average_ticket_minor: 0 };
+  const summary = analytics?.summary ?? emptySummary;
+  const previous = analytics?.previous_period ?? emptySummary;
   const cards = [
     { label: "Vendas líquidas", value: money(summary?.net_minor ?? 0), detail: `${number(summary?.completed_orders ?? 0)} encomendas concluídas` },
     { label: "Encomendas", value: number(summary?.orders ?? 0), detail: `${number(summary?.cancelled_orders ?? 0)} canceladas` },
