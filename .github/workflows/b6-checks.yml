@@ -1,0 +1,48 @@
+name: B6 analytics quality gates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/app/painel/analytics/**'
+      - 'src/app/painel/page.tsx'
+      - 'src/app/globals.css'
+      - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
+      - 'tests/b6-analytics-contract.test.mjs'
+      - 'tests/sql/m6-loyalty-transactional.sql'
+      - '.github/workflows/b6-checks.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Regression and B6 contract tests
+        run: npm test
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
