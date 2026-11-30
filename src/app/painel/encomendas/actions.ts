@@ -32,7 +32,7 @@ function orderListUrl(tenantId: string, result: "actualizada" | "transicao" | "a
   const params = new URLSearchParams({ tenant: tenantId });
   const allowedFilters = ["activas", "todas", "concluidas", "canceladas"];
   if (allowedFilters.includes(returnFilter) && returnFilter !== "activas") params.set("estado", returnFilter);
-  const query = returnQuery.trim().slice(0, 80).replace(/[^\\p{L}\\p{N}\\s+._-]/gu, " ").replace(/\\s+/g, " ").trim();
+  const query = returnQuery.trim().slice(0, 80).replace(/[^\p{L}\p{N}\s+._-]/gu, " ").replace(/\s+/g, " ").trim();
   if (query) params.set("q", query);
   if (returnPage > 1) params.set("pagina", String(returnPage));
   params.set(result === "actualizada" ? "actualizada" : "erro", result === "actualizada" ? "1" : result);
