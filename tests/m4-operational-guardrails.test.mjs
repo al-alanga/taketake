@@ -171,7 +171,7 @@ test("merchant orders screen filters active, completed, cancelled and all orders
   }
   assert.match(source, /visibleOrders=\(orders\?\?\[\]\)\.filter/);
   assert.match(source, /aria-label="Filtrar encomendas"/);
-  assert.match(source, /Sem encomendas nesta categoria/);
+  assert.match(source, /Nenhuma encomenda encontrada/);
 });
 
 test("merchant can search orders by reference, customer name or phone within the selected status filter", async () => {
