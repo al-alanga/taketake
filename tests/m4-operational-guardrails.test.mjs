@@ -147,3 +147,10 @@ test("merchant workspace keeps daily operations discoverable without duplicating
   assert.match(source, /href="\/painel\/catalogo"/);
   assert.doesNotMatch(source, /<h3>Gestão do catálogo<\/h3>/);
 });
+
+test("kitchen and orders query failures expose an explicit recovery action", async () => {
+  const kitchen = await read("../src/app/cozinha/page.tsx");
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(kitchen, /Não foi possível carregar as encomendas[\s\S]*?href="\/cozinha">Tentar novamente/);
+  assert.match(orders, /Não foi possível carregar as encomendas[\s\S]*?href="\/painel\/encomendas">Tentar novamente/);
+});
