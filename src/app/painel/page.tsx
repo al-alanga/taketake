@@ -56,11 +56,11 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
           {canManageCatalog && <Link className="btn btn-secondary" href={`/painel/catalogo?tenant=${membership.tenant_id}`}>Actualizar catálogo <span aria-hidden="true">→</span></Link>}
         </div>
       </section>}
-      <section className="workspace-card">
+      {["owner", "manager"].includes(membership.role) && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">CONTA E PAGAMENTOS</span><h2>Faturação e subscrição</h2></div><span className="workspace-status">M5</span></div>
         <p>Consulte o plano, o estado da subscrição e o histórico de pagamentos do seu estabelecimento.</p>
         <Link className="btn btn-primary" href={`/painel/faturacao?tenant=${membership.tenant_id}`}>Consultar faturação <span aria-hidden="true">→</span></Link>
-      </section>
+      </section>}
       {operational && ["owner", "manager"].includes(membership.role) && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">CLIENTES E RETENÇÃO</span><h2>Fidelização e promoções</h2></div><span className="workspace-status">M6</span></div>
         <p>Consulte clientes e pontos gerados pelas encomendas, crie campanhas promocionais e controle os limites de utilização.</p>
