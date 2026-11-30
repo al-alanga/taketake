@@ -232,7 +232,8 @@ test("merchant order screen defaults invalid status filters safely and tolerates
 test("order status action rejects malformed UUIDs before authorization or database calls", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
   assert.match(source, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}/i);
-  assert.ok(source.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8]") < source.indexOf("authorizedTenant("));
+  const action = source.slice(source.indexOf("export async function updateOrderStatus"));
+  assert.ok(action.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8]") < action.indexOf("authorizedTenant("));
 });
 
 
