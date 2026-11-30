@@ -17,14 +17,16 @@ declare
   v_tenant_status text;
   v_rows integer;
 begin
-  if auth.uid() is null or p_order_id is null or p_tenant_id is null then
+  if auth.uid() is null or p_order_id is null or p_tenant_id is null or p_next_status is null then
     return false;
   end if;
 
-  -- Suspended, inactive, or missing tenants cannot mutate operational orders.
+  -- Lock the lifecycle row so a concurrent suspension cannot race this transition.
+  -- The lock is held until transaction end; lifecycle updates wait for this operation.
   select t.status::text into v_tenant_status
   from public.tenants t
-  where t.id = p_tenant_id;
+  where t.id = p_tenant_id
+  for share;
 
   if v_tenant_status is null or v_tenant_status not in ('trial', 'active') then
     return false;
