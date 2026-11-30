@@ -20,7 +20,7 @@ test("B7 lifecycle blocks role-based writes and privileged order transitions for
 
 test("B7 operational UI and server actions fail closed while billing remains accessible", () => {
   assert.match(helper, /operationalStatuses\.has\(data\.status\)/);
-  assert.match(catalogActions, /isTenantOperational\(membership\.tenant_id\)/);
+  assert.match(catalogActions, /isTenantOperational\(candidate\.tenant_id\)/);
   assert.match(orderActions, /isTenantOperational\(membership\.tenant_id\)/);
   assert.match(catalogPage, /estabelecimento-suspenso/);
   assert.match(ordersPage, /estabelecimento-suspenso/);
