@@ -131,7 +131,7 @@ test("order updates reject malformed identifiers and invalid target states befor
   const rpcCall = action.indexOf('supabase.rpc("transition_order_status"');
   assert.ok(idGuard >= 0 && statusGuard > idGuard && rpcCall > statusGuard);
   assert.match(action.slice(idGuard, statusGuard), /redirect\("\/painel\/encomendas\?erro=dados"\)/);
-  assert.match(action.slice(statusGuard, rpcCall), /redirect\("\/painel\/encomendas\?erro=transicao"\)/);
+  assert.match(action.slice(statusGuard, rpcCall), /redirect\(`\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}&erro=transicao`\)/);
 });
 
 test("failed or rejected order transition RPC never reports success", async () => {
@@ -152,8 +152,8 @@ test("merchant workspace keeps daily operations discoverable without duplicating
 test("kitchen and orders query failures expose an explicit recovery action", async () => {
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const orders = await read("../src/app/painel/encomendas/page.tsx");
-  assert.match(kitchen, /Não foi possível carregar as encomendas[\s\S]*?href="\/cozinha">Tentar novamente/);
-  assert.match(orders, /Não foi possível carregar as encomendas[\s\S]*?href="\/painel\/encomendas">Tentar novamente/);
+  assert.match(kitchen, /Não foi possível carregar as encomendas[\\s\\S]*?href=\\{`\\/cozinha\\?tenant=\\$\\{membership\\.tenant_id\\}`\\}>Tentar novamente/);
+  assert.match(orders, /Não foi possível carregar as encomendas[\\s\\S]*?href=\\{`\\/painel\\/encomendas\\?tenant=\\$\\{membership\\.tenant_id\\}`\\}>Tentar novamente/);
 });
 
 test("operational screens provide manual refresh and retain automatic refresh", async () => {
