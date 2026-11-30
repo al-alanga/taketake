@@ -1,4 +1,7 @@
 -- Harden public checkout at the database boundary.
+-- Idempotency key is unique per tenant and survives retries after a lost response.
+alter table public.orders add column if not exists request_key uuid;
+create unique index if not exists orders_tenant_request_key_unique on public.orders (tenant_id, request_key) where request_key is not null;
 -- This migration is committed for review and is NOT applied to the active database.
 -- The service-role API must not be the only enforcement layer: callers can invoke
 -- SECURITY DEFINER RPCs directly unless the RPC validates the same invariants.
@@ -11,6 +14,7 @@ create or replace function public.create_public_order(
   p_customer_note text,
   p_items jsonb,
   p_tracking_token_hash text,
+  p_request_key uuid,
   p_promotion_code text
 )
 returns table(order_id uuid, public_reference text, total_minor integer, discount_minor integer)
@@ -22,6 +26,7 @@ declare
   v_tenant public.tenants%rowtype;
   v_order_id uuid;
   v_reference text;
+  v_existing public.orders%rowtype;
   v_subtotal numeric := 0;
   v_discount integer := 0;
   v_promotion public.promotions%rowtype;
@@ -61,6 +66,25 @@ begin
 
   if not found then
     raise exception 'store_unavailable' using errcode = 'P0002';
+  end if;
+
+  if p_request_key is null then
+    raise exception 'invalid_idempotency_key' using errcode = '22023';
+  end if;
+
+  -- A retry with the same key and secret tracking token returns the original
+  -- order. A key collision with a different token is rejected, never duplicated.
+  select o.* into v_existing
+  from public.orders o
+  where o.tenant_id = v_tenant.id and o.request_key = p_request_key
+  for update;
+
+  if found then
+    if v_existing.tracking_token_hash is distinct from p_tracking_token_hash then
+      raise exception 'idempotency_key_conflict' using errcode = '22023';
+    end if;
+    return query select v_existing.id, v_existing.public_reference, v_existing.total_minor, v_existing.discount_minor;
+    return;
   end if;
 
   -- Validate and lock every product and its category inside this transaction.
@@ -155,14 +179,14 @@ begin
 
   insert into public.orders (
     tenant_id, customer_name, customer_phone, fulfillment, delivery_address,
-    customer_note, tracking_token_hash, subtotal_minor, delivery_fee_minor,
+    customer_note, tracking_token_hash, request_key, subtotal_minor, delivery_fee_minor,
     discount_minor, promotion_id, total_minor
   ) values (
     v_tenant.id, trim(p_customer_name), trim(p_customer_phone),
     p_fulfillment::public.fulfillment_type,
     nullif(trim(coalesce(p_delivery_address, '')), ''),
     left(trim(coalesce(p_customer_note, '')), 1000),
-    p_tracking_token_hash, v_subtotal::integer, 0, v_discount,
+    p_tracking_token_hash, p_request_key, v_subtotal::integer, 0, v_discount,
     case when v_code = '' then null else v_promotion.id end,
     v_subtotal::integer - v_discount
   )
@@ -215,5 +239,5 @@ end;
 $function$;
 
 -- Keep the RPC callable by the trusted server-side checkout only.
-revoke all on function public.create_public_order(text, text, text, text, text, text, jsonb, text, text) from public, anon, authenticated;
+revoke all on function public.create_public_order(text, text, text, text, text, text, jsonb, text, uuid, text) from public, anon, authenticated;
 grant execute on function public.create_public_order(text, text, text, text, text, text, jsonb, text, text) to service_role;
