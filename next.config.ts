@@ -25,13 +25,20 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{
-      source: "/:path*",
-      headers: [
-        ...securityHeaders,
-        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-      ],
-    }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          ...securityHeaders,
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ],
+      },
+      {
+        // Tracking URLs contain a bearer token; never forward it in Referer headers.
+        source: "/loja/:slug/acompanhar",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+    ];
   },
 };
 
