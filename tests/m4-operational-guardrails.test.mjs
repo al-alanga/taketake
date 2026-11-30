@@ -188,3 +188,10 @@ test("merchant order status badges have distinct visual states", async () => {
     assert.match(source, new RegExp(`\\.status-${status}\\{`), `missing visual status for ${status}`);
   }
 });
+
+test("merchant order history discloses when the 100-order page limit hides older records", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(source, /count:"exact"/);
+  assert.match(source, /\.limit\(100\)/);
+  assert.match(source, /A mostrar as 100 encomendas mais recentes de \{totalOrders\}/);
+});
