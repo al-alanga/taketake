@@ -30,11 +30,11 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
       <section className="workspace-welcome">
         <span className="section-label">ESPAÇO DE TRABALHO</span>
         <h1>Olá, bem-vindo ao TakeTake.</h1>
-        <p>Este é o ponto de partida para gerir o seu estabelecimento. Os módulos operacionais serão ligados progressivamente.</p>
+        <p>Acompanhe as encomendas, coordene a cozinha, actualize o menu e consulte os resultados do seu estabelecimento num único espaço.</p>
       </section>
       {operational && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">OPERAÇÃO DIÁRIA</span><h2>Gerir o serviço de hoje</h2></div><span className="workspace-status">M2</span></div>
-        <p>Consulte os pedidos recebidos, acompanhe a preparação e mantenha o menu actualizado a partir do mesmo espaço.</p>
+        <p>Comece pelas encomendas do dia, acompanhe a preparação na cozinha ou actualize os produtos e preços do menu.</p>
         <div className="operations-actions">
           <Link className="btn btn-primary" href="/painel/encomendas">Abrir encomendas <span aria-hidden="true">→</span></Link>
           <Link className="btn btn-secondary" href="/cozinha">Abrir ecrã da cozinha <span aria-hidden="true">→</span></Link>
