@@ -161,7 +161,7 @@ test("M1 administrative pages never expose the Supabase service-role key to clie
 });
 
 test("M1 tenant and audit pagination preserve active filters when moving between pages", () => {
-  assert.match(tenants, /if \(query\) search\.set\("q", query\)/);
+  assert.match(tenants, /if \(q\) search\.set\("q", q\)/);
   assert.match(tenants, /if \(statusFilter\) search\.set\("estado", statusFilter\)/);
   assert.match(tenants, /search\.set\("page", String\(nextPage\)\)/);
   assert.match(audit, /if \(entityType\) search\.set\("tipo", entityType\)/);
