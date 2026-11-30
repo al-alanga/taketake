@@ -8,18 +8,23 @@ import OperationsRefresh from "../../cozinha/operations-refresh";
 const labels: Record<string,string> = { received:"Recebida", accepted:"Aceite", preparing:"Em preparação", ready:"Pronta", completed:"Concluída", cancelled:"Cancelada" };
 const money = (minor:number,currency="MZN") => new Intl.NumberFormat("pt-MZ",{style:"currency",currency:currency.trim()}).format(minor/100);
 
-export default async function OrdersPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string;estado?:string;q?:string}>}) {
+export default async function OrdersPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string;estado?:string;q?:string;tenant?:string}>}) {
  const params=await searchParams;
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user) redirect("/acesso?next=/painel/encomendas");
  const {data:memberships,error:memberError}=await supabase.from("memberships").select("tenant_id,role,tenants(name,slug,currency,status)").eq("user_id",user.id);
  if(memberError || !memberships?.length) redirect("/acesso?erro=permissao");
- const membership=memberships.find((m)=> {
+ const eligibleMemberships=memberships.filter((m)=> {
    if(!["owner","manager","staff"].includes(m.role)) return false;
    const related=Array.isArray(m.tenants)?m.tenants[0]:m.tenants;
    return Boolean(related && ["trial","active"].includes(related.status));
  });
+ const requestedTenant=params.tenant;
+ const membership=requestedTenant
+   ? eligibleMemberships.find((m)=>m.tenant_id===requestedTenant)
+   : eligibleMemberships[0];
+ if(!membership && requestedTenant) redirect("/painel/encomendas?erro=permissao");
  if(!membership) {
    const hasOperationsRole=memberships.some((m)=>["owner","manager","staff"].includes(m.role));
    redirect(hasOperationsRole?"/painel?erro=estabelecimento-suspenso":"/cozinha");
