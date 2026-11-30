@@ -43,7 +43,8 @@ async function getCatalogManager(requestedTenantId: string) {
 }
 
 function refreshCatalogPaths(tenantSlug: string) {
-  refreshCatalogPaths(tenantSlug);
+  revalidatePath("/painel/catalogo");
+  revalidatePath("/");
   revalidatePath(`/loja/${tenantSlug}`);
 }
 
