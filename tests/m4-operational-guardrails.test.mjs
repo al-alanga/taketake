@@ -38,6 +38,14 @@ test("kitchen queue is limited to active workflow states and the current tenant"
   assert.match(source, /limit\(80\)/);
 });
 
+test("kitchen query errors are not rendered as an empty queue", async () => {
+  const source = await read("../src/app/cozinha/page.tsx");
+  assert.match(source, /data:orders,error:ordersError/);
+  assert.match(source, /ordersError\s*\?/);
+  assert.match(source, /!ordersError\s*&&\s*!orders\?\.length/);
+  assert.match(source, /Não foi possível carregar as encomendas/);
+});
+
 test("team invitation validates role, tenant and email before privileged operations", async () => {
   const source = await read("../src/app/admin/actions.ts");
   const teamAction = source.slice(source.indexOf("export async function inviteTeamMemberAction"));
