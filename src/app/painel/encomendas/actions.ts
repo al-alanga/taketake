@@ -17,13 +17,15 @@ async function authorizedTenant(allowedRoles: string[]) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/encomendas");
   const { data: memberships, error } = await supabase.from("memberships")
-    .select("tenant_id,role,tenants(slug,name)")
+    .select("tenant_id,role,tenants(slug,name,status)")
     .eq("user_id", user.id);
   if (error || !memberships?.length) redirect("/acesso?erro=permissao");
-  const membership = memberships.find((row) => allowedRoles.includes(row.role));
-  if (!membership) redirect("/painel?erro=permissao");
-  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
-  return { supabase, membership };
+  const eligible = memberships.filter((row) => allowedRoles.includes(row.role));
+  if (!eligible.length) redirect("/painel?erro=permissao");
+  for (const membership of eligible) {
+    if (await isTenantOperational(membership.tenant_id)) return { supabase, membership };
+  }
+  redirect("/painel?erro=estabelecimento-suspenso");
 }
 
 export async function updateOrderStatus(formData: FormData) {
