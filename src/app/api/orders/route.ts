@@ -71,7 +71,9 @@ export async function POST(request: NextRequest) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId) || !Number.isInteger(quantity) || Number(quantity) < 1 || Number(quantity) > 99) return json({ error: "Artigo ou quantidade inválida." }, 400);
     quantities.set(productId, (quantities.get(productId) ?? 0) + Number(quantity));
   }
-  const items = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
+  const items = [...quantities]
+    .map(([productId, quantity]) => ({ productId, quantity }))
+    .sort((left, right) => left.productId.localeCompare(right.productId));
   if (items.some((item) => item.quantity > 99)) return json({ error: "A quantidade de um artigo excede o limite." }, 400);
 
   // The database RPC is the authoritative, transactional validator for store,
