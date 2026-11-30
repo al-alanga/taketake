@@ -31,7 +31,7 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  }
  const canManageCatalog = ["owner", "manager"].includes(membership.role);
  const tenantValue=membership.tenants; const tenant=Array.isArray(tenantValue)?tenantValue[0]:tenantValue;
- const searchTerm=(params.q??"").trim().slice(0,80).replace(/[^\\p{L}\\p{N}\\s+._-]/gu," ").replace(/\\s+/g," ").trim();
+ const searchTerm=(params.q??"").trim().slice(0,80).replace(/[^\p{L}\p{N}\s+._-]/gu," ").replace(/\s+/g," ").trim();
  let ordersQuery=supabase.from("orders").select("id,public_reference,customer_name,customer_phone,fulfillment,delivery_address,customer_note,status,total_minor,currency,created_at,order_items(product_name_snapshot,quantity,line_total_minor)",{count:"exact"}).eq("tenant_id",membership.tenant_id);
  if(searchTerm) ordersQuery=ordersQuery.or(`public_reference.ilike.%${searchTerm}%,customer_name.ilike.%${searchTerm}%,customer_phone.ilike.%${searchTerm}%`);
  const requestedFilter=params.estado??"activas";
