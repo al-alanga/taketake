@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PlatformAdminModuleNav from "../PlatformAdminModuleNav";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +42,7 @@ export default async function TenantAdministrationPage({ searchParams }: Props) 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!serviceKey || !supabaseUrl) {
     return <main className="workspace-page">
+    <PlatformAdminModuleNav />
       <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link></header>
       <section className="workspace-welcome"><span className="section-label">B7 · PLATFORM ADMIN</span><h1>Estabelecimentos.</h1><p className="auth-alert" role="alert">A consulta administrativa não está configurada no servidor. A chave de serviço não é exposta ao browser.</p></section>
     </main>;
@@ -72,6 +74,7 @@ export default async function TenantAdministrationPage({ searchParams }: Props) 
   };
 
   return <main className="workspace-page">
+    <PlatformAdminModuleNav />
     <header className="workspace-top">
       <Link className="auth-brand" href="/admin">← Super Admin</Link>
       <form action={signOutAction}><button className="workspace-signout" type="submit">Terminar sessão</button></form>
