@@ -106,8 +106,9 @@ export async function POST(request: NextRequest) {
     p_customer_note: customerNote,
     p_items: items,
     p_tracking_token_hash: trackingHash,
-    p_promotion_code: promotionCode || null,
     p_request_key: idempotencyKey,
+    p_request_payload_hash: requestPayloadHash,
+    p_promotion_code: promotionCode || null,
   });
   if (error) {
     console.error("Public checkout failed:", error.code);
