@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type Product = { id: string; name: string; description: string; image_url: string | null; price_minor: number; category_id: string | null };
 type Props = { slug: string; currency: string; products: Product[] };
@@ -13,6 +13,16 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [result, setResult] = useState<{ reference: string; totalMinor: number; discountMinor: number; trackingUrl: string } | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const trackingTokenRef = useRef<string | null>(null);
+  const getAttempt = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    return { idempotencyKey: idempotencyKeyRef.current, trackingToken: trackingTokenRef.current! };
+  };
   const [form, setForm] = useState({ customerName: "", customerPhone: "", fulfillment: "pickup", deliveryAddress: "", customerNote: "", promotionCode: "" });
   const items = useMemo(() => products.filter((p) => cart[p.id]).map((p) => ({ ...p, quantity: cart[p.id] })), [products, cart]);
   const total = items.reduce((sum, item) => sum + item.price_minor * item.quantity, 0);
@@ -24,17 +34,22 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
     setStatus("sending");
     setErrorMessage("");
     try {
+      const attempt = getAttempt();
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug, customerName: form.customerName, customerPhone: form.customerPhone,
           fulfillment: form.fulfillment, deliveryAddress: form.deliveryAddress, customerNote: form.customerNote, promotionCode: form.promotionCode,
           items: items.map(({ id, quantity }) => ({ productId: id, quantity })),
+          idempotencyKey: attempt.idempotencyKey,
+          trackingToken: attempt.trackingToken,
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Não foi possível registar a encomenda.");
       setResult({ reference: data.reference, totalMinor: data.totalMinor, discountMinor: data.discountMinor ?? 0, trackingUrl: data.trackingUrl });
+      idempotencyKeyRef.current = null;
+      trackingTokenRef.current = null;
       setCart({});
       setStatus("success");
     } catch (error) {
