@@ -35,8 +35,19 @@ export async function POST(request: NextRequest) {
   }
   if (allowed !== true) return json({ error: "Foram recebidos demasiados pedidos deste acesso. Aguarde um minuto e tente novamente." }, 429);
 
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return json({ error: "O pedido deve ser enviado em formato JSON." }, 415);
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 65536) return json({ error: "O pedido excede o tamanho permitido." }, 413);
+
   let body: unknown;
-  try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
+  try {
+    const rawBody = await request.text();
+    if (rawBody.length > 65536) return json({ error: "O pedido excede o tamanho permitido." }, 413);
+    body = JSON.parse(rawBody);
+  } catch {
+    return json({ error: "Pedido inválido." }, 400);
+  }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Pedido inválido." }, 400);
   const input = body as Record<string, unknown>;
   const slug = text(input.slug, 100);
