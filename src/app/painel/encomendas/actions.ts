@@ -32,10 +32,10 @@ export async function updateOrderStatus(formData: FormData) {
   const orderId = String(formData.get("orderId") ?? "");
   const nextStatus = String(formData.get("nextStatus") ?? "");
   const tenantId = String(formData.get("tenantId") ?? "");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) redirect("/painel/encomendas?erro=dados");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) redirect(`/painel/encomendas?tenant=${encodeURIComponent(tenantId)}&erro=dados`);
   const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"], tenantId);
   if (!Object.values(transitions).some((statuses) => statuses.includes(nextStatus))) {
-    redirect(`/painel/encomendas?tenant=${membership.tenant_id}&erro=transicao`);
+    redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&erro=transicao` : `/painel/encomendas?tenant=${membership.tenant_id}&erro=transicao`);
   }
   if (membership.role === "kitchen" && !["preparing", "ready"].includes(nextStatus)) {
     redirect(`/cozinha?tenant=${membership.tenant_id}&erro=permissao`);
