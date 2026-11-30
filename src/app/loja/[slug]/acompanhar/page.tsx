@@ -55,7 +55,13 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
     const refresh = async () => {
       controller = new AbortController();
       try {
-        const response = await fetch("/api/orders/track", {\n          method: "POST",\n          headers: { "Content-Type": "application/json" },\n          body: JSON.stringify({ token }),\n          cache: "no-store",\n          signal: controller.signal,\n        });
+        const response = await fetch("/api/orders/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const data = await response.json();
         if (!response.ok) {
           const message = data.error || "Não foi possível consultar a encomenda.";
