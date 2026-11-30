@@ -19,7 +19,8 @@ async function authorizedTenant(allowedRoles: string[], requestedTenantId: strin
   const { data: memberships, error } = await supabase.from("memberships")
     .select("tenant_id,role,tenants(slug,name,status)")
     .eq("user_id", user.id);
-  if (error || !memberships?.length) redirect("/acesso?erro=permissao");
+  if (error) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenantId)}&erro=indisponivel`);
+  if (!memberships?.length) redirect("/acesso?erro=permissao");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) redirect("/painel/encomendas?erro=dados");
   const eligible = memberships.filter((row) => row.tenant_id === requestedTenantId && allowedRoles.includes(row.role));
   if (!eligible.length) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenantId)}&erro=permissao`);
