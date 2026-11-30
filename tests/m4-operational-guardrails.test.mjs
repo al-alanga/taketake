@@ -351,3 +351,14 @@ test("order filters, search, retry and kitchen navigation preserve the selected 
   assert.match(kitchen, /href=\{\x60\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}\x60\}/);
   assert.match(kitchen, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
 });
+
+
+test("order transition errors preserve tenant context and return to the correct operational surface", async () => {
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(action, /erro=transicao/);
+  assert.match(action, /erro=actualizar/);
+  assert.match(action, /membership.role === "kitchen" \?/);
+  assert.match(action, /encodeURIComponent\(requestedTenantId\).*erro=permissao/);
+  assert.match(orders, /encodeURIComponent\(requestedTenant\).*erro=permissao/);
+});
