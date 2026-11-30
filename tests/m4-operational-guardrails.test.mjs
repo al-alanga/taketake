@@ -340,3 +340,14 @@ test("multi-tenant order and kitchen workspaces preserve an explicitly selected 
   assert.match(kitchen, /eligibleMemberships\.find\(m=>m\.tenant_id===requestedTenant\)/);
   assert.match(action, /tenant=\$\{membership\.tenant_id\}&actualizada=1/);
 });
+
+
+test("order filters, search, retry and kitchen navigation preserve the selected tenant", async () => {
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const kitchen = await read("../src/app/cozinha/page.tsx");
+  assert.match(orders, /name="tenant" value=\{membership\.tenant_id\}/);
+  assert.match(orders, /\?tenant=\$\{membership\.tenant_id\}.*estado=/);
+  assert.match(orders, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
+  assert.match(kitchen, /href=\{\x60\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}\x60\}/);
+  assert.match(kitchen, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
+});
