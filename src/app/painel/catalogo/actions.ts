@@ -20,30 +20,30 @@ function isSafeImageUrl(value: string) {
 }
 
 
-async function getCatalogManager() {
+async function getCatalogManager(requestedTenantId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/catalogo");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) redirect("/painel/catalogo?erro=sem-permissao");
   const { data: membership, error } = await supabase
     .from("memberships").select("tenant_id,role").eq("user_id", user.id)
     .in("role", ["owner", "manager"]);
   if (error || !membership?.length) redirect("/painel?erro=sem-permissao");
-  for (const candidate of membership) {
-    if (await isTenantOperational(candidate.tenant_id)) {
-      return { supabase, tenantId: candidate.tenant_id as string };
-    }
-  }
-  redirect("/painel?erro=estabelecimento-suspenso");
+  const selected = membership.find((candidate) => candidate.tenant_id === requestedTenantId);
+  if (!selected) redirect(`/painel/catalogo?tenant=${encodeURIComponent(requestedTenantId)}&erro=sem-permissao`);
+  if (!(await isTenantOperational(selected.tenant_id))) redirect(`/painel/catalogo?tenant=${selected.tenant_id}&erro=estabelecimento-suspenso`);
+  return { supabase, tenantId: selected.tenant_id as string };
 }
 
 export async function createCategoryAction(formData: FormData) {
   const name = field(formData, "name", 80);
-  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) redirect("/painel/catalogo?erro=categoria");
-  const { supabase, tenantId } = await getCatalogManager();
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) redirect(`/painel/catalogo?tenant=${encodeURIComponent(tenantIdRequested)}&erro=categoria`);
+  const tenantIdRequested = field(formData, "tenantId", 36);
+  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
   const { error } = await supabase.from("categories").insert({ tenant_id: tenantId, name, is_active: true });
-  if (error) redirect(error.code === "23505" ? "/painel/catalogo?erro=categoria-duplicada" : "/painel/catalogo?erro=guardar");
+  if (error) redirect(error.code === "23505" ? `/painel/catalogo?tenant=${tenantId}&erro=categoria-duplicada` : `/painel/catalogo?tenant=${tenantId}&erro=guardar`);
   revalidatePath("/painel/catalogo");
-  redirect("/painel/catalogo?sucesso=categoria");
+  redirect(`/painel/catalogo?tenant=${tenantId}&sucesso=categoria`);
 }
 
 export async function createProductAction(formData: FormData) {
@@ -55,9 +55,9 @@ export async function createProductAction(formData: FormData) {
   const status = field(formData, "status", 16);
   const price = Number(priceText);
   if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) || /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
-    redirect("/painel/catalogo?erro=produto");
+    redirect(`/painel/catalogo?tenant=${encodeURIComponent(tenantIdRequested)}&erro=produto`);
   }
-  if (imageUrl && (imageUrl.length > 500 || !isSafeImageUrl(imageUrl))) redirect("/painel/catalogo?erro=imagem");
+  if (imageUrl && (imageUrl.length > 500 || !isSafeImageUrl(imageUrl))) redirect(`/painel/catalogo?tenant=${encodeURIComponent(tenantIdRequested)}&erro=imagem`);
   if (categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId)) {
     redirect("/painel/catalogo?erro=produto");
   }
@@ -81,9 +81,9 @@ export async function createProductAction(formData: FormData) {
     price_minor: Math.round(price * 100),
     status,
   });
-  if (error) redirect("/painel/catalogo?erro=guardar");
+  if (error) redirect(`/painel/catalogo?tenant=${tenantId}&erro=guardar`);
   revalidatePath("/painel/catalogo");
-  redirect("/painel/catalogo?sucesso=produto");
+  redirect(`/painel/catalogo?tenant=${tenantId}&sucesso=produto`);
 }
 
 export async function updateProductStatusAction(formData: FormData) {
@@ -101,7 +101,7 @@ export async function updateProductStatusAction(formData: FormData) {
     .maybeSingle();
   if (error || !updated) redirect("/painel/catalogo?erro=guardar");
   revalidatePath("/painel/catalogo");
-  redirect("/painel/catalogo?sucesso=estado");
+  redirect(`/painel/catalogo?tenant=${tenantId}&sucesso=estado`);
 }
 
 export async function toggleCategoryAction(formData: FormData) {
