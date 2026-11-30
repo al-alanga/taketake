@@ -244,9 +244,10 @@ test("tenant API grants are least-privilege and permit only operational order st
 test("order status changes go through the database transition guard", async () => {
   const action = await read("../src/app/painel/encomendas/actions.ts");
   const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  const lifecycleMigration = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
   assert.match(action, /rpc\("transition_order_status"/);
   assert.doesNotMatch(action, /from\("orders"\)\.update\(/);
-  assert.match(migration, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
+  assert.match(lifecycleMigration, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
   assert.match(migration, /security definer/i);
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /auth\.uid\(\)/);
@@ -260,6 +261,7 @@ test("order status changes go through the database transition guard", async () =
 test("API grants remain least-privilege after migrations 0013–0015", async () => {
   const grants = await read("../supabase/migrations/0013_api_table_grants.sql");
   const transition = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  const lifecycle = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
   const backend = await read("../supabase/migrations/0015_service_role_backend_grants.sql");
 
   assert.match(grants, /grant select on table public\.tenants, public\.products, public\.categories to anon/i);
