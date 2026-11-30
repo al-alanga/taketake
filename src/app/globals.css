@@ -583,3 +583,10 @@ main{overflow:hidden;background:#fff}
 .order-search input[type="search"]:focus{outline:2px solid #c8ddca;outline-offset:1px;border-color:#80a886}
 .order-search .btn{min-height:40px;font-size:11px;padding:9px 12px}
 @media(max-width:520px){.order-search>div{align-items:stretch}.order-search .btn{flex:1}.order-search input[type="search"]{flex-basis:100%}}
+
+.status-received{background:#eef2ff;color:#384c8a}
+.status-accepted{background:#e9f5ed;color:#28613b}
+.status-preparing{background:#fff4d9;color:#805c13}
+.status-ready{background:#e4f6eb;color:#1f6a3c}
+.status-completed{background:#e8eee9;color:#42564a}
+.status-cancelled{background:#fae9e7;color:#a33830}
