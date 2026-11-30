@@ -23,10 +23,22 @@ export default async function StorefrontPage({ params }: { params: Promise<{ slu
   const { data: tenant, error } = await supabase.from("tenants").select("id,name,slug,status,currency,brand").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle<Tenant>();
   if (error || !tenant) notFound();
 
-  const [{ data: categories }, { data: products }] = await Promise.all([
+  const [categoryResult, productResult] = await Promise.all([
     supabase.from("categories").select("id,name,sort_order").eq("tenant_id", tenant.id).eq("is_active", true).order("sort_order").returns<Category[]>(),
     supabase.from("products").select("id,category_id,name,description,image_url,price_minor,sort_order").eq("tenant_id", tenant.id).eq("status", "published").order("sort_order").returns<Product[]>(),
   ]);
+  if (categoryResult.error || productResult.error) {
+    return (
+      <main className="storefront-state">
+        <Link href="/" className="storefront-wordmark">TakeTake<span>.</span></Link>
+        <h1>Menu temporariamente indisponível</h1>
+        <p>Não foi possível carregar os produtos deste estabelecimento. Nenhuma encomenda deve ser iniciada até o menu estar disponível.</p>
+        <Link className="btn btn-secondary" href={`/loja/${tenant.slug}`}>Tentar novamente</Link>
+      </main>
+    );
+  }
+  const categories = categoryResult.data;
+  const products = productResult.data;
 
   const brand = tenant.brand && typeof tenant.brand === "object" ? tenant.brand : {};
   const accent = typeof brand.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(brand.accentColor) ? brand.accentColor : "#e9683d";
