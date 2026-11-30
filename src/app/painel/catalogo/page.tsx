@@ -29,18 +29,21 @@ export default async function CatalogPage({ searchParams }: Props) {
   const lifecycleTenant = Array.isArray(membership.tenants) ? membership.tenants[0] : membership.tenants;
   if (!lifecycleTenant || !["trial", "active"].includes(lifecycleTenant.status)) redirect("/painel?erro=estabelecimento-suspenso");
   const tenant = Array.isArray(membership.tenants) ? membership.tenants[0] : membership.tenants;
-  const [{ data: categories }, { data: products }] = await Promise.all([
+  const [categoryResult, productResult] = await Promise.all([
     supabase.from("categories").select("id,name,is_active,sort_order").eq("tenant_id", membership.tenant_id).order("sort_order").order("name").returns<Category[]>(),
     supabase.from("products").select("id,name,description,price_minor,status,image_url,category_id,categories(name)").eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).returns<Product[]>(),
   ]);
-  const categoryRows = categories ?? [];
-  const productRows = products ?? [];
+  const categoriesError = categoryResult.error;
+  const productsError = productResult.error;
+  const categoryRows = categoryResult.data ?? [];
+  const productRows = productResult.data ?? [];
   return (
     <main className="catalog-admin-page">
       <header className="catalog-admin-header"><Link className="auth-brand" href="/">TakeTake<span>.</span></Link><nav><Link href="/painel">Painel</Link><form action={signOutAction}><button type="submit">Terminar sessão</button></form></nav></header>
       <section className="catalog-admin-intro"><Link className="catalog-back-link" href="/painel">← Espaço de trabalho</Link><span className="section-label">GESTÃO DA LOJA</span><h1>Catálogo</h1><p>Organize as categorias e mantenha o menu publicado actualizado para os seus clientes.</p><div className="catalog-store-pill"><span /> {tenant?.name ?? "O seu estabelecimento"} {tenant?.slug && <><span className="catalog-store-separator">·</span><Link href={`/loja/${tenant.slug}`} target="_blank">Ver loja pública ↗</Link></>}</div></section>
       {params.erro && <p className="auth-alert catalog-notice" role="alert">{errors[params.erro] ?? "Não foi possível concluir a operação."}</p>}
       {params.sucesso && <p className="auth-success catalog-notice" role="status">{successes[params.sucesso] ?? "Alterações guardadas."}</p>}
+      {(categoriesError || productsError) ? <section className="catalog-panel catalog-load-error" role="alert"><h2>Não foi possível carregar todo o catálogo</h2><p>{categoriesError && productsError ? "Não foi possível carregar as categorias nem os produtos." : categoriesError ? "Não foi possível carregar as categorias." : "Não foi possível carregar os produtos."} Os dados não foram alterados. Tente novamente antes de gerir o menu.</p><Link className="btn btn-secondary" href="/painel/catalogo">Tentar novamente</Link></section> : <>
       <div className="catalog-summary-grid"><article><span>Categorias</span><strong>{categoryRows.length}</strong><small>{categoryRows.filter((c) => c.is_active).length} activas</small></article><article><span>Produtos</span><strong>{productRows.length}</strong><small>{productRows.filter((p) => p.status === "published").length} publicados</small></article><article><span>Rascunhos</span><strong>{productRows.filter((p) => p.status === "draft").length}</strong><small>Não visíveis na loja</small></article></div>
       <div className="catalog-admin-columns">
         <section className="catalog-panel"><div className="catalog-panel-heading"><div><span className="section-label">ORGANIZAÇÃO</span><h2>Categorias</h2></div><span className="catalog-count">{categoryRows.length}</span></div><form action={createCategoryAction} className="catalog-inline-form"><label htmlFor="category-name">Nova categoria</label><div><input id="category-name" name="name" required maxLength={80} placeholder="Ex.: Pratos principais" /><button className="btn btn-primary" type="submit">Adicionar</button></div></form><div className="catalog-category-list">{categoryRows.map((category) => <div className="catalog-category-row" key={category.id}><span className={category.is_active ? "catalog-category-dot active" : "catalog-category-dot"} /><span>{category.name}</span><small>{category.is_active ? "Activa" : "Oculta"}</small><form action={toggleCategoryAction}><input type="hidden" name="categoryId" value={category.id} /><input type="hidden" name="active" value={String(!category.is_active)} /><button type="submit">{category.is_active ? "Ocultar" : "Activar"}</button></form></div>)}{categoryRows.length === 0 && <p className="catalog-empty-hint">Crie a primeira categoria para organizar os seus produtos.</p>}</div></section>
