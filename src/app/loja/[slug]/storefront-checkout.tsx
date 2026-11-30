@@ -28,7 +28,7 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
         if (saved) {
           const parsed = JSON.parse(saved) as { idempotencyKey?: unknown; trackingToken?: unknown };
           if (typeof parsed.idempotencyKey === "string" && typeof parsed.trackingToken === "string"
-            && /^[0-9a-f-]{36}$/i.test(parsed.idempotencyKey)
+            && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.idempotencyKey)
             && /^[A-Za-z0-9_-]{40,60}$/.test(parsed.trackingToken)) {
             idempotencyKeyRef.current = parsed.idempotencyKey;
             trackingTokenRef.current = parsed.trackingToken;
@@ -47,7 +47,7 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
         }));
       } catch { /* in-memory retry remains available */ }
     }
-    return { idempotencyKey: idempotencyKeyRef.current, trackingToken: trackingTokenRef.current };
+    return { idempotencyKey: idempotencyKeyRef.current!, trackingToken: trackingTokenRef.current! };
   };
   const [form, setForm] = useState({ customerName: "", customerPhone: "", fulfillment: "pickup", deliveryAddress: "", customerNote: "", promotionCode: "" });
   const items = useMemo(() => products.filter((p) => cart[p.id]).map((p) => ({ ...p, quantity: cart[p.id] })), [products, cart]);
