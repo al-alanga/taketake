@@ -195,3 +195,9 @@ test("merchant order history discloses when the 100-order page limit hides older
   assert.match(source, /\.limit\(100\)/);
   assert.match(source, /A mostrar as 100 encomendas mais recentes de \{totalOrders\}/);
 });
+
+test("changing order status filters preserves the current search term", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(source, /encodeURIComponent\\(params\\.q\\?\\?\"\"\\)/);
+  assert.match(source, /query\\?`&q=/);
+});
