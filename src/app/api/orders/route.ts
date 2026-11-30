@@ -78,12 +78,20 @@ export async function POST(request: NextRequest) {
   // order unpublished products or products whose category was deactivated.
   // The database RPC remains the transactional authority at order creation.
   const { data: tenant, error: tenantError } = await supabase.from("tenants")
-    .select("id").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle();
+    .select("id,brand").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle();
   if (tenantError) {
     console.error("Checkout tenant lookup failed:", tenantError.code);
     return json({ error: "Não foi possível confirmar a disponibilidade da loja." }, 503);
   }
-  if (!tenant) return json({ error: "Esta loja já não está disponível." }, 404);
+  // RLS hides these storefronts from anonymous reads, but this endpoint uses
+  // the service-role key and therefore must enforce the same rule explicitly.
+  // Never allow a hidden/internal tenant to receive public orders via checkout.
+  const tenantBrand = tenant?.brand && typeof tenant.brand === "object" && !Array.isArray(tenant.brand)
+    ? tenant.brand as Record<string, unknown>
+    : {};
+  if (!tenant || tenantBrand.non_production === true || tenantBrand.non_production === "true") {
+    return json({ error: "Esta loja já não está disponível." }, 404);
+  }
 
   const { data: availableProducts, error: productsError } = await supabase.from("products")
     .select("id,category_id,categories(is_active)")
