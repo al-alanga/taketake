@@ -564,3 +564,14 @@ main{overflow:hidden;background:#fff}
 .workspace-page:has(>.platform-admin-module-nav) .admin-payment-item{border:1px solid #e8ede8;border-radius:9px;background:#fff;padding:16px;margin:12px 0}
 .workspace-page:has(>.platform-admin-module-nav) .auth-form input,.workspace-page:has(>.platform-admin-module-nav) .auth-form select,.workspace-page:has(>.platform-admin-module-nav) .auth-form textarea{border-radius:7px}
 @media(max-width:760px){.platform-admin-module-nav{gap:4px;padding:9px 12px;overflow-x:auto;flex-wrap:nowrap}.platform-admin-module-nav-label{display:none}.platform-admin-module-nav a{white-space:nowrap;padding:9px;font-size:9px}.workspace-page:has(>.platform-admin-module-nav)>.workspace-top,.workspace-page:has(>.platform-admin-module-nav)>.workspace-welcome,.workspace-page:has(>.platform-admin-module-nav)>.workspace-card{width:calc(100% - 28px)}.workspace-page:has(>.platform-admin-module-nav)>.workspace-welcome{padding:20px}.workspace-page:has(>.platform-admin-module-nav)>.workspace-top{margin-top:10px}}
+
+.order-filters{width:min(980px,calc(100% - 36px));margin:0 auto 16px;display:flex;gap:8px;flex-wrap:wrap}
+.order-filters a{display:inline-flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #e2e9e2;border-radius:8px;background:#fff;color:#526457;text-decoration:none;font-size:12px;font-weight:700}
+.order-filters a span{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:6px;background:#f0f4ef;color:#506554;font-size:10px}
+.order-filters a.is-active{border-color:#b8cfbb;background:#edf5ee;color:#24533d}
+.order-filters a.is-active span{background:#dceadd;color:#24533d}
+.order-filter-empty{width:min(980px,calc(100% - 36px));margin:0 auto 60px}
+.order-filter-empty a{display:inline-flex;margin-top:8px;color:#24533d;font-weight:750;font-size:12px}
+.operations-refresh-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.operations-refresh-control .operations-refresh{margin-top:0}
+.operations-refresh-button{font-size:11px!important;padding:7px 10px!important;min-height:0}
