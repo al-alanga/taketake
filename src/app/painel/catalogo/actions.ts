@@ -43,7 +43,7 @@ async function getCatalogManager(requestedTenantId: string) {
 export async function createCategoryAction(formData: FormData) {
   const tenantIdRequested = field(formData, "tenantId", 36);
   const name = field(formData, "name", 80);
-  if (name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name)) redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
   const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
   const { error } = await supabase.from("categories").insert({ tenant_id: tenantId, name, is_active: true });
   if (error) redirect(catalogUrl(tenantId, error.code === "23505" ? "erro=categoria-duplicada" : "erro=guardar"));
@@ -60,7 +60,7 @@ export async function createProductAction(formData: FormData) {
   const imageUrl = field(formData, "imageUrl", 500);
   const status = field(formData, "status", 16);
   const price = Number(priceText);
-  if (name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name) || /[\\u0000-\\u001f\\u007f]/.test(description) || !/^(?:\\d+)(?:\\.\\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) || /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
     redirect(catalogUrl(tenantIdRequested, "erro=produto"));
   }
   if (imageUrl && !isSafeImageUrl(imageUrl)) redirect(catalogUrl(tenantIdRequested, "erro=imagem"));
@@ -89,8 +89,8 @@ export async function updateProductAction(formData: FormData) {
   const priceText = field(formData, "price", 20).replace(",", ".");
   const imageUrl = field(formData, "imageUrl", 500);
   const price = Number(priceText);
-  if (!uuidPattern.test(productId) || name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name) ||
-      /[\\u0000-\\u001f\\u007f]/.test(description) || !/^(?:\\d+)(?:\\.\\d{1,2})?$/.test(priceText) ||
+  if (!uuidPattern.test(productId) || name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) ||
+      /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\.\d{1,2})?$/.test(priceText) ||
       !Number.isFinite(price) || price < 0 || price > 10000000 || (imageUrl && !isSafeImageUrl(imageUrl)) ||
       (categoryId && !uuidPattern.test(categoryId))) {
     redirect(catalogUrl(tenantIdRequested, "erro=produto"));
@@ -128,7 +128,7 @@ export async function updateCategoryAction(formData: FormData) {
   const tenantIdRequested = field(formData, "tenantId", 36);
   const categoryId = field(formData, "categoryId", 36);
   const name = field(formData, "name", 80);
-  if (!uuidPattern.test(categoryId) || name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name)) {
+  if (!uuidPattern.test(categoryId) || name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) {
     redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
   }
   const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
