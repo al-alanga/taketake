@@ -4,14 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../acesso/actions";
 import { updateOrderStatus } from "../painel/encomendas/actions";
 import OperationsRefresh from "./operations-refresh";
-import { useFormStatus } from "react-dom";
+import KitchenSubmitButton from "./KitchenTransitionButton";
 
 const statusText:Record<string,string>={accepted:"A preparar",preparing:"Em preparação",ready:"Pronta"};
 
-function KitchenSubmitButton({ value, children }: { value: "preparing" | "ready"; children: string }) {
- const { pending } = useFormStatus();
- return <button className="btn btn-primary" name="nextStatus" value={value} disabled={pending}>{pending ? "A actualizar…" : children}</button>;
-}
 
 export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string;tenant?:string;pagina?:string}>}) {
  const params=await searchParams; const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
