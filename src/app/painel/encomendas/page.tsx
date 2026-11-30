@@ -32,17 +32,8 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  const canManageCatalog = ["owner", "manager"].includes(membership.role);
  const tenantValue=membership.tenants; const tenant=Array.isArray(tenantValue)?tenantValue[0]:tenantValue;
  const searchTerm=(params.q??"").trim().slice(0,80).replace(/[^\p{L}\p{N}\s+._-]/gu," ").replace(/\s+/g," ").trim();
- let ordersQuery=supabase.from("orders").select("id,public_reference,customer_name,customer_phone,fulfillment,delivery_address,customer_note,status,total_minor,currency,created_at,order_items(product_name_snapshot,quantity,line_total_minor)",{count:"exact"}).eq("tenant_id",membership.tenant_id);
- if(searchTerm) ordersQuery=ordersQuery.or(`public_reference.ilike.%${searchTerm}%,customer_name.ilike.%${searchTerm}%,customer_phone.ilike.%${searchTerm}%`);
  const requestedFilter=params.estado??"activas";
  const filter=["activas","todas","concluidas","canceladas"].includes(requestedFilter)?requestedFilter:"activas";
- if(filter==="activas") ordersQuery=ordersQuery.not("status","in","(completed,cancelled)");
- if(filter==="concluidas") ordersQuery=ordersQuery.eq("status","completed");
- if(filter==="canceladas") ordersQuery=ordersQuery.eq("status","cancelled");
- const totalPages=Math.max(1,Math.ceil(((await ordersQuery).count??0)/100));
- const requestedPage=Number.parseInt(params.pagina??"1",10);
- const page=Number.isInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,totalPages):1;
- const {data:orders,error,count:totalOrders}=await ordersQuery.order("created_at",{ascending:false}).range((page-1)*100,page*100-1);
  const countFor = async (status: "active" | "all" | "completed" | "cancelled") => {
    let builder=supabase.from("orders").select("id",{count:"exact",head:true}).eq("tenant_id",membership.tenant_id);
    if(status==="active") builder=builder.not("status","in","(completed,cancelled)");
@@ -53,6 +44,16 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
    return result.error ? null : result.count ?? 0;
  };
  const [activeCount,allCount,completedCount,cancelledCount]=await Promise.all([countFor("active"),countFor("all"),countFor("completed"),countFor("cancelled")]);
+ const currentCount=filter==="activas"?activeCount:filter==="concluidas"?completedCount:filter==="canceladas"?cancelledCount:allCount;
+ const totalPages=Math.max(1,Math.ceil((currentCount??0)/100));
+ const requestedPage=Number.parseInt(params.pagina??"1",10);
+ const page=Number.isInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,totalPages):1;
+ let ordersQuery=supabase.from("orders").select("id,public_reference,customer_name,customer_phone,fulfillment,delivery_address,customer_note,status,total_minor,currency,created_at,order_items(product_name_snapshot,quantity,line_total_minor)",{count:"exact"}).eq("tenant_id",membership.tenant_id);
+ if(searchTerm) ordersQuery=ordersQuery.or(`public_reference.ilike.%${searchTerm}%,customer_name.ilike.%${searchTerm}%,customer_phone.ilike.%${searchTerm}%`);
+ if(filter==="activas") ordersQuery=ordersQuery.not("status","in","(completed,cancelled)");
+ if(filter==="concluidas") ordersQuery=ordersQuery.eq("status","completed");
+ if(filter==="canceladas") ordersQuery=ordersQuery.eq("status","cancelled");
+ const {data:orders,error,count:totalOrders}=await ordersQuery.order("created_at",{ascending:false}).range((page-1)*100,page*100-1);
  const fmt=(v:string)=>new Date(v).toLocaleString("pt-MZ",{dateStyle:"short",timeStyle:"short"});
  const query=searchTerm.toLocaleLowerCase("pt-MZ");
  const visibleOrders=(orders??[]).filter((o)=>(filter==="todas"||(filter==="activas"&&!["completed","cancelled"].includes(o.status))||(filter==="concluidas"&&o.status==="completed")||(filter==="canceladas"&&o.status==="cancelled"))&&(!query||[o.public_reference,o.customer_name,o.customer_phone].some((value)=>String(value??"").toLocaleLowerCase("pt-MZ").includes(query))));
