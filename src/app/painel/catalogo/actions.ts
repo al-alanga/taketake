@@ -26,10 +26,14 @@ async function getCatalogManager() {
   if (!user) redirect("/acesso?next=/painel/catalogo");
   const { data: membership, error } = await supabase
     .from("memberships").select("tenant_id,role").eq("user_id", user.id)
-    .in("role", ["owner", "manager"]).limit(1).maybeSingle();
-  if (error || !membership) redirect("/painel?erro=sem-permissao");
-  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
-  return { supabase, tenantId: membership.tenant_id as string };
+    .in("role", ["owner", "manager"]);
+  if (error || !membership?.length) redirect("/painel?erro=sem-permissao");
+  for (const candidate of membership) {
+    if (await isTenantOperational(candidate.tenant_id)) {
+      return { supabase, tenantId: candidate.tenant_id as string };
+    }
+  }
+  redirect("/painel?erro=estabelecimento-suspenso");
 }
 
 export async function createCategoryAction(formData: FormData) {
