@@ -7,16 +7,21 @@ import OperationsRefresh from "./operations-refresh";
 
 const statusText:Record<string,string>={accepted:"A preparar",preparing:"Em preparação",ready:"Pronta"};
 
-export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string}>}) {
+export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string;tenant?:string}>}) {
  const params=await searchParams; const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
  if(!user) redirect("/acesso?next=/cozinha");
  const {data:memberships,error}=await supabase.from("memberships").select("tenant_id,role,tenants(name,currency,status)").eq("user_id",user.id);
  if(error||!memberships?.length) redirect("/acesso?erro=permissao");
- const membership=memberships.find(m=>{
+ const eligibleMemberships=memberships.filter(m=>{
    if(!["owner","manager","staff","kitchen"].includes(m.role)) return false;
    const related=Array.isArray(m.tenants)?m.tenants[0]:m.tenants;
    return Boolean(related && ["trial","active"].includes(related.status));
  });
+ const requestedTenant=params.tenant;
+ const membership=requestedTenant
+   ? eligibleMemberships.find(m=>m.tenant_id===requestedTenant)
+   : eligibleMemberships[0];
+ if(!membership && requestedTenant) redirect("/cozinha?erro=permissao");
  if(!membership) {
    const hasKitchenRole=memberships.some(m=>["owner","manager","staff","kitchen"].includes(m.role));
    redirect(hasKitchenRole?"/painel?erro=estabelecimento-suspenso":"/painel?erro=permissao");
