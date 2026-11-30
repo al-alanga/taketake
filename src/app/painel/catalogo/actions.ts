@@ -124,6 +124,23 @@ export async function updateProductStatusAction(formData: FormData) {
   redirect(catalogUrl(tenantId, "sucesso=estado"));
 }
 
+export async function updateCategoryAction(formData: FormData) {
+  const tenantIdRequested = field(formData, "tenantId", 36);
+  const categoryId = field(formData, "categoryId", 36);
+  const name = field(formData, "name", 80);
+  if (!uuidPattern.test(categoryId) || name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name)) {
+    redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
+  }
+  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { data: updated, error } = await supabase.from("categories").update({ name })
+    .eq("id", categoryId).eq("tenant_id", tenantId).select("id").maybeSingle();
+  if (error) redirect(catalogUrl(tenantId, error.code === "23505" ? "erro=categoria-duplicada" : "erro=guardar"));
+  if (!updated) redirect(catalogUrl(tenantId, "erro=guardar"));
+  revalidatePath("/painel/catalogo");
+  revalidatePath("/");
+  redirect(catalogUrl(tenantId, "sucesso=categoria-actualizada"));
+}
+
 export async function toggleCategoryAction(formData: FormData) {
   const tenantIdRequested = field(formData, "tenantId", 36);
   const categoryId = field(formData, "categoryId", 36);
