@@ -46,7 +46,15 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Não foi possível registar a encomenda.");
+      if (!response.ok) {
+        // A 409 means the server refused this attempt (stale catalogue or key
+        // reused with edited data); a fresh submission must receive a new key.
+        if (response.status === 409) {
+          idempotencyKeyRef.current = null;
+          trackingTokenRef.current = null;
+        }
+        throw new Error(data.error || "Não foi possível registar a encomenda.");
+      }
       setResult({ reference: data.reference, totalMinor: data.totalMinor, discountMinor: data.discountMinor ?? 0, trackingUrl: data.trackingUrl });
       idempotencyKeyRef.current = null;
       trackingTokenRef.current = null;
