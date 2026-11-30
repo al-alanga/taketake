@@ -214,3 +214,10 @@ test("order filters and operation controls expose visible keyboard focus", async
   assert.match(source, /\.operations-actions \.btn:focus-visible/);
   assert.match(source, /outline:3px solid/);
 });
+
+test("kitchen queue discloses when active orders exceed the visible 80-ticket limit", async () => {
+  const source = await read("../src/app/cozinha/page.tsx");
+  assert.match(source, /count:"exact"/);
+  assert.match(source, /\.limit\(80\)/);
+  assert.match(source, /A mostrar as 80 encomendas activas mais antigas de \{activeOrderCount\}/);
+});
