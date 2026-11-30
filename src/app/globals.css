@@ -590,3 +590,5 @@ main{overflow:hidden;background:#fff}
 .status-ready{background:#e4f6eb;color:#1f6a3c}
 .status-completed{background:#e8eee9;color:#42564a}
 .status-cancelled{background:#fae9e7;color:#a33830}
+
+.orders-limit-note{width:min(980px,calc(100% - 36px));margin:0 auto 14px;padding:10px 12px;border:1px solid #e8d8a9;border-radius:8px;background:#fff9e9;color:#765a1c;font-size:12px;line-height:1.5}
