@@ -143,9 +143,9 @@ test("failed or rejected order transition RPC never reports success", async () =
 test("merchant workspace keeps daily operations discoverable without duplicating catalog management", async () => {
   const source = await read("../src/app/painel/page.tsx");
   assert.match(source, /Acompanhe as encomendas, coordene a cozinha, actualize o menu/);
-  assert.match(source, /href="\/painel\/encomendas"/);
+  assert.ok(source.includes('href={`/painel/encomendas?tenant=${membership.tenant_id}`}'));
   assert.ok(source.includes('href={`/cozinha?tenant=${membership.tenant_id}`}'));
-  assert.match(source, /href="\/painel\/catalogo"/);
+  assert.ok(source.includes('href={`/painel/catalogo?tenant=${membership.tenant_id}`}'));
   assert.doesNotMatch(source, /<h3>Gestão do catálogo<\/h3>/);
 });
 
