@@ -14,6 +14,7 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +82,7 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
       if (timer) clearTimeout(timer);
       controller?.abort();
     };
-  }, [token]);
+  }, [token, retryVersion]);
 
   return (
     <main className="storefront-state">
@@ -97,10 +98,10 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
           <h3>Artigos</h3>
           <ul>{order.items.map((item, index) => <li key={`${item.name}-${index}`}>{item.quantity} × {item.name} — {money(item.lineTotalMinor, order.currency)}</li>)}</ul>
           <p><small>Actualizado em {new Date(order.updated_at).toLocaleString("pt-MZ")}</small></p>
-          {error && <p role="status">Não foi possível actualizar agora. A próxima tentativa será automática.</p>}
+          {error && <><p role="status">Não foi possível actualizar agora. A próxima tentativa será automática.</p><button className="btn btn-secondary" type="button" onClick={() => setRetryVersion((value) => value + 1)}>Tentar novamente</button></>}
           {!terminalStatuses.has(order.status) && <p><small>O estado é actualizado automaticamente, aproximadamente a cada 15 segundos.</small></p>}
         </section>
-      ) : error ? <p role="alert">{error}</p> : <p>A preparar a consulta da encomenda…</p>}
+      ) : error ? <><p role="alert">{error}</p><button className="btn btn-secondary" type="button" onClick={() => { setLoading(true); setRetryVersion((value) => value + 1); }}>Tentar novamente</button></> : <p>A preparar a consulta da encomenda…</p>}
     </main>
   );
 }
