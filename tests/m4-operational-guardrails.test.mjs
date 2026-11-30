@@ -163,3 +163,13 @@ test("operational screens provide manual refresh and retain automatic refresh", 
   assert.match(source, /disabled=\{isRefreshing\}/);
   assert.match(source, /Actualização automática a cada/);
 });
+
+test("merchant orders screen filters active, completed, cancelled and all orders", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  for (const filter of ["activas", "todas", "concluidas", "canceladas"]) {
+    assert.ok(source.includes(`id:"${filter}"`), `missing ${filter} order filter`);
+  }
+  assert.match(source, /visibleOrders=\(orders\?\?\[\]\)\.filter/);
+  assert.match(source, /aria-label="Filtrar encomendas"/);
+  assert.match(source, /Sem encomendas nesta categoria/);
+});
