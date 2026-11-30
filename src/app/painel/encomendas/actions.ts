@@ -29,7 +29,7 @@ async function authorizedTenant(allowedRoles: string[], requestedTenantId: strin
   return { supabase, membership };
 }
 
-function orderListUrl(tenantId: string, result: "actualizada" | "transicao" | "actualizar", returnPage: number, returnFilter: string, returnQuery: string) {
+function orderListUrl(tenantId: string, result: "actualizada" | "transicao" | "actualizar" | "indisponivel", returnPage: number, returnFilter: string, returnQuery: string) {
   const params = new URLSearchParams({ tenant: tenantId });
   const allowedFilters = ["activas", "todas", "concluidas", "canceladas"];
   if (allowedFilters.includes(returnFilter) && returnFilter !== "activas") params.set("estado", returnFilter);
@@ -61,7 +61,8 @@ export async function updateOrderStatus(formData: FormData) {
     p_tenant_id: membership.tenant_id,
     p_next_status: nextStatus,
   });
-  if (error || changed !== true) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=actualizar` : orderListUrl(membership.tenant_id, "actualizar", returnPage, returnFilter, returnQuery));
+  if (error) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=indisponivel` : orderListUrl(membership.tenant_id, "indisponivel", returnPage, returnFilter, returnQuery));
+  if (changed !== true) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=actualizar` : orderListUrl(membership.tenant_id, "actualizar", returnPage, returnFilter, returnQuery));
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
   if (membership.role === "kitchen") redirect(`/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&actualizada=1`);
