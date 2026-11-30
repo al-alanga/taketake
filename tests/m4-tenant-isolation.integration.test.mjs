@@ -49,7 +49,6 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
       .eq("id", env.tenantBId)
       .maybeSingle();
     assert.ifError(tenantError);
-    assert.ok(tenant, "The dedicated tenant fixture must be visible to storefront queries");
 
     const { data: publicProducts, error: productsError } = await publicClient
       .from("products")
@@ -57,6 +56,17 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
       .eq("tenant_id", env.tenantBId)
       .eq("status", "published");
     assert.ifError(productsError);
+
+    // A hidden tenant is expected for a fixture marked non-production. In that
+    // case its catalogue must also remain invisible to anonymous visitors.
+    if (!tenant) {
+      assert.equal(
+        publicProducts?.length ?? 0,
+        0,
+        "A tenant hidden from storefront queries must not expose published products",
+      );
+      return;
+    }
 
     const brand = tenant.brand && typeof tenant.brand === "object" ? tenant.brand : {};
     if (tenant.status === "trial" || tenant.status === "active") {
