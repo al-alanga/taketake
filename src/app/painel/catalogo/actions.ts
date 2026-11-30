@@ -19,15 +19,6 @@ function isSafeImageUrl(value: string) {
   }
 }
 
-function isSafeImageUrl(value: string) {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
 
 async function getCatalogManager() {
   const supabase = await createClient();
