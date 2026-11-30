@@ -109,7 +109,7 @@ test("application and database enforce the same guarded order state machine", as
   }
   assert.match(migration, /security definer[\s\S]*?set search_path = ''/i);
   const lifecycleMigration = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
-  assert.match(lifecycleMigration, /revoke update \(status, updated_at\)[\s\S]*?from public, anon, authenticated/i);
+  assert.match(lifecycleMigration, /revoke update on table public\.orders from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
   assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/i);
 });
