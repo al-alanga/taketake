@@ -85,6 +85,18 @@ export async function POST(request: NextRequest) {
     return json({ error: "Não foi possível identificar este envio. Actualize o formulário e tente novamente." }, 400);
   }
   const trackingHash = createHash("sha256").update(trackingToken).digest("hex");
+  // Canonical request fingerprint prevents a reused key from silently returning
+  // an old order after the customer edits the cart or checkout details.
+  const requestPayloadHash = createHash("sha256").update(JSON.stringify({
+    slug,
+    customerName,
+    customerPhone,
+    fulfillment,
+    deliveryAddress,
+    customerNote,
+    promotionCode,
+    items: [...items].sort((left, right) => left.productId.localeCompare(right.productId)),
+  })).digest("hex");
   const { data, error } = await supabase.rpc("create_public_order", {
     p_slug: slug,
     p_customer_name: customerName,
