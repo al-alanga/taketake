@@ -250,3 +250,11 @@ test("catalog page distinguishes failed category and product queries from an emp
   assert.match(source, /Os dados não foram alterados/);
   assert.match(source, /href="\/painel\/catalogo">Tentar novamente/);
 });
+
+test("orders page explains invalid input, permission and concurrent transition failures separately", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(source, /Os dados enviados são inválidos/);
+  assert.match(source, /O seu perfil não tem autorização/);
+  assert.match(source, /A transição de estado solicitada não é permitida/);
+  assert.match(source, /A encomenda pode ter sido alterada por outro utilizador/);
+});
