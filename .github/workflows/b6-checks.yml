@@ -6,13 +6,15 @@ on:
     paths:
       - 'src/app/painel/analytics/**'
       - 'src/app/painel/page.tsx'
+      - 'src/app/admin/**'
+      - 'src/app/api/admin/**'
+      - 'src/app/api/billing/**'
       - 'src/app/globals.css'
-      - 'supabase/migrations/20261129060000_b6_tenant_analytics.sql'
-      - 'tests/b6-analytics-contract.test.mjs'
-      - 'tests/sql/m6-loyalty-transactional.sql'
-      - '.github/workflows/b6-checks.yml'
+      - 'supabase/migrations/**'
+      - 'tests/**'
       - 'package.json'
       - 'package-lock.json'
+      - '.github/workflows/b6-checks.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:

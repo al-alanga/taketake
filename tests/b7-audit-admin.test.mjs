@@ -16,7 +16,8 @@ test("B7 audit viewer requires platform admin before privileged access", () => {
 test("B7 audit viewer filters sensitive metadata and is linked from admin home", () => {
   assert.match(page, /password\|secret\|token\|credential\|authorization\|phone\|email\|address\|proof\|key/i);
   assert.match(page, /\/admin\/auditoria/);
-  assert.match(home, /href="\/admin\/auditoria"/);
-  assert.match(home, /href="\/admin\/planos"/);
-  assert.match(home, /href="\/admin\/subscricoes"/);
+  assert.match(home, /const adminLinks = \[/);
+  assert.match(home, /href: "\/admin\/auditoria"/);
+  assert.match(home, /href: "\/admin\/planos"/);
+  assert.match(home, /href: "\/admin\/subscricoes"/);
 });
