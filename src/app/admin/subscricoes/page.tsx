@@ -75,7 +75,7 @@ export default async function PlatformSubscriptionsPage({ searchParams }: Props)
 
   return <main className="workspace-page">
     <PlatformAdminModuleNav />
-    <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">TakeTake<span>.</span></Link></header>
+    <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">Tekateka<span>.</span></Link></header>
     <section className="workspace-welcome"><span className="section-label">B7 · FACTURAÇÃO</span><h1>Planos e subscrições.</h1><p>Consulta central do plano contratado, estado da subscrição e período de serviço. Esta vista é apenas de leitura; pagamentos não confirmados não são tratados como receita.</p></section>
     <section className="workspace-card">
       <div className="workspace-card-heading"><div><span className="section-label">CONTRATOS</span><h2>{total.toLocaleString("pt-MZ")} subscrição(ões)</h2></div><Link className="btn btn-secondary" href="/admin/billing">Rever pagamentos</Link></div>
