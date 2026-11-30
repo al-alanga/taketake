@@ -37,18 +37,24 @@ async function getCatalogManager(requestedTenantId: string) {
   const membership = memberships.find((candidate) => candidate.tenant_id === requestedTenantId);
   if (!membership) redirect(catalogUrl(requestedTenantId, "erro=sem-permissao"));
   if (!(await isTenantOperational(membership.tenant_id))) redirect(catalogUrl(membership.tenant_id, "erro=estabelecimento-suspenso"));
-  return { supabase, tenantId: membership.tenant_id as string };
+  const { data: tenant, error: tenantError } = await supabase.from("tenants").select("slug").eq("id", membership.tenant_id).maybeSingle();
+  if (tenantError || !tenant?.slug) redirect(catalogUrl(membership.tenant_id, "erro=guardar"));
+  return { supabase, tenantId: membership.tenant_id as string, tenantSlug: tenant.slug as string };
+}
+
+function refreshCatalogPaths(tenantSlug: string) {
+  refreshCatalogPaths(tenantSlug);
+  revalidatePath(`/loja/${tenantSlug}`);
 }
 
 export async function createCategoryAction(formData: FormData) {
   const tenantIdRequested = field(formData, "tenantId", 36);
   const name = field(formData, "name", 80);
   if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   const { error } = await supabase.from("categories").insert({ tenant_id: tenantId, name, is_active: true });
   if (error) redirect(catalogUrl(tenantId, error.code === "23505" ? "erro=categoria-duplicada" : "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=categoria"));
 }
 
@@ -66,7 +72,7 @@ export async function createProductAction(formData: FormData) {
   }
   if (imageUrl && !isSafeImageUrl(imageUrl)) redirect(catalogUrl(tenantIdRequested, "erro=imagem"));
   if (categoryId && !uuidPattern.test(categoryId)) redirect(catalogUrl(tenantIdRequested, "erro=produto"));
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   if (categoryId) {
     const { data: category, error: categoryError } = await supabase.from("categories").select("id")
       .eq("id", categoryId).eq("tenant_id", tenantId).eq("is_active", true).maybeSingle();
@@ -77,8 +83,7 @@ export async function createProductAction(formData: FormData) {
     image_url: imageUrl || null, price_minor: Math.round(price * 100), status,
   });
   if (error) redirect(catalogUrl(tenantId, "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=produto"));
 }
 
@@ -97,7 +102,7 @@ export async function updateProductAction(formData: FormData) {
       (categoryId && !uuidPattern.test(categoryId))) {
     redirect(catalogUrl(tenantIdRequested, "erro=produto"));
   }
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   if (categoryId) {
     const { data: category, error } = await supabase.from("categories").select("id")
       .eq("id", categoryId).eq("tenant_id", tenantId).eq("is_active", true).maybeSingle();
@@ -108,8 +113,7 @@ export async function updateProductAction(formData: FormData) {
     price_minor: Math.round(price * 100), updated_at: new Date().toISOString(),
   }).eq("id", productId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=produto-actualizado"));
 }
 
@@ -118,12 +122,11 @@ export async function updateProductStatusAction(formData: FormData) {
   const productId = field(formData, "productId", 36);
   const status = field(formData, "status", 16);
   if (!uuidPattern.test(productId) || !["draft", "published", "archived"].includes(status)) redirect(catalogUrl(tenantIdRequested, "erro=produto"));
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   const { data: updated, error } = await supabase.from("products").update({ status, updated_at: new Date().toISOString() })
     .eq("id", productId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=estado"));
 }
 
@@ -134,13 +137,12 @@ export async function updateCategoryAction(formData: FormData) {
   if (!uuidPattern.test(categoryId) || name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) {
     redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
   }
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   const { data: updated, error } = await supabase.from("categories").update({ name })
     .eq("id", categoryId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error) redirect(catalogUrl(tenantId, error.code === "23505" ? "erro=categoria-duplicada" : "erro=guardar"));
   if (!updated) redirect(catalogUrl(tenantId, "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=categoria-actualizada"));
 }
 
@@ -149,11 +151,10 @@ export async function toggleCategoryAction(formData: FormData) {
   const categoryId = field(formData, "categoryId", 36);
   const activeValue = field(formData, "active", 5);
   if (!uuidPattern.test(categoryId) || !["true", "false"].includes(activeValue)) redirect(catalogUrl(tenantIdRequested, "erro=categoria"));
-  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  const { supabase, tenantId, tenantSlug } = await getCatalogManager(tenantIdRequested);
   const { data: updated, error } = await supabase.from("categories").update({ is_active: activeValue === "true" })
     .eq("id", categoryId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
-  revalidatePath("/painel/catalogo");
-  revalidatePath("/");
+  refreshCatalogPaths(tenantSlug);
   redirect(catalogUrl(tenantId, "sucesso=estado"));
 }
