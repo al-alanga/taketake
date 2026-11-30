@@ -372,3 +372,13 @@ test("database transition RPC independently restricts order mutations to operati
   assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/);
   assert.match(migration, /return v_rows = 1/);
 });
+
+
+test("database transition RPC rejects mutations for suspended or inactive tenants", async () => {
+  const migration = await read("../supabase/migrations/0015_enforce_tenant_lifecycle_on_order_transition.sql");
+  assert.match(migration, /from public\.tenants t[\s\S]*?where t\.id = p_tenant_id/);
+  assert.match(migration, /v_tenant_status is null or v_tenant_status not in \('trial', 'active'\)/);
+  assert.match(migration, /security definer[\s\S]*?set search_path = ''/);
+  assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/);
+  assert.match(migration, /revoke all on function public\.transition_order_status\(uuid, uuid, text\) from public, anon/);
+});
