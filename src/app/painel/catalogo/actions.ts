@@ -54,7 +54,7 @@ export async function createProductAction(formData: FormData) {
   const imageUrl = field(formData, "imageUrl", 500);
   const status = field(formData, "status", 16);
   const price = Number(priceText);
-  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) || /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) || /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
     redirect("/painel/catalogo?erro=produto");
   }
   if (imageUrl && (imageUrl.length > 500 || !isSafeImageUrl(imageUrl))) redirect("/painel/catalogo?erro=imagem");
