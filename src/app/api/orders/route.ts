@@ -149,6 +149,6 @@ export async function POST(request: NextRequest) {
     totalMinor: order.total_minor,
     discountMinor: order.discount_minor,
     trackingToken,
-    trackingUrl: `/loja/${slug}/acompanhar?token=${encodeURIComponent(trackingToken)}`,
+    trackingUrl: `/loja/${slug}/acompanhar#token=${encodeURIComponent(trackingToken)}`,
   }, 201);
 }
