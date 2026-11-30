@@ -43,7 +43,20 @@ export async function createProductAction(formData: FormData) {
     redirect("/painel/catalogo?erro=produto");
   }
   if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 500)) redirect("/painel/catalogo?erro=imagem");
+  if (categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId)) {
+    redirect("/painel/catalogo?erro=produto");
+  }
   const { supabase, tenantId } = await getCatalogManager();
+  if (categoryId) {
+    const { data: category, error: categoryError } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("id", categoryId)
+      .eq("tenant_id", tenantId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (categoryError || !category) redirect("/painel/catalogo?erro=produto");
+  }
   const { error } = await supabase.from("products").insert({
     tenant_id: tenantId,
     category_id: categoryId || null,
@@ -65,8 +78,13 @@ export async function updateProductStatusAction(formData: FormData) {
     redirect("/painel/catalogo?erro=produto");
   }
   const { supabase, tenantId } = await getCatalogManager();
-  const { error } = await supabase.from("products").update({ status, updated_at: new Date().toISOString() }).eq("id", productId).eq("tenant_id", tenantId);
-  if (error) redirect("/painel/catalogo?erro=guardar");
+  const { data: updated, error } = await supabase.from("products")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", productId)
+    .eq("tenant_id", tenantId)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect("/painel/catalogo?erro=guardar");
   revalidatePath("/painel/catalogo");
   redirect("/painel/catalogo?sucesso=estado");
 }
@@ -76,8 +94,13 @@ export async function toggleCategoryAction(formData: FormData) {
   const active = field(formData, "active", 5) === "true";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId)) redirect("/painel/catalogo?erro=categoria");
   const { supabase, tenantId } = await getCatalogManager();
-  const { error } = await supabase.from("categories").update({ is_active: active }).eq("id", categoryId).eq("tenant_id", tenantId);
-  if (error) redirect("/painel/catalogo?erro=guardar");
+  const { data: updated, error } = await supabase.from("categories")
+    .update({ is_active: active })
+    .eq("id", categoryId)
+    .eq("tenant_id", tenantId)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) redirect("/painel/catalogo?erro=guardar");
   revalidatePath("/painel/catalogo");
   redirect("/painel/catalogo?sucesso=estado");
 }
