@@ -59,11 +59,12 @@ begin
 
   -- Lock the tenant row so lifecycle/visibility changes cannot race order creation.
   -- Internal/demo tenants are excluded even when their lifecycle status is trial.
+  -- Resolve and lock the tenant first, but defer lifecycle rejection until
+  -- after idempotency recovery. A committed order must remain recoverable when
+  -- the original HTTP response was lost and the store was suspended meanwhile.
   select * into v_tenant
   from public.tenants t
   where t.slug = trim(p_slug)
-    and t.status in ('trial', 'active')
-    and (t.brand->>'non_production') is distinct from 'true'
   for share;
 
   if not found then
@@ -92,6 +93,22 @@ begin
     end if;
     return query select v_existing.id, v_existing.public_reference, v_existing.total_minor, v_existing.discount_minor;
     return;
+  end if;
+
+  -- Only new orders require an operational, production-eligible storefront.
+  -- Existing idempotent retries above can recover the original committed result.
+  if v_tenant.status not in ('trial', 'active')
+    or (v_tenant.brand->>'non_production') is not distinct from 'true' then
+    raise exception 'store_unavailable' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(p_items) as entry(value)
+    group by lower(entry.value->>'productId')
+    having count(*) > 1
+  ) then
+    raise exception 'duplicate_order_item' using errcode = '22023';
   end if;
 
   -- Validate and lock every product and its category inside this transaction.
@@ -185,11 +202,11 @@ begin
   end if;
 
   insert into public.orders (
-    tenant_id, customer_name, customer_phone, fulfillment, delivery_address,
+    tenant_id, currency, customer_name, customer_phone, fulfillment, delivery_address,
     customer_note, tracking_token_hash, request_key, request_payload_hash, subtotal_minor, delivery_fee_minor,
     discount_minor, promotion_id, total_minor
   ) values (
-    v_tenant.id, trim(p_customer_name), trim(p_customer_phone),
+    v_tenant.id, v_tenant.currency, trim(p_customer_name), trim(p_customer_phone),
     p_fulfillment::public.fulfillment_type,
     nullif(trim(coalesce(p_delivery_address, '')), ''),
     left(trim(coalesce(p_customer_note, '')), 1000),
