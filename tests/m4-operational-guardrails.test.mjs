@@ -125,7 +125,7 @@ test("kitchen role cannot cancel orders or perform lifecycle transitions outside
 test("order updates reject malformed identifiers and invalid target states before calling the RPC", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
   const action = source.slice(source.indexOf("export async function updateOrderStatus"));
-  const idGuard = action.indexOf('if (!/^[0-9a-f-]{36}$/i.test(orderId))');
+  const idGuard = action.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId))');
   const statusGuard = action.indexOf("if (!Object.values(transitions).some");
   const rpcCall = action.indexOf('supabase.rpc("transition_order_status"');
   assert.ok(idGuard >= 0 && statusGuard > idGuard && rpcCall > statusGuard);
@@ -232,7 +232,7 @@ test("merchant order screen defaults invalid status filters safely and tolerates
 test("order status action rejects malformed UUIDs before authorization or database calls", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
   assert.match(source, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}/i);
-  assert.ok(source.indexOf("if (!/^[0-9a-f]{8}") < source.indexOf("authorizedTenant("));
+  assert.ok(source.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8]") < source.indexOf("authorizedTenant("));
 });
 
 
