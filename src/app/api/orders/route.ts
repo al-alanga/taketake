@@ -74,42 +74,10 @@ export async function POST(request: NextRequest) {
   const items = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
   if (items.some((item) => item.quantity > 99)) return json({ error: "A quantidade de um artigo excede o limite." }, 400);
 
-  // Preflight the live catalogue so a stale or manipulated cart cannot
-  // order unpublished products or products whose category was deactivated.
-  // The database RPC remains the transactional authority at order creation.
-  const { data: tenant, error: tenantError } = await supabase.from("tenants")
-    .select("id,brand").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle();
-  if (tenantError) {
-    console.error("Checkout tenant lookup failed:", tenantError.code);
-    return json({ error: "Não foi possível confirmar a disponibilidade da loja." }, 503);
-  }
-  // RLS hides these storefronts from anonymous reads, but this endpoint uses
-  // the service-role key and therefore must enforce the same rule explicitly.
-  // Never allow a hidden/internal tenant to receive public orders via checkout.
-  const tenantBrand = tenant?.brand && typeof tenant.brand === "object" && !Array.isArray(tenant.brand)
-    ? tenant.brand as Record<string, unknown>
-    : {};
-  if (!tenant || tenantBrand.non_production === true || tenantBrand.non_production === "true") {
-    return json({ error: "Esta loja já não está disponível." }, 404);
-  }
-
-  const { data: availableProducts, error: productsError } = await supabase.from("products")
-    .select("id,category_id,categories(is_active)")
-    .eq("tenant_id", tenant.id)
-    .eq("status", "published")
-    .in("id", items.map((item) => item.productId));
-  if (productsError) {
-    console.error("Checkout catalogue validation failed:", productsError.code);
-    return json({ error: "Não foi possível confirmar os artigos. Tente novamente." }, 503);
-  }
-  const availableIds = new Set((availableProducts ?? []).filter((product) => {
-    const category = Array.isArray(product.categories) ? product.categories[0] : product.categories;
-    return !product.category_id || category?.is_active === true;
-  }).map((product) => product.id));
-  if (availableIds.size !== items.length || items.some((item) => !availableIds.has(item.productId))) {
-    return json({ error: "Um ou mais artigos já não estão disponíveis. Actualize o menu e tente novamente." }, 409);
-  }
-
+  // The database RPC is the authoritative, transactional validator for store,
+  // catalogue, category, price, promotion and idempotency. Do not run a
+  // separate preflight here: a retry after a lost response must still be able
+  // to recover the original order even if the catalogue changed meanwhile.
   const idempotencyKey = text(input.idempotencyKey, 36);
   const trackingToken = text(input.trackingToken, 60);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
@@ -143,6 +111,9 @@ export async function POST(request: NextRequest) {
       };
       const reason = error.message.split(/[ :]/)[0];
       return json({ error: promotionMessages[reason] ?? "Não foi possível aplicar a promoção." }, 400);
+    }
+    if (error.code === "22023" && error.message?.startsWith("idempotency_key_conflict")) {
+      return json({ error: "Esta tentativa já foi utilizada com outra identidade. Reinicie o pedido antes de voltar a enviar." }, 409);
     }
     if (["22023", "22003"].includes(error.code)) {
       return json({ error: "Verifique os dados da encomenda e as quantidades." }, 400);
