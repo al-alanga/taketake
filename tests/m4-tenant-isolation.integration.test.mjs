@@ -41,19 +41,45 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     signIn(env.tenantBEmail, env.tenantBPassword),
   ]);
 
-  await t.test("anonymous storefront can still read published catalog", async () => {
+  await t.test("anonymous storefront visibility respects production eligibility", async () => {
     const publicClient = makeClient();
+    const { data: tenant, error: tenantError } = await publicClient
+      .from("tenants")
+      .select("status, brand")
+      .eq("id", env.tenantBId)
+      .maybeSingle();
+    assert.ifError(tenantError);
+    assert.ok(tenant, "The dedicated tenant fixture must be visible to storefront queries");
+
     const { data: publicProducts, error: productsError } = await publicClient
       .from("products")
       .select("tenant_id, status")
       .eq("tenant_id", env.tenantBId)
       .eq("status", "published");
     assert.ifError(productsError);
-    assert.ok(
-      publicProducts?.length > 0,
-      "Anonymous visitors must be able to read the published catalog for an active storefront",
-    );
-    assert.ok(publicProducts.every((row) => row.tenant_id === env.tenantBId && row.status === "published"));
+
+    const brand = tenant.brand && typeof tenant.brand === "object" ? tenant.brand : {};
+    if (tenant.status === "trial" || tenant.status === "active") {
+      if (brand.non_production === true || brand.non_production === "true") {
+        assert.equal(
+          publicProducts?.length ?? 0,
+          0,
+          "Non-production tenants must not expose published products to anonymous visitors",
+        );
+      } else {
+        assert.ok(
+          publicProducts?.length > 0,
+          "Eligible active storefront fixtures must expose their published catalog",
+        );
+        assert.ok(publicProducts.every((row) => row.tenant_id === env.tenantBId && row.status === "published"));
+      }
+    } else {
+      assert.equal(
+        publicProducts?.length ?? 0,
+        0,
+        "Suspended or closed tenants must not expose published products to anonymous visitors",
+      );
+    }
   });
 
   t.after(async () => {
