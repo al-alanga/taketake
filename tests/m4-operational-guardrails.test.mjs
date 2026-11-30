@@ -268,3 +268,19 @@ test("catalog validation rejects control characters, malformed monetary precisio
   assert.match(source, /\\u0000-\\u001f\\u007f/);
   assert.match(source, /!isSafeImageUrl\(imageUrl\)/);
 });
+
+test("catalog validation rejects unsafe image credentials, malformed prices and control characters", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /function isSafeImageUrl\(value: string\)/);
+  assert.match(source, /url\.protocol === "https:"[\s\S]*?!url\.username[\s\S]*?!url\.password/);
+  assert.match(source, /!isSafeImageUrl\(imageUrl\)/);
+  assert.match(source, /priceText\) \|\| !Number\.isFinite\(price\)/);
+  assert.match(source, /u0000-\\\\u001f/);
+});
+
+test("catalog page centralizes loading failures and prevents partial management", async () => {
+  const source = await read("../src/app/painel/catalogo/page.tsx");
+  assert.match(source, /const loadFailed = Boolean\(categoriesError \|\| productsError\)/);
+  assert.match(source, /loadFailed \?/);
+  assert.match(source, /Os dados não foram alterados/);
+});
