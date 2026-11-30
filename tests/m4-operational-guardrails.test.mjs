@@ -234,3 +234,9 @@ test("order status action rejects malformed UUIDs before authorization or databa
   assert.match(source, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}/i);
   assert.ok(source.indexOf("if (!/^[0-9a-f]{8}") < source.indexOf("authorizedTenant("));
 });
+
+
+test("kitchen screen tolerates missing order-item relations without crashing", async () => {
+  const source = await read("../src/app/cozinha/page.tsx");
+  assert.match(source, /\(\(o\.order_items\?\?\[\]\) as \{product_name_snapshot:string;quantity:number\}\[\]\)\.map/);
+});
