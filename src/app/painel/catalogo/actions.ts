@@ -154,5 +154,6 @@ export async function toggleCategoryAction(formData: FormData) {
     .eq("id", categoryId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
   revalidatePath("/painel/catalogo");
+  revalidatePath("/");
   redirect(catalogUrl(tenantId, "sucesso=estado"));
 }
