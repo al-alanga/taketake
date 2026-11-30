@@ -138,6 +138,9 @@ test("M1 team invitation validates role and tenant before inviting or granting m
   assert.ok(validation >= 0 && roleGate > validation);
   assert.ok(serviceCredential > roleGate && tenantLookup > serviceCredential);
   assert.ok(invitation > tenantLookup && membership > invitation);
+  const compensation = teamAction.indexOf("adminClient.auth.admin.deleteUser(invitation.user.id)");
+  assert.ok(compensation > membership, "membership failure must compensate the newly created invitation");
+  assert.match(teamAction, /if \(membershipError\)[\s\S]*?deleteUser\(invitation\.user\.id\)[\s\S]*?convite-associacao/);
   assert.match(teamAction, /uuidPattern\.test\(tenantId\)/);
   assert.match(teamAction, /convite-associacao/);
 });
