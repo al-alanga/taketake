@@ -15,13 +15,39 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
   const [errorMessage, setErrorMessage] = useState("");
   const idempotencyKeyRef = useRef<string | null>(null);
   const trackingTokenRef = useRef<string | null>(null);
+  const attemptStorageKey = `tekateka:checkout-attempt:${slug}`;
+  const clearAttempt = () => {
+    idempotencyKeyRef.current = null;
+    trackingTokenRef.current = null;
+    try { sessionStorage.removeItem(attemptStorageKey); } catch { /* storage may be unavailable */ }
+  };
   const getAttempt = () => {
-    if (!idempotencyKeyRef.current) {
+    if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
+      try {
+        const saved = sessionStorage.getItem(attemptStorageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as { idempotencyKey?: unknown; trackingToken?: unknown };
+          if (typeof parsed.idempotencyKey === "string" && typeof parsed.trackingToken === "string"
+            && /^[0-9a-f-]{36}$/i.test(parsed.idempotencyKey)
+            && /^[A-Za-z0-9_-]{40,60}$/.test(parsed.trackingToken)) {
+            idempotencyKeyRef.current = parsed.idempotencyKey;
+            trackingTokenRef.current = parsed.trackingToken;
+          }
+        }
+      } catch { /* start a fresh attempt if session storage is unavailable */ }
+    }
+    if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
       idempotencyKeyRef.current = crypto.randomUUID();
       const bytes = crypto.getRandomValues(new Uint8Array(32));
       trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      try {
+        sessionStorage.setItem(attemptStorageKey, JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
+          trackingToken: trackingTokenRef.current,
+        }));
+      } catch { /* in-memory retry remains available */ }
     }
-    return { idempotencyKey: idempotencyKeyRef.current, trackingToken: trackingTokenRef.current! };
+    return { idempotencyKey: idempotencyKeyRef.current, trackingToken: trackingTokenRef.current };
   };
   const [form, setForm] = useState({ customerName: "", customerPhone: "", fulfillment: "pickup", deliveryAddress: "", customerNote: "", promotionCode: "" });
   const items = useMemo(() => products.filter((p) => cart[p.id]).map((p) => ({ ...p, quantity: cart[p.id] })), [products, cart]);
@@ -50,14 +76,12 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
         // A 409 means the server refused this attempt (stale catalogue or key
         // reused with edited data); a fresh submission must receive a new key.
         if (response.status === 409) {
-          idempotencyKeyRef.current = null;
-          trackingTokenRef.current = null;
+          clearAttempt();
         }
         throw new Error(data.error || "Não foi possível registar a encomenda.");
       }
       setResult({ reference: data.reference, totalMinor: data.totalMinor, discountMinor: data.discountMinor ?? 0, trackingUrl: data.trackingUrl });
-      idempotencyKeyRef.current = null;
-      trackingTokenRef.current = null;
+      clearAttempt();
       setCart({});
       setStatus("success");
     } catch (error) {
