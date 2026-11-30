@@ -11,7 +11,7 @@ export default async function KitchenPage({searchParams}:{searchParams:Promise<{
  const params=await searchParams; const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
  if(!user) redirect("/acesso?next=/cozinha");
  const {data:memberships,error}=await supabase.from("memberships").select("tenant_id,role,tenants(name,currency,status)").eq("user_id",user.id);
- if(error) redirect("/cozinha?erro=indisponivel");
+ if(error) redirect(`/cozinha?${params.tenant ? `tenant=${encodeURIComponent(params.tenant)}&` : ""}erro=indisponivel`);
  if(!memberships?.length) redirect("/acesso?erro=permissao");
  const eligibleMemberships=memberships.filter(m=>{
    if(!["owner","manager","staff","kitchen"].includes(m.role)) return false;
@@ -22,7 +22,7 @@ export default async function KitchenPage({searchParams}:{searchParams:Promise<{
  const membership=requestedTenant
    ? eligibleMemberships.find(m=>m.tenant_id===requestedTenant)
    : eligibleMemberships[0];
- if(!membership && requestedTenant) redirect(`/cozinha?tenant=${encodeURIComponent(requestedTenant)}&erro=permissao`);
+ if(!membership && requestedTenant) redirect(`/cozinha?tenant=${encodeURIComponent(requestedTenant)}${params.pagina ? `&pagina=${encodeURIComponent(params.pagina)}` : ""}&erro=permissao`);
  if(!membership) {
    const hasKitchenRole=memberships.some(m=>["owner","manager","staff","kitchen"].includes(m.role));
    redirect(hasKitchenRole?"/painel?erro=estabelecimento-suspenso":"/painel?erro=permissao");
