@@ -110,7 +110,12 @@ export async function POST(request: NextRequest) {
     return json({ error: "Um ou mais artigos já não estão disponíveis. Actualize o menu e tente novamente." }, 409);
   }
 
-  const trackingToken = randomBytes(32).toString("base64url");
+  const idempotencyKey = text(input.idempotencyKey, 36);
+  const trackingToken = text(input.trackingToken, 60);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
+    || !/^[A-Za-z0-9_-]{40,60}$/.test(trackingToken)) {
+    return json({ error: "Não foi possível identificar este envio. Actualize o formulário e tente novamente." }, 400);
+  }
   const trackingHash = createHash("sha256").update(trackingToken).digest("hex");
   const { data, error } = await supabase.rpc("create_public_order", {
     p_slug: slug,
@@ -122,6 +127,7 @@ export async function POST(request: NextRequest) {
     p_items: items,
     p_tracking_token_hash: trackingHash,
     p_promotion_code: promotionCode || null,
+    p_request_key: idempotencyKey,
   });
   if (error) {
     console.error("Public checkout failed:", error.code);
