@@ -138,3 +138,12 @@ test("failed or rejected order transition RPC never reports success", async () =
   assert.match(source, /if \(error \|\| changed !== true\) redirect\("\/painel\/encomendas\?erro=actualizar"\)/);
   assert.ok(source.indexOf("if (error || changed !== true)") < source.indexOf('redirect(membership.role === "kitchen"'));
 });
+
+test("merchant workspace keeps daily operations discoverable without duplicating catalog management", async () => {
+  const source = await read("../src/app/painel/page.tsx");
+  assert.match(source, /Acompanhe as encomendas, coordene a cozinha, actualize o menu/);
+  assert.match(source, /href="\/painel\/encomendas"/);
+  assert.match(source, /href="\/cozinha"/);
+  assert.match(source, /href="\/painel\/catalogo"/);
+  assert.doesNotMatch(source, /<h3>Gestão do catálogo<\/h3>/);
+});
