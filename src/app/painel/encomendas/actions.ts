@@ -22,9 +22,9 @@ async function authorizedTenant(allowedRoles: string[], requestedTenantId: strin
   if (error || !memberships?.length) redirect("/acesso?erro=permissao");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) redirect("/painel/encomendas?erro=dados");
   const eligible = memberships.filter((row) => row.tenant_id === requestedTenantId && allowedRoles.includes(row.role));
-  if (!eligible.length) redirect("/painel?erro=permissao");
+  if (!eligible.length) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenantId)}&erro=permissao`);
   const membership = eligible[0];
-  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
+  if (!(await isTenantOperational(membership.tenant_id))) redirect(`/painel/encomendas?tenant=${membership.tenant_id}&erro=estabelecimento-suspenso`);
   return { supabase, membership };
 }
 
@@ -35,17 +35,17 @@ export async function updateOrderStatus(formData: FormData) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) redirect("/painel/encomendas?erro=dados");
   const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"], tenantId);
   if (!Object.values(transitions).some((statuses) => statuses.includes(nextStatus))) {
-    redirect("/painel/encomendas?erro=transicao");
+    redirect(`/painel/encomendas?tenant=${membership.tenant_id}&erro=transicao`);
   }
   if (membership.role === "kitchen" && !["preparing", "ready"].includes(nextStatus)) {
-    redirect("/cozinha?erro=permissao");
+    redirect(`/cozinha?tenant=${membership.tenant_id}&erro=permissao`);
   }
   const { data: changed, error } = await supabase.rpc("transition_order_status", {
     p_order_id: orderId,
     p_tenant_id: membership.tenant_id,
     p_next_status: nextStatus,
   });
-  if (error || changed !== true) redirect("/painel/encomendas?erro=actualizar");
+  if (error || changed !== true) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&erro=actualizar` : `/painel/encomendas?tenant=${membership.tenant_id}&erro=actualizar`);
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
   redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&actualizada=1` : `/painel/encomendas?tenant=${membership.tenant_id}&actualizada=1`);
