@@ -247,7 +247,7 @@ test("order status changes go through the database transition guard", async () =
   const lifecycleMigration = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
   assert.match(action, /rpc\("transition_order_status"/);
   assert.doesNotMatch(action, /from\("orders"\)\.update\(/);
-  assert.match(lifecycleMigration, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
+  assert.match(lifecycleMigration, /revoke update on table public\.orders from public, anon, authenticated/i);
   assert.match(migration, /security definer/i);
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /auth\.uid\(\)/);
@@ -266,7 +266,7 @@ test("API grants remain least-privilege after migrations 0013–0015", async () 
 
   assert.match(grants, /grant select on table public\.tenants, public\.products, public\.categories to anon/i);
   assert.match(grants, /revoke all privileges on table[\s\S]*?from public, anon, authenticated/i);
-  assert.match(lifecycle, /revoke update \(status, updated_at\) on table public\.orders from public, anon, authenticated/i);
+  assert.match(lifecycle, /revoke update on table public\.orders from public, anon, authenticated/i);
   assert.match(lifecycle, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
   assert.match(backend, /grant select, insert, update, delete on table[\s\S]*?to service_role/i);
   assert.match(backend, /revoke truncate, references, trigger[\s\S]*?from service_role/i);
