@@ -150,6 +150,9 @@ begin
       end if;
     end if;
 
+    if (v_product.price_minor::numeric * v_qty) > 2000000000 then
+      raise exception 'order_total_too_large' using errcode = '22003';
+    end if;
     v_subtotal := v_subtotal + (v_product.price_minor::numeric * v_qty);
     if v_subtotal > 2000000000 then
       raise exception 'order_total_too_large' using errcode = '22003';
@@ -236,7 +239,7 @@ begin
       unit_price_minor, quantity, line_total_minor
     ) values (
       v_order_id, v_tenant.id, v_product.id, v_product.name,
-      v_product.price_minor, v_qty, v_product.price_minor * v_qty
+      v_product.price_minor, v_qty, (v_product.price_minor::numeric * v_qty)::integer
     );
   end loop;
 
