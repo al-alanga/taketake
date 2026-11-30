@@ -10,15 +10,28 @@ function response(body: Record<string, unknown>, status: number) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
 }
 
-export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get("token") ?? "";
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return response({ error: "Ligação de acompanhamento inválida." }, 400);
+export async function POST(request: NextRequest) {
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return response({ error: "O pedido deve ser enviado em formato JSON." }, 415);
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 4096) return response({ error: "O pedido excede o tamanho permitido." }, 413);
+
+  let body: unknown;
+  try {
+    const rawBody = await request.text();
+    if (rawBody.length > 4096) return response({ error: "O pedido excede o tamanho permitido." }, 413);
+    body = JSON.parse(rawBody);
+  } catch {
+    return response({ error: "Pedido inválido." }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return response({ error: "Pedido inválido." }, 400);
+  const token = (body as Record<string, unknown>).token;
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) return response({ error: "Ligação de acompanhamento inválida." }, 400);
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return response({ error: "A consulta de encomendas não está configurada." }, 503);
 
-  // Use the right-most valid address: proxies append their observed client address.
-  // Never trust x-real-ip, which may be supplied by the caller.
   const forwarded = request.headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()) ?? [];
   const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0);
   if (!sourceIp) return response({ error: "Não foi possível validar a origem da consulta." }, 503);
