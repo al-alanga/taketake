@@ -40,7 +40,8 @@ begin
     or p_fulfillment not in ('pickup', 'delivery')
     or (p_fulfillment = 'delivery' and length(trim(coalesce(p_delivery_address, ''))) < 5)
     or p_tracking_token_hash is null
-    or p_tracking_token_hash !~ '^[0-9a-f]{64}
+    or p_tracking_token_hash !~ '^[0-9a-f]{64}$'
+    or p_items is null
     or jsonb_typeof(p_items) is distinct from 'array' then
     raise exception 'invalid_order_input' using errcode = '22023';
   end if;
