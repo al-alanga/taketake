@@ -48,5 +48,5 @@ export async function updateOrderStatus(formData: FormData) {
   if (error || changed !== true) redirect("/painel/encomendas?erro=actualizar");
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
-  redirect(membership.role === "kitchen" ? "/cozinha?actualizada=1" : "/painel/encomendas?actualizada=1");
+  redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&actualizada=1` : `/painel/encomendas?tenant=${membership.tenant_id}&actualizada=1`);
 }
