@@ -90,6 +90,11 @@ export async function inviteTeamMemberAction(formData: FormData) {
   });
   if (inviteError || !invitation.user) redirect("/admin?erro=convite-envio");
   const { error: membershipError } = await adminClient.from("memberships").upsert({ tenant_id: tenantId, user_id: invitation.user.id, role }, { onConflict: "tenant_id,user_id" });
-  if (membershipError) redirect("/admin?erro=convite-associacao");
+  if (membershipError) {
+    // Avoid leaving a newly invited account without its requested tenant membership.
+    const { error: cleanupError } = await adminClient.auth.admin.deleteUser(invitation.user.id);
+    if (cleanupError) console.error("Team invitation cleanup failed:", cleanupError.code ?? "unknown");
+    redirect("/admin?erro=convite-associacao");
+  }
   redirect("/admin?convite=1");
 }
