@@ -314,3 +314,17 @@ test("product price validation accepts decimal precision with a literal decimal 
   const source = await read("../src/app/painel/catalogo/actions.ts");
   assert.ok(source.includes('/^(?:\\d+)(?:\\.\\d{1,2})?$/'));
 });
+
+
+test("order mutations are bound to the exact tenant selected by the operational workspace", async () => {
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const kitchen = await read("../src/app/cozinha/page.tsx");
+  assert.match(action, /const tenantId = String\(formData\.get\("tenantId"\) \?\? ""\)/);
+  assert.match(action, /authorizedTenant\(\["owner", "manager", "staff", "kitchen"\], tenantId\)/);
+  assert.match(action, /row\.tenant_id === requestedTenantId && allowedRoles\.includes\(row\.role\)/);
+  assert.match(action, /if \(!\(await isTenantOperational\(membership\.tenant_id\)\)\)/);
+  assert.match(orders, /name="tenantId" value=\{membership\.tenant_id\}/);
+  assert.match(kitchen, /name="tenantId" value=\{membership\.tenant_id\}/);
+  assert.doesNotMatch(action, /for \(const membership of eligible\)/);
+});
