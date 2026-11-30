@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PlatformAdminModuleNav from "../PlatformAdminModuleNav";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -39,6 +40,7 @@ export default async function PlatformSubscriptionsPage({ searchParams }: Props)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return <main className="workspace-page">
+    <PlatformAdminModuleNav />
     <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link></header>
     <section className="workspace-welcome"><span className="section-label">B7 · FACTURAÇÃO</span><h1>Planos e subscrições.</h1><p className="auth-alert" role="alert">Consulta administrativa indisponível: falta configuração segura no servidor.</p></section>
   </main>;
@@ -72,6 +74,7 @@ export default async function PlatformSubscriptionsPage({ searchParams }: Props)
   };
 
   return <main className="workspace-page">
+    <PlatformAdminModuleNav />
     <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">TakeTake<span>.</span></Link></header>
     <section className="workspace-welcome"><span className="section-label">B7 · FACTURAÇÃO</span><h1>Planos e subscrições.</h1><p>Consulta central do plano contratado, estado da subscrição e período de serviço. Esta vista é apenas de leitura; pagamentos não confirmados não são tratados como receita.</p></section>
     <section className="workspace-card">
