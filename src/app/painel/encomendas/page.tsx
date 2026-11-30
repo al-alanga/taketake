@@ -24,7 +24,7 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  const membership=requestedTenant
    ? eligibleMemberships.find((m)=>m.tenant_id===requestedTenant)
    : eligibleMemberships[0];
- if(!membership && requestedTenant) redirect("/painel/encomendas?erro=permissao");
+ if(!membership && requestedTenant) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenant)}&erro=permissao`);
  if(!membership) {
    const hasOperationsRole=memberships.some((m)=>["owner","manager","staff"].includes(m.role));
    redirect(hasOperationsRole?"/painel?erro=estabelecimento-suspenso":"/cozinha");
