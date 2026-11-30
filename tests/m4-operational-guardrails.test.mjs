@@ -181,3 +181,10 @@ test("merchant can search orders by reference, customer name or phone within the
   assert.match(source, /o\.public_reference,o\.customer_name,o\.customer_phone/);
   assert.match(source, /Altere a pesquisa ou limpe o termo/);
 });
+
+test("merchant order status badges have distinct visual states", async () => {
+  const source = await read("../src/app/globals.css");
+  for (const status of ["received", "accepted", "preparing", "ready", "completed", "cancelled"]) {
+    assert.match(source, new RegExp(`\\.status-${status}\\{`), `missing visual status for ${status}`);
+  }
+});
