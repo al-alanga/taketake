@@ -297,3 +297,20 @@ test("catalog manager searches every eligible membership until an operational te
   assert.match(source, /isTenantOperational\(candidate\.tenant_id\)/);
   assert.match(source, /return \{ supabase, tenantId: candidate\.tenant_id as string \}/);
 });
+
+
+test("order and kitchen workspaces select an operational membership instead of blindly taking the first", async () => {
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const kitchen = await read("../src/app/cozinha/page.tsx");
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(orders, /memberships\.find\(\(m\)=>\s*\{/);
+  assert.match(kitchen, /memberships\.find\(m=>\s*\{/);
+  assert.match(action, /const eligible = memberships\.filter/);
+  assert.match(action, /for \(const membership of eligible\)/);
+  assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
+});
+
+test("product price validation accepts decimal precision with a literal decimal point", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.ok(source.includes('/^(?:\\d+)(?:\\.\\d{1,2})?$/'));
+});
