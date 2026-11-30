@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
         cookiesToSet: Array<{
           name: string;
           value: string;
-          options: Parameters<typeof request.cookies.set>[2];
+          options: CookieOptions;
         }>,
       ) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
