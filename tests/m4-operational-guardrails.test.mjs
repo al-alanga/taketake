@@ -112,3 +112,29 @@ test("application and database enforce the same guarded order state machine", as
   assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
   assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/i);
 });
+
+test("kitchen role cannot cancel orders or perform lifecycle transitions outside preparation", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  const kitchenGuard = source.indexOf('if (membership.role === "kitchen"');
+  const rpcCall = source.indexOf('supabase.rpc("transition_order_status"');
+  assert.ok(kitchenGuard >= 0 && rpcCall > kitchenGuard, "kitchen role guard must run before the database mutation");
+  assert.match(source.slice(kitchenGuard, rpcCall), /!\["preparing", "ready"\]\.includes\(nextStatus\)/);
+  assert.match(source.slice(kitchenGuard, rpcCall), /redirect\("\/cozinha\?erro=permissao"\)/);
+});
+
+test("order updates reject malformed identifiers and invalid target states before calling the RPC", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  const action = source.slice(source.indexOf("export async function updateOrderStatus"));
+  const idGuard = action.indexOf('if (!/^[0-9a-f-]{36}$/i.test(orderId))');
+  const statusGuard = action.indexOf("if (!Object.values(transitions).some");
+  const rpcCall = action.indexOf('supabase.rpc("transition_order_status"');
+  assert.ok(idGuard >= 0 && statusGuard > idGuard && rpcCall > statusGuard);
+  assert.match(action.slice(idGuard, statusGuard), /redirect\("\/painel\/encomendas\?erro=dados"\)/);
+  assert.match(action.slice(statusGuard, rpcCall), /redirect\("\/painel\/encomendas\?erro=transicao"\)/);
+});
+
+test("failed or rejected order transition RPC never reports success", async () => {
+  const source = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(source, /if \(error \|\| changed !== true\) redirect\("\/painel\/encomendas\?erro=actualizar"\)/);
+  assert.ok(source.indexOf("if (error || changed !== true)") < source.indexOf('redirect(membership.role === "kitchen"'));
+});
