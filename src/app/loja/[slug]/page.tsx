@@ -21,7 +21,17 @@ export default async function StorefrontPage({ params }: { params: Promise<{ slu
   }
 
   const { data: tenant, error } = await supabase.from("tenants").select("id,name,slug,status,currency,brand").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle<Tenant>();
-  if (error || !tenant) notFound();
+  if (error) {
+    return (
+      <main className="storefront-state">
+        <Link href="/" className="storefront-wordmark">TakeTake<span>.</span></Link>
+        <h1>Loja temporariamente indisponível</h1>
+        <p>Não foi possível confirmar a disponibilidade deste estabelecimento. Tente novamente mais tarde.</p>
+        <Link className="btn btn-secondary" href={`/loja/${slug}`}>Tentar novamente</Link>
+      </main>
+    );
+  }
+  if (!tenant) notFound();
 
   const [categoryResult, productResult] = await Promise.all([
     supabase.from("categories").select("id,name,sort_order").eq("tenant_id", tenant.id).eq("is_active", true).order("sort_order").returns<Category[]>(),
