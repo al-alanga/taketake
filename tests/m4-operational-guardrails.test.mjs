@@ -259,3 +259,12 @@ test("orders page explains invalid input, permission and concurrent transition f
   assert.match(source, /A transição de estado solicitada não é permitida/);
   assert.match(source, /A encomenda pode ter sido alterada por outro utilizador/);
 });
+
+test("catalog validation rejects control characters, malformed monetary precision and credentialed image URLs", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /function isSafeImageUrl\(value: string\)/);
+  assert.match(source, /url\.protocol === "https:"[\s\S]*?!url\.username[\s\S]*?!url\.password/);
+  assert.match(source, /!\/\^\(\?:\\\\d\+\)\(\?:\\\\\.\\\\d\{1,2\}\)\?\$\//);
+  assert.match(source, /\\u0000-\\u001f\\u007f/);
+  assert.match(source, /!isSafeImageUrl\(imageUrl\)/);
+});
