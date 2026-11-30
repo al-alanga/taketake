@@ -12,7 +12,7 @@ const transitions: Record<string, string[]> = {
   ready: ["completed", "cancelled"],
 };
 
-async function authorizedTenant(allowedRoles: string[]) {
+async function authorizedTenant(allowedRoles: string[], requestedTenantId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/encomendas");
@@ -20,19 +20,20 @@ async function authorizedTenant(allowedRoles: string[]) {
     .select("tenant_id,role,tenants(slug,name,status)")
     .eq("user_id", user.id);
   if (error || !memberships?.length) redirect("/acesso?erro=permissao");
-  const eligible = memberships.filter((row) => allowedRoles.includes(row.role));
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) redirect("/painel/encomendas?erro=dados");
+  const eligible = memberships.filter((row) => row.tenant_id === requestedTenantId && allowedRoles.includes(row.role));
   if (!eligible.length) redirect("/painel?erro=permissao");
-  for (const membership of eligible) {
-    if (await isTenantOperational(membership.tenant_id)) return { supabase, membership };
-  }
-  redirect("/painel?erro=estabelecimento-suspenso");
+  const membership = eligible[0];
+  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
+  return { supabase, membership };
 }
 
 export async function updateOrderStatus(formData: FormData) {
   const orderId = String(formData.get("orderId") ?? "");
   const nextStatus = String(formData.get("nextStatus") ?? "");
+  const tenantId = String(formData.get("tenantId") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) redirect("/painel/encomendas?erro=dados");
-  const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"]);
+  const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"], tenantId);
   if (!Object.values(transitions).some((statuses) => statuses.includes(nextStatus))) {
     redirect("/painel/encomendas?erro=transicao");
   }
