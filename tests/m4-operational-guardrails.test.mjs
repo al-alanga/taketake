@@ -198,6 +198,6 @@ test("merchant order history discloses when the 100-order page limit hides older
 
 test("changing order status filters preserves the current search term", async () => {
   const source = await read("../src/app/painel/encomendas/page.tsx");
-  assert.match(source, /encodeURIComponent\\(params\\.q\\?\\?\"\"\\)/);
-  assert.match(source, /query\\?`&q=/);
+  assert.ok(source.includes('encodeURIComponent(params.q??"" )') || source.includes('encodeURIComponent(params.q??"")'));
+  assert.ok(source.includes('query?`&q=${encodeURIComponent'));
 });
