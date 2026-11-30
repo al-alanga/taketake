@@ -15,6 +15,8 @@ const errors: Record<string, string> = {
   produto: "Verifique o nome, preço e estado do produto.",
   imagem: "A imagem deve usar um endereço HTTPS válido.",
   guardar: "Não foi possível guardar as alterações. Verifique os dados e tente novamente.",
+  "sem-permissao": "O seu perfil não tem autorização para gerir o catálogo deste estabelecimento.",
+  "estabelecimento-suspenso": "O catálogo está bloqueado porque o estabelecimento está suspenso ou inactivo.",
 };
 const successes: Record<string, string> = { categoria: "Categoria criada.", produto: "Produto guardado.", "produto-actualizado": "Alterações do produto guardadas.", "categoria-actualizada": "Nome da categoria actualizado.", estado: "Estado actualizado." };
 const money = (value: number) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: "MZN" }).format(value / 100);
