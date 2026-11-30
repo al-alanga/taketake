@@ -61,12 +61,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
         <p>Consulte o plano, o estado da subscrição e o histórico de pagamentos do seu estabelecimento.</p>
         <Link className="btn btn-primary" href={`/painel/faturacao?tenant=${membership.tenant_id}`}>Consultar faturação <span aria-hidden="true">→</span></Link>
       </section>
-      {operational && <section className="workspace-card">
+      {operational && ["owner", "manager"].includes(membership.role) && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">CLIENTES E RETENÇÃO</span><h2>Fidelização e promoções</h2></div><span className="workspace-status">M6</span></div>
         <p>Consulte clientes e pontos gerados pelas encomendas, crie campanhas promocionais e controle os limites de utilização.</p>
         <Link className="btn btn-primary" href={`/painel/fidelizacao?tenant=${membership.tenant_id}`}>Gerir fidelização <span aria-hidden="true">→</span></Link>
       </section>}
-      {operational && <section className="workspace-card">
+      {operational && ["owner", "manager"].includes(membership.role) && <section className="workspace-card">
         <div className="workspace-card-heading"><div><span className="section-label">DESEMPENHO</span><h2>Analytics do estabelecimento</h2></div><span className="workspace-status">B6</span></div>
         <p>Acompanhe vendas concluídas, ticket médio, cancelamentos, produtos mais vendidos e resultados da fidelização.</p>
         <Link className="btn btn-primary" href={`/painel/analytics?tenant=${membership.tenant_id}`}>Ver analytics <span aria-hidden="true">→</span></Link>
