@@ -240,3 +240,13 @@ test("kitchen screen tolerates missing order-item relations without crashing", a
   const source = await read("../src/app/cozinha/page.tsx");
   assert.match(source, /\(\(o\.order_items\?\?\[\]\) as \{product_name_snapshot:string;quantity:number\}\[\]\)\.map/);
 });
+
+test("catalog page distinguishes failed category and product queries from an empty catalog", async () => {
+  const source = await read("../src/app/painel/catalogo/page.tsx");
+  assert.match(source, /const categoriesError = categoryResult\.error/);
+  assert.match(source, /const productsError = productResult\.error/);
+  assert.match(source, /categoriesError \|\| productsError/);
+  assert.match(source, /Não foi possível carregar todo o catálogo/);
+  assert.match(source, /Os dados não foram alterados/);
+  assert.match(source, /href="\/painel\/catalogo">Tentar novamente/);
+});
