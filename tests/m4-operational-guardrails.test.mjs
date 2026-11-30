@@ -284,3 +284,16 @@ test("catalog page centralizes loading failures and prevents partial management"
   assert.match(source, /loadFailed \?/);
   assert.match(source, /Os dados não foram alterados/);
 });
+
+test("catalog prices accept one or two decimal places and reject malformed precision", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /\(\?:\\\.\\d\{1,2\}\)/);
+  assert.match(source, /price > 10000000/);
+});
+
+test("catalog manager searches every eligible membership until an operational tenant is found", async () => {
+  const source = await read("../src/app/painel/catalogo/actions.ts");
+  assert.match(source, /\.in\("role", \["owner", "manager"\]\);[\s\S]*?for \(const candidate of membership\)/);
+  assert.match(source, /isTenantOperational\(candidate\.tenant_id\)/);
+  assert.match(source, /return \{ supabase, tenantId: candidate\.tenant_id as string \}/);
+});
