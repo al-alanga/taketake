@@ -48,7 +48,17 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
           signal: controller.signal,
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Não foi possível consultar a encomenda.");
+        if (!response.ok) {
+          const message = data.error || "Não foi possível consultar a encomenda.";
+          if (response.status === 400 || response.status === 404) {
+            if (active) {
+              setError(message);
+              setLoading(false);
+            }
+            return;
+          }
+          throw new Error(message);
+        }
         if (!active) return;
         const nextOrder = data.order as Order;
         setOrder(nextOrder);
