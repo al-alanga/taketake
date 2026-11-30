@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PlatformAdminModuleNav from "../PlatformAdminModuleNav";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -17,11 +18,13 @@ export default async function PlatformPlansPage({ searchParams }: Props) {
   if (roleError || !admin) redirect("/acesso?erro=sem-permissao");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return <main className="workspace-page"><header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link></header><section className="workspace-welcome"><h1>Planos da plataforma.</h1><p className="auth-alert" role="alert">Configuração segura do servidor indisponível.</p></section></main>;
+  if (!url || !key) return <main className="workspace-page">
+    <PlatformAdminModuleNav /><header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link></header><section className="workspace-welcome"><h1>Planos da plataforma.</h1><p className="auth-alert" role="alert">Configuração segura do servidor indisponível.</p></section></main>;
   const adminClient = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data, error } = await adminClient.from("subscription_plans").select("code,name,amount_minor,currency,interval_months,features,is_active,created_at,updated_at").order("amount_minor");
   const plans = (data ?? []) as Plan[];
   return <main className="workspace-page">
+    <PlatformAdminModuleNav />
     <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">TakeTake<span>.</span></Link></header>
     <section className="workspace-welcome"><span className="section-label">B7 · FACTURAÇÃO</span><h1>Planos da plataforma.</h1><p>Actualize nome comercial, preço, intervalo de cobrança e disponibilidade. O código do plano e as funcionalidades mantêm-se estáveis para não quebrar subscrições existentes.</p></section>
     <section className="workspace-card">
