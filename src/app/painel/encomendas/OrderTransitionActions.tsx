@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormStatus } from "react-dom";
 import { updateOrderStatus } from "./actions";
 
 const labels: Record<string, string> = {
@@ -15,6 +16,11 @@ type Props = {
   tenantId: string;
   allowedStatuses: string[];
 };
+
+function TransitionButton({ status }: { status: string }) {
+  const { pending } = useFormStatus();
+  return <button className={status === "cancelled" ? "btn btn-secondary" : "btn btn-primary"} type="submit" disabled={pending}>{pending ? "A actualizar…" : labels[status] ?? status}</button>;
+}
 
 export default function OrderTransitionActions({ orderId, tenantId, allowedStatuses }: Props) {
   return (
@@ -32,9 +38,7 @@ export default function OrderTransitionActions({ orderId, tenantId, allowedStatu
           <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="tenantId" value={tenantId} />
           <input type="hidden" name="nextStatus" value={status} />
-          <button className={status === "cancelled" ? "btn btn-secondary" : "btn btn-primary"} type="submit">
-            {labels[status] ?? status}
-          </button>
+          <TransitionButton status={status} />
         </form>
       ))}
     </div>
