@@ -30,6 +30,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const tenantValue = membership.tenants;
   const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
   const operational = !!tenant && ["trial", "active"].includes(tenant.status);
+  const canManageOrders = ["owner", "manager", "staff"].includes(membership.role);
+  const canUseKitchen = ["owner", "manager", "staff", "kitchen"].includes(membership.role);
+  const canManageCatalog = ["owner", "manager"].includes(membership.role);
   const availableTenants = eligibleMemberships.map((item) => ({
     id: item.tenant_id,
     role: item.role,
@@ -48,9 +51,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
         <div className="workspace-card-heading"><div><span className="section-label">OPERAÇÃO DIÁRIA</span><h2>Gerir o serviço de hoje</h2></div><span className="workspace-status">M2</span></div>
         <p>Comece pelas encomendas do dia, acompanhe a preparação na cozinha ou actualize os produtos e preços do menu.</p>
         <div className="operations-actions">
-          <Link className="btn btn-primary" href={`/painel/encomendas?tenant=${membership.tenant_id}`}>Abrir encomendas <span aria-hidden="true">→</span></Link>
-          <Link className="btn btn-secondary" href={`/cozinha?tenant=${membership.tenant_id}`}>Abrir ecrã da cozinha <span aria-hidden="true">→</span></Link>
-          <Link className="btn btn-secondary" href={`/painel/catalogo?tenant=${membership.tenant_id}`}>Actualizar catálogo <span aria-hidden="true">→</span></Link>
+          {canManageOrders && <Link className="btn btn-primary" href={`/painel/encomendas?tenant=${membership.tenant_id}`}>Abrir encomendas <span aria-hidden="true">→</span></Link>}
+          {canUseKitchen && <Link className="btn btn-secondary" href={`/cozinha?tenant=${membership.tenant_id}`}>Abrir ecrã da cozinha <span aria-hidden="true">→</span></Link>}
+          {canManageCatalog && <Link className="btn btn-secondary" href={`/painel/catalogo?tenant=${membership.tenant_id}`}>Actualizar catálogo <span aria-hidden="true">→</span></Link>}
         </div>
       </section>}
       <section className="workspace-card">
