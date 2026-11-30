@@ -592,3 +592,6 @@ main{overflow:hidden;background:#fff}
 .status-cancelled{background:#fae9e7;color:#a33830}
 
 .orders-limit-note{width:min(980px,calc(100% - 36px));margin:0 auto 14px;padding:10px 12px;border:1px solid #e8d8a9;border-radius:8px;background:#fff9e9;color:#765a1c;font-size:12px;line-height:1.5}
+
+.order-filters a:focus-visible,.order-search a:focus-visible,.order-search button:focus-visible,.order-search input:focus-visible,.operations-refresh-button:focus-visible,.operations-actions .btn:focus-visible{outline:3px solid #477b56;outline-offset:3px}
+.order-filters a:focus-visible,.order-search a:focus-visible{position:relative;z-index:1}
