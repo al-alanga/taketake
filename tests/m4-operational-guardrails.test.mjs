@@ -362,3 +362,13 @@ test("order transition errors preserve tenant context and return to the correct 
   assert.match(action, /encodeURIComponent\(requestedTenantId\).*erro=permissao/);
   assert.match(orders, /encodeURIComponent\(requestedTenant\).*erro=permissao/);
 });
+
+
+test("database transition RPC independently restricts order mutations to operational roles", async () => {
+  const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
+  assert.match(migration, /v_role is null or v_role not in \([\s\S]*?owner[\s\S]*?manager[\s\S]*?staff[\s\S]*?kitchen/);
+  assert.match(migration, /v_role = .kitchen.[\s\S]*?v_next_status not in/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/);
+  assert.match(migration, /return v_rows = 1/);
+});
