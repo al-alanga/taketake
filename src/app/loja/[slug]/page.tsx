@@ -53,7 +53,10 @@ export default async function StorefrontPage({ params }: { params: Promise<{ slu
   const brand = tenant.brand && typeof tenant.brand === "object" ? tenant.brand : {};
   const accent = typeof brand.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(brand.accentColor) ? brand.accentColor : "#e9683d";
   const visibleCategories = categories ?? [];
-  const visibleProducts = products ?? [];
+  const activeCategoryIds = new Set(visibleCategories.map((category) => category.id));
+  // Products assigned to an inactive category must not silently reappear under
+  // "Outras opções"; category visibility is part of public menu visibility.
+  const visibleProducts = (products ?? []).filter((product) => !product.category_id || activeCategoryIds.has(product.category_id));
 
   return (
     <main className="storefront-page" style={{ "--store-accent": accent } as React.CSSProperties}>
