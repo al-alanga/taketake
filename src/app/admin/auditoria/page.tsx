@@ -65,7 +65,7 @@ export default async function PlatformAuditPage({ searchParams }: Props) {
 
   return <main className="workspace-page">
     <PlatformAdminModuleNav />
-    <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">TakeTake<span>.</span></Link></header>
+    <header className="workspace-top"><Link className="auth-brand" href="/admin">← Super Admin</Link><Link className="auth-brand" href="/">Tekateka<span>.</span></Link></header>
     <section className="workspace-welcome"><span className="section-label">B7 · AUDITORIA</span><h1>Registo de actividade.</h1><p>Histórico de acções administrativas e operacionais. Os eventos são apresentados do mais recente para o mais antigo; campos potencialmente sensíveis são omitidos da visualização.</p></section>
     <section className="workspace-card">
       <div className="workspace-card-heading"><div><span className="section-label">LOG DE AUDITORIA</span><h2>{total.toLocaleString("pt-MZ")} evento(s)</h2></div><Link className="btn btn-secondary" href="/admin">Administração</Link></div>
