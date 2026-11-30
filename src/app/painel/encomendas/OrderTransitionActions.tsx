@@ -15,6 +15,7 @@ type Props = {
   orderId: string;
   tenantId: string;
   allowedStatuses: string[];
+  returnPage: number;
 };
 
 function TransitionButton({ status }: { status: string }) {
@@ -22,7 +23,7 @@ function TransitionButton({ status }: { status: string }) {
   return <button className={status === "cancelled" ? "btn btn-secondary" : "btn btn-primary"} type="submit" disabled={pending}>{pending ? "A actualizar…" : labels[status] ?? status}</button>;
 }
 
-export default function OrderTransitionActions({ orderId, tenantId, allowedStatuses }: Props) {
+export default function OrderTransitionActions({ orderId, tenantId, allowedStatuses, returnPage }: Props) {
   return (
     <div className="operations-actions">
       {allowedStatuses.map((status) => (
@@ -37,6 +38,7 @@ export default function OrderTransitionActions({ orderId, tenantId, allowedStatu
         >
           <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="tenantId" value={tenantId} />
+          <input type="hidden" name="returnPage" value={returnPage} />
           <input type="hidden" name="nextStatus" value={status} />
           <TransitionButton status={status} />
         </form>
