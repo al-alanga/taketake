@@ -201,3 +201,16 @@ test("changing order status filters preserves the current search term", async ()
   assert.ok(source.includes('encodeURIComponent(params.q??"" )') || source.includes('encodeURIComponent(params.q??"")'));
   assert.ok(source.includes('query?`&q=${encodeURIComponent'));
 });
+
+test("kitchen operation feedback is announced to assistive technology", async () => {
+  const source = await read("../src/app/cozinha/page.tsx");
+  assert.match(source, /operations-alert" role="alert"/);
+  assert.match(source, /operations-success" role="status"/);
+});
+
+test("order filters and operation controls expose visible keyboard focus", async () => {
+  const source = await read("../src/app/globals.css");
+  assert.match(source, /\.order-filters a:focus-visible/);
+  assert.match(source, /\.operations-actions \.btn:focus-visible/);
+  assert.match(source, /outline:3px solid/);
+});
