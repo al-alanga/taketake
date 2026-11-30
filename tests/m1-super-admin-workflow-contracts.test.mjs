@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [home, tenants, tenantDetail, plans, subscriptions, audit, actions, billingPage, billingUi] = await Promise.all([
+const [home, tenants, tenantDetail, plans, subscriptions, audit, actions, tenantActions, billingPage, billingUi] = await Promise.all([
   read("../src/app/admin/page.tsx"),
   read("../src/app/admin/estabelecimentos/page.tsx"),
   read("../src/app/admin/estabelecimentos/[tenantId]/page.tsx"),
@@ -11,6 +11,7 @@ const [home, tenants, tenantDetail, plans, subscriptions, audit, actions, billin
   read("../src/app/admin/subscricoes/page.tsx"),
   read("../src/app/admin/auditoria/page.tsx"),
   read("../src/app/admin/actions.ts"),
+  read("../src/app/admin/estabelecimentos/actions.ts"),
   read("../src/app/admin/billing/page.tsx"),
   read("../src/app/admin/billing/BillingPaymentsAdmin.tsx"),
 ]);
@@ -50,7 +51,7 @@ test("M1 tenant lifecycle and team actions require platform-admin authorization"
   assert.match(actions, /from\("platform_admins"\)/);
   assert.match(actions, /await requirePlatformAdmin\(\)/);
   assert.match(actions, /admin_create_tenant/);
-  assert.match(actions, /changeTenantStatusAction|admin_change_tenant_status|change_tenant_status/i);
+  assert.match(tenantActions, /changeTenantStatusAction|admin_change_tenant_status|change_tenant_status/i);
   assert.match(actions, /deleteUser\(ownerId\)/);
 });
 
