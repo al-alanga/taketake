@@ -154,3 +154,12 @@ test("kitchen and orders query failures expose an explicit recovery action", asy
   assert.match(kitchen, /Não foi possível carregar as encomendas[\s\S]*?href="\/cozinha">Tentar novamente/);
   assert.match(orders, /Não foi possível carregar as encomendas[\s\S]*?href="\/painel\/encomendas">Tentar novamente/);
 });
+
+test("operational screens provide manual refresh and retain automatic refresh", async () => {
+  const source = await read("../src/app/cozinha/operations-refresh.tsx");
+  assert.match(source, /window\.setInterval/);
+  assert.match(source, /router\.refresh\(\)/);
+  assert.match(source, /onClick=\{\(\) => startTransition\(\(\) => router\.refresh\(\)\)\}/);
+  assert.match(source, /disabled=\{isRefreshing\}/);
+  assert.match(source, /Actualização automática a cada/);
+});
