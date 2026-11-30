@@ -8,7 +8,7 @@ export default async function AdminAccessPage({ searchParams }: Props) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <Link className="auth-brand" href="/">TakeTake<span>.</span></Link>
+        <Link className="auth-brand" href="/">Tekateka<span>.</span></Link>
         <span className="section-label">ADMINISTRAÇÃO DO SISTEMA</span>
         <h1>Acesso restrito.</h1>
         <p className="auth-intro">Área exclusiva para administradores da plataforma. As credenciais, por si só, não concedem privilégios administrativos.</p>
