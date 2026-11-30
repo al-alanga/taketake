@@ -34,7 +34,7 @@ async function getCatalogManager() {
 
 export async function createCategoryAction(formData: FormData) {
   const name = field(formData, "name", 80);
-  if (name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name)) redirect("/painel/catalogo?erro=categoria");
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name)) redirect("/painel/catalogo?erro=categoria");
   const { supabase, tenantId } = await getCatalogManager();
   const { error } = await supabase.from("categories").insert({ tenant_id: tenantId, name, is_active: true });
   if (error) redirect(error.code === "23505" ? "/painel/catalogo?erro=categoria-duplicada" : "/painel/catalogo?erro=guardar");
@@ -50,7 +50,7 @@ export async function createProductAction(formData: FormData) {
   const imageUrl = field(formData, "imageUrl", 500);
   const status = field(formData, "status", 16);
   const price = Number(priceText);
-  if (name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name) || /[\\u0000-\\u001f\\u007f]/.test(description) || !/^(?:\\d+)(?:\\.\\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
+  if (name.length < 1 || /[\u0000-\u001f\u007f]/.test(name) || /[\u0000-\u001f\u007f]/.test(description) || !/^(?:\d+)(?:\\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price < 0 || price > 10000000 || !["draft", "published"].includes(status)) {
     redirect("/painel/catalogo?erro=produto");
   }
   if (imageUrl && (imageUrl.length > 500 || !isSafeImageUrl(imageUrl))) redirect("/painel/catalogo?erro=imagem");
