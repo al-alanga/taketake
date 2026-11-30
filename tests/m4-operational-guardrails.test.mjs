@@ -65,8 +65,8 @@ test("catalog inputs reject unsafe image URLs and scope every mutation to the te
   const source = await read("../src/app/painel/catalogo/actions.ts");
   assert.ok(source.includes("imageUrl && (!/^https:"));
   assert.ok(source.includes("price > 10000000"));
-  assert.ok(source.includes('.eq("id", productId).eq("tenant_id", tenantId)'));
-  assert.ok(source.includes('.eq("id", categoryId).eq("tenant_id", tenantId)'));
+  assert.match(source, /\.eq\("id", productId\)\s*\.eq\("tenant_id", tenantId\)/);
+  assert.match(source, /\.eq\("id", categoryId\)\s*\.eq\("tenant_id", tenantId\)/);
   assert.ok(source.includes('["draft", "published", "archived"].includes(status)'));
 });
 test("platform invitations never expose service-role key to public client variables", async () => {
