@@ -292,11 +292,12 @@ test("catalog prices accept one or two decimal places and reject malformed preci
   assert.match(source, /price > 10000000/);
 });
 
-test("catalog manager searches every eligible membership until an operational tenant is found", async () => {
+test("catalog manager mutations require the explicitly selected operational tenant", async () => {
   const source = await read("../src/app/painel/catalogo/actions.ts");
-  assert.match(source, /\.in\("role", \["owner", "manager"\]\);[\s\S]*?for \(const candidate of membership\)/);
-  assert.match(source, /isTenantOperational\\(membership\\.tenant_id\\)/);
-  assert.match(source, /return \{ supabase, tenantId: candidate\.tenant_id as string \}/);
+  assert.ok(source.includes('.in("role", ["owner", "manager"])'));
+  assert.ok(source.includes('const selected = membership.find((candidate) => candidate.tenant_id === requestedTenantId)'));
+  assert.ok(source.includes('isTenantOperational(membership.tenant_id)'));
+  assert.ok(source.includes('return { supabase, tenantId: membership.tenant_id as string }'));
 });
 
 
