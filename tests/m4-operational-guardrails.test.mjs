@@ -221,3 +221,10 @@ test("kitchen queue discloses when active orders exceed the visible 80-ticket li
   assert.match(source, /\.limit\(80\)/);
   assert.match(source, /A mostrar as 80 encomendas activas mais antigas de \{activeOrderCount\}/);
 });
+
+test("merchant order screen defaults invalid status filters safely and tolerates missing item relations", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(source, /const requestedFilter=params\.estado\?\?"activas"/);
+  assert.match(source, /includes\(requestedFilter\)\?requestedFilter:"activas"/);
+  assert.match(source, /o\.order_items\?\?\[\]/);
+});
