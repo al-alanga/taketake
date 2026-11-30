@@ -72,6 +72,12 @@ begin
     raise exception 'invalid_idempotency_key' using errcode = '22023';
   end if;
 
+  -- Serialize simultaneous requests carrying the same tenant-scoped key.
+  -- This closes the race between checking for an existing order and inserting it.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_tenant.id::text || ':' || p_request_key::text, 0)
+  );
+
   -- A retry with the same key and secret tracking token returns the original
   -- order. A key collision with a different token is rejected, never duplicated.
   select o.* into v_existing
@@ -240,4 +246,7 @@ $function$;
 
 -- Keep the RPC callable by the trusted server-side checkout only.
 revoke all on function public.create_public_order(text, text, text, text, text, text, jsonb, text, uuid, text) from public, anon, authenticated;
-grant execute on function public.create_public_order(text, text, text, text, text, text, jsonb, text, text) to service_role;
+grant execute on function public.create_public_order(text, text, text, text, text, text, jsonb, text, uuid, text) to service_role;
+
+revoke all on function public.create_public_order(text, text, text, text, text, text, jsonb, text, text) from public, anon, authenticated, service_role;
+drop function if exists public.create_public_order(text, text, text, text, text, text, jsonb, text, text);
