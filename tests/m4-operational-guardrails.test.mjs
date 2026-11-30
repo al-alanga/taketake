@@ -173,3 +173,11 @@ test("merchant orders screen filters active, completed, cancelled and all orders
   assert.match(source, /aria-label="Filtrar encomendas"/);
   assert.match(source, /Sem encomendas nesta categoria/);
 });
+
+test("merchant can search orders by reference, customer name or phone within the selected status filter", async () => {
+  const source = await read("../src/app/painel/encomendas/page.tsx");
+  assert.match(source, /name="q"/);
+  assert.match(source, /name="estado" value=\{filter\}/);
+  assert.match(source, /o\.public_reference,o\.customer_name,o\.customer_phone/);
+  assert.match(source, /Altere a pesquisa ou limpe o termo/);
+});
