@@ -306,7 +306,7 @@ test("order and kitchen workspaces select an operational membership instead of b
   assert.match(orders, /memberships\.find\(\(m\)=>\s*\{/);
   assert.match(kitchen, /memberships\.find\(m=>\s*\{/);
   assert.match(action, /const eligible = memberships\.filter/);
-  assert.match(action, /for \(const membership of eligible\)/);
+  assert.match(action, /const membership = eligible\[0\]/);
   assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
 });
 
@@ -327,4 +327,16 @@ test("order mutations are bound to the exact tenant selected by the operational 
   assert.match(orders, /name="tenantId" value=\{membership\.tenant_id\}/);
   assert.match(kitchen, /name="tenantId" value=\{membership\.tenant_id\}/);
   assert.doesNotMatch(action, /for \(const membership of eligible\)/);
+});
+
+
+test("multi-tenant order and kitchen workspaces preserve an explicitly selected tenant", async () => {
+  const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const kitchen = await read("../src/app/cozinha/page.tsx");
+  const action = await read("../src/app/painel/encomendas/actions.ts");
+  assert.match(orders, /tenant\?:string/);
+  assert.match(orders, /eligibleMemberships\.find\(\(m\)=>m\.tenant_id===requestedTenant\)/);
+  assert.match(kitchen, /tenant\?:string/);
+  assert.match(kitchen, /eligibleMemberships\.find\(m=>m\.tenant_id===requestedTenant\)/);
+  assert.match(action, /tenant=\$\{membership\.tenant_id\}&actualizada=1/);
 });
