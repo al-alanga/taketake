@@ -110,3 +110,59 @@ test("M1 private proof access is requested server-side and does not expose raw s
   assert.match(billingUi, /noopener,noreferrer/);
   assert.doesNotMatch(billingUi, /proof_storage_path/);
 });
+
+
+test("M1 tenant creation checks slug conflicts and compensates a failed tenant transaction", () => {
+  const roleGate = actions.indexOf("await requirePlatformAdmin()");
+  const serviceCredential = actions.indexOf("SUPABASE_SERVICE_ROLE_KEY");
+  const slugLookup = actions.indexOf('from("tenants").select("id").eq("slug", slug)');
+  const invitation = actions.indexOf("inviteUserByEmail(email");
+  const createTenant = actions.indexOf('rpc("admin_create_tenant"');
+  const cleanup = actions.indexOf("adminClient.auth.admin.deleteUser(ownerId)");
+  assert.ok(roleGate >= 0 && serviceCredential > roleGate);
+  assert.ok(slugLookup > roleGate && invitation > slugLookup && createTenant > invitation);
+  assert.ok(cleanup > createTenant, "failed tenant creation should clean up a newly sent invitation");
+  assert.match(actions, /slugConflict/);
+  assert.match(actions, /createError \|\| !tenantId/);
+});
+
+test("M1 team invitation validates role and tenant before inviting or granting membership", () => {
+  const start = actions.indexOf("export async function inviteTeamMemberAction");
+  const teamAction = actions.slice(start);
+  const validation = teamAction.indexOf('["owner", "manager", "staff", "kitchen"].includes(role)');
+  const roleGate = teamAction.indexOf("await requirePlatformAdmin()");
+  const serviceCredential = teamAction.indexOf("SUPABASE_SERVICE_ROLE_KEY");
+  const tenantLookup = teamAction.indexOf('.from("tenants").select("id").eq("id", tenantId)');
+  const invitation = teamAction.indexOf("inviteUserByEmail(email");
+  const membership = teamAction.indexOf('.from("memberships").upsert(');
+  assert.ok(validation >= 0 && roleGate > validation);
+  assert.ok(serviceCredential > roleGate && tenantLookup > serviceCredential);
+  assert.ok(invitation > tenantLookup && membership > invitation);
+  assert.match(teamAction, /uuidPattern\.test\(tenantId\)/);
+  assert.match(teamAction, /convite-associacao/);
+});
+
+test("M1 tenant lifecycle action rechecks authorization and allowlists status before the database RPC", () => {
+  const validation = tenantActions.indexOf("allowedStatuses.has(status)");
+  const roleGate = tenantActions.indexOf("await requirePlatformAdmin()");
+  const mutation = tenantActions.indexOf('rpc("admin_set_tenant_status"');
+  assert.ok(validation >= 0 && roleGate > validation && mutation > roleGate);
+  assert.match(tenantActions, /uuidPattern\.test\(tenantId\)/);
+  assert.match(tenantActions, /redirect\("\/admin\/estabelecimentos\?actualizado=1"\)/);
+});
+
+test("M1 administrative pages never expose the Supabase service-role key to client-side configuration", () => {
+  for (const [name, source] of [["home", home], ["tenant directory", tenants], ["tenant detail", tenantDetail], ["plans", plans], ["subscriptions", subscriptions], ["audit", audit], ["billing page", billingPage]]) {
+    assert.doesNotMatch(source, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/, name + " must not expose a public service-role variable");
+  }
+});
+
+test("M1 tenant and audit pagination preserve active filters when moving between pages", () => {
+  assert.match(tenants, /if \(query\) search\.set\("q", query\)/);
+  assert.match(tenants, /if \(statusFilter\) search\.set\("estado", statusFilter\)/);
+  assert.match(tenants, /search\.set\("page", String\(nextPage\)\)/);
+  assert.match(audit, /if \(entityType\) search\.set\("tipo", entityType\)/);
+  assert.match(audit, /if \(tenantId\) search\.set\("tenant", tenantId\)/);
+  assert.match(audit, /if \(action\) search\.set\("acao", action\)/);
+  assert.match(audit, /search\.set\("page", String\(nextPage\)\)/);
+});
