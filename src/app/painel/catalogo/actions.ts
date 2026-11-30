@@ -80,6 +80,37 @@ export async function createProductAction(formData: FormData) {
   redirect(catalogUrl(tenantId, "sucesso=produto"));
 }
 
+export async function updateProductAction(formData: FormData) {
+  const tenantIdRequested = field(formData, "tenantId", 36);
+  const productId = field(formData, "productId", 36);
+  const name = field(formData, "name", 140);
+  const description = field(formData, "description", 1000);
+  const categoryId = field(formData, "categoryId", 36);
+  const priceText = field(formData, "price", 20).replace(",", ".");
+  const imageUrl = field(formData, "imageUrl", 500);
+  const price = Number(priceText);
+  if (!uuidPattern.test(productId) || name.length < 1 || /[\\u0000-\\u001f\\u007f]/.test(name) ||
+      /[\\u0000-\\u001f\\u007f]/.test(description) || !/^(?:\\d+)(?:\\.\\d{1,2})?$/.test(priceText) ||
+      !Number.isFinite(price) || price < 0 || price > 10000000 || (imageUrl && !isSafeImageUrl(imageUrl)) ||
+      (categoryId && !uuidPattern.test(categoryId))) {
+    redirect(catalogUrl(tenantIdRequested, "erro=produto"));
+  }
+  const { supabase, tenantId } = await getCatalogManager(tenantIdRequested);
+  if (categoryId) {
+    const { data: category, error } = await supabase.from("categories").select("id")
+      .eq("id", categoryId).eq("tenant_id", tenantId).eq("is_active", true).maybeSingle();
+    if (error || !category) redirect(catalogUrl(tenantId, "erro=produto"));
+  }
+  const { data: updated, error } = await supabase.from("products").update({
+    name, description, category_id: categoryId || null, image_url: imageUrl || null,
+    price_minor: Math.round(price * 100), updated_at: new Date().toISOString(),
+  }).eq("id", productId).eq("tenant_id", tenantId).select("id").maybeSingle();
+  if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
+  revalidatePath("/painel/catalogo");
+  revalidatePath("/");
+  redirect(catalogUrl(tenantId, "sucesso=produto-actualizado"));
+}
+
 export async function updateProductStatusAction(formData: FormData) {
   const tenantIdRequested = field(formData, "tenantId", 36);
   const productId = field(formData, "productId", 36);
