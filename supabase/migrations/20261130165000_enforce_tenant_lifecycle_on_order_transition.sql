@@ -84,7 +84,7 @@ $$;
 
 -- Prevent authenticated clients from bypassing the state machine with a direct
 -- UPDATE. The SECURITY DEFINER RPC is the only client-facing transition path.
-revoke update (status, updated_at) on table public.orders from public, anon, authenticated;
+revoke update on table public.orders from public, anon, authenticated;
 
 revoke all on function public.transition_order_status(uuid, uuid, text) from public, anon;
 grant execute on function public.transition_order_status(uuid, uuid, text) to authenticated;
