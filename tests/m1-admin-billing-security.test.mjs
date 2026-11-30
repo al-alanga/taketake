@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+const listRoute = await read("../src/app/api/admin/billing-payments/route.ts");
+const proofRoute = await read("../src/app/api/admin/billing-payments/[id]/proof/route.ts");
+const reviewRoute = await read("../src/app/api/billing/payments/[id]/review/route.ts");
+
+test("M1 billing list requires an authenticated platform admin and disables caching", () => {
+  assert.match(listRoute, /auth\.getUser\(\)/);
+  assert.match(listRoute, /from\("platform_admins"\)/);
+  assert.match(listRoute, /authentication_required/);
+  assert.match(listRoute, /platform_admin_required/);
+  assert.match(listRoute, /Cache-Control", "no-store, private"/);
+});
+
+test("M1 billing list never exposes private proof storage paths", () => {
+  assert.match(listRoute, /proof_storage_path/);
+  assert.match(listRoute, /Never expose private Storage object paths to the browser/);
+  assert.match(listRoute, /\.map\(\(\{ proof_storage_path, \.\.\.payment \}\) => \(\{ \.\.\.payment, has_proof: Boolean\(proof_storage_path\) \}\)\)/);
+});
+
+test("M1 proof endpoint authorizes admins, validates payment IDs, and uses short-lived signed URLs", () => {
+  assert.match(proofRoute, /auth\.getUser\(\)/);
+  assert.match(proofRoute, /from\("platform_admins"\)/);
+  assert.match(proofRoute, /invalid_payment_id/);
+  assert.match(proofRoute, /createSignedUrl\(payment\.proof_storage_path, 60\)/);
+  assert.match(proofRoute, /Cache-Control", "no-store, private"/);
+});
+
+test("M1 payment review validates the decision and delegates state transition to the database RPC", () => {
+  assert.match(reviewRoute, /auth\.getUser\(\)/);
+  assert.match(reviewRoute, /from\("platform_admins"\)/);
+  assert.match(reviewRoute, /invalid_json/);
+  assert.match(reviewRoute, /invalid_review_decision/);
+  assert.match(reviewRoute, /decision !== "confirmed" && decision !== "rejected"/);
+  assert.match(reviewRoute, /rpc\("review_billing_payment"/);
+  assert.match(reviewRoute, /payment_not_reviewable/);
+});
