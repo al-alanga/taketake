@@ -13,6 +13,9 @@ const transitions: Record<string, string[]> = {
 };
 
 async function authorizedTenant(allowedRoles: string[], requestedTenantId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) {
+    redirect("/painel/encomendas?erro=dados");
+  }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/encomendas");
@@ -21,7 +24,6 @@ async function authorizedTenant(allowedRoles: string[], requestedTenantId: strin
     .eq("user_id", user.id);
   if (error) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenantId)}&erro=indisponivel`);
   if (!memberships?.length) redirect("/acesso?erro=permissao");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) redirect("/painel/encomendas?erro=dados");
   const eligible = memberships.filter((row) => row.tenant_id === requestedTenantId && allowedRoles.includes(row.role));
   if (!eligible.length) redirect(`/painel/encomendas?tenant=${encodeURIComponent(requestedTenantId)}&erro=permissao`);
   const membership = eligible[0];
