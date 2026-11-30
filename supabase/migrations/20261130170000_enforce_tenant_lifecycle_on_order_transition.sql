@@ -38,11 +38,14 @@ begin
     return false;
   end;
 
+  -- Hold the membership row while authorizing the transition so a
+  -- concurrent membership revocation cannot race this privileged update.
   select m.role into v_role
   from public.memberships m
   where m.tenant_id = p_tenant_id
     and m.user_id = auth.uid()
-  limit 1;
+  limit 1
+  for share;
 
   if v_role is null or v_role not in (
     'owner'::public.member_role,
