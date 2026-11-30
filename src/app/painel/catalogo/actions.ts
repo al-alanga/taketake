@@ -48,6 +48,7 @@ export async function createCategoryAction(formData: FormData) {
   const { error } = await supabase.from("categories").insert({ tenant_id: tenantId, name, is_active: true });
   if (error) redirect(catalogUrl(tenantId, error.code === "23505" ? "erro=categoria-duplicada" : "erro=guardar"));
   revalidatePath("/painel/catalogo");
+  revalidatePath("/");
   redirect(catalogUrl(tenantId, "sucesso=categoria"));
 }
 
@@ -77,6 +78,7 @@ export async function createProductAction(formData: FormData) {
   });
   if (error) redirect(catalogUrl(tenantId, "erro=guardar"));
   revalidatePath("/painel/catalogo");
+  revalidatePath("/");
   redirect(catalogUrl(tenantId, "sucesso=produto"));
 }
 
@@ -121,6 +123,7 @@ export async function updateProductStatusAction(formData: FormData) {
     .eq("id", productId).eq("tenant_id", tenantId).select("id").maybeSingle();
   if (error || !updated) redirect(catalogUrl(tenantId, "erro=guardar"));
   revalidatePath("/painel/catalogo");
+  revalidatePath("/");
   redirect(catalogUrl(tenantId, "sucesso=estado"));
 }
 
