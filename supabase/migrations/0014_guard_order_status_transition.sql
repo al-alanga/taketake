@@ -1,8 +1,5 @@
--- Route all authenticated order status transitions through a database guard.
--- The SECURITY DEFINER function validates caller membership, tenant, role and
--- the state machine; direct table UPDATE is removed from API users.
-revoke update (status, updated_at) on table public.orders from public, anon, authenticated;
-
+-- Harden the existing order transition RPC so only operational membership roles
+-- may mutate orders, even when the RPC is called outside the application UI.
 create or replace function public.transition_order_status(
   p_order_id uuid,
   p_tenant_id uuid,
@@ -35,7 +32,12 @@ begin
     and m.user_id = auth.uid()
   limit 1;
 
-  if v_role is null then
+  if v_role is null or v_role not in (
+    'owner'::public.member_role,
+    'manager'::public.member_role,
+    'staff'::public.member_role,
+    'kitchen'::public.member_role
+  ) then
     return false;
   end if;
 
