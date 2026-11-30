@@ -74,6 +74,34 @@ export async function POST(request: NextRequest) {
   const items = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
   if (items.some((item) => item.quantity > 99)) return json({ error: "A quantidade de um artigo excede o limite." }, 400);
 
+  // Preflight the live catalogue so a stale or manipulated cart cannot
+  // order unpublished products or products whose category was deactivated.
+  // The database RPC remains the transactional authority at order creation.
+  const { data: tenant, error: tenantError } = await supabase.from("tenants")
+    .select("id").eq("slug", slug).in("status", ["trial", "active"]).maybeSingle();
+  if (tenantError) {
+    console.error("Checkout tenant lookup failed:", tenantError.code);
+    return json({ error: "Não foi possível confirmar a disponibilidade da loja." }, 503);
+  }
+  if (!tenant) return json({ error: "Esta loja já não está disponível." }, 404);
+
+  const { data: availableProducts, error: productsError } = await supabase.from("products")
+    .select("id,category_id,categories(is_active)")
+    .eq("tenant_id", tenant.id)
+    .eq("status", "published")
+    .in("id", items.map((item) => item.productId));
+  if (productsError) {
+    console.error("Checkout catalogue validation failed:", productsError.code);
+    return json({ error: "Não foi possível confirmar os artigos. Tente novamente." }, 503);
+  }
+  const availableIds = new Set((availableProducts ?? []).filter((product) => {
+    const category = Array.isArray(product.categories) ? product.categories[0] : product.categories;
+    return !product.category_id || category?.is_active === true;
+  }).map((product) => product.id));
+  if (availableIds.size !== items.length || items.some((item) => !availableIds.has(item.productId))) {
+    return json({ error: "Um ou mais artigos já não estão disponíveis. Actualize o menu e tente novamente." }, 409);
+  }
+
   const trackingToken = randomBytes(32).toString("base64url");
   const trackingHash = createHash("sha256").update(trackingToken).digest("hex");
   const { data, error } = await supabase.rpc("create_public_order", {
