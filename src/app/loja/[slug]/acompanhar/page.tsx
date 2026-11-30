@@ -22,7 +22,18 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
       .then(([pageParams, query]) => {
         if (!active) return;
         setSlug(pageParams.slug);
-        setToken(query.token ?? "");
+        const currentUrl = new URL(window.location.href);
+        const fragmentToken = new URLSearchParams(currentUrl.hash.slice(1)).get("token") ?? "";
+        const suppliedToken = query.token ?? currentUrl.searchParams.get("token") ?? fragmentToken;
+        setToken(suppliedToken);
+        // Remove the bearer token from the visible URL and browser history as
+        // soon as it has been captured; the tracking API receives it in a
+        // separate no-store request, not in navigation/referrer URLs.
+        if (suppliedToken) {
+          currentUrl.searchParams.delete("token");
+          currentUrl.hash = "";
+          window.history.replaceState(null, "", currentUrl.pathname + currentUrl.search);
+        }
       })
       .catch(() => {
         if (!active) return;
