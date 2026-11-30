@@ -120,7 +120,7 @@ test("kitchen role cannot cancel orders or perform lifecycle transitions outside
   const rpcCall = source.indexOf('supabase.rpc("transition_order_status"');
   assert.ok(kitchenGuard >= 0 && rpcCall > kitchenGuard, "kitchen role guard must run before the database mutation");
   assert.match(source.slice(kitchenGuard, rpcCall), /!\["preparing", "ready"\]\.includes\(nextStatus\)/);
-  assert.match(source.slice(kitchenGuard, rpcCall), /redirect\("\/cozinha\?erro=permissao"\)/);
+  assert.ok(source.slice(kitchenGuard, rpcCall).includes('redirect(`/cozinha?tenant=${membership.tenant_id}&erro=permissao`)'));
 });
 
 test("order updates reject malformed identifiers and invalid target states before calling the RPC", async () => {
@@ -136,7 +136,7 @@ test("order updates reject malformed identifiers and invalid target states befor
 
 test("failed or rejected order transition RPC never reports success", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(source, /if \(error \|\| changed !== true\) redirect\("\/painel\/encomendas\?erro=actualizar"\)/);
+  assert.ok(source.includes('if (error || changed !== true) redirect(membership.role === "kitchen" ?'));
   assert.ok(source.indexOf("if (error || changed !== true)") < source.indexOf('redirect(membership.role === "kitchen"'));
 });
 
@@ -144,7 +144,7 @@ test("merchant workspace keeps daily operations discoverable without duplicating
   const source = await read("../src/app/painel/page.tsx");
   assert.match(source, /Acompanhe as encomendas, coordene a cozinha, actualize o menu/);
   assert.match(source, /href="\/painel\/encomendas"/);
-  assert.match(source, /href="\/cozinha"/);
+  assert.ok(source.includes('href={`/cozinha?tenant=${membership.tenant_id}`}'));
   assert.match(source, /href="\/painel\/catalogo"/);
   assert.doesNotMatch(source, /<h3>Gestão do catálogo<\/h3>/);
 });
@@ -304,8 +304,8 @@ test("order and kitchen workspaces select an operational membership instead of b
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const action = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(orders, /memberships\.find\(\(m\)=>\s*\{/);
-  assert.match(kitchen, /memberships\.find\(m=>\s*\{/);
+  assert.match(orders, /eligibleMemberships\\.find\\(\\(m\\)=>m\\.tenant_id===requestedTenant\\)/);
+  assert.match(kitchen, /eligibleMemberships\\.find\\(m=>m\\.tenant_id===requestedTenant\\)/);
   assert.match(action, /const eligible = memberships\.filter/);
   assert.match(action, /const membership = eligible\[0\]/);
   assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
