@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../../acesso/actions";
 import OrderTransitionActions from "./OrderTransitionActions";
 import OperationsRefresh from "../../cozinha/operations-refresh";
-import { ORDER_TRANSITIONS, ORDER_STATUS_LABELS } from "@/lib/order-workflow";
+import { ORDER_TRANSITIONS, ORDER_STATUS_LABELS, isOrderStatus } from "@/lib/order-workflow";
 import { isTenantOperationalStatus } from "@/lib/tenant-lifecycle";
 
 
@@ -148,7 +148,8 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
    ) : (
     <section className="operations-list">
      {visibleOrders.map((o) => {
-      const allowed = ORDER_TRANSITIONS[o.status] ?? [];
+      const status = isOrderStatus(String(o.status)) ? String(o.status) : null;
+      const allowed = status ? ORDER_TRANSITIONS[status] ?? [] : [];
       return (
        <article className="operations-order" key={o.id}>
         <header>
