@@ -43,6 +43,41 @@ const validDate = (value?: string) => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isSummary(value: unknown): value is Summary {
+  if (!isRecord(value)) return false;
+  return ["orders", "completed_orders", "cancelled_orders", "gross_minor", "discount_minor", "net_minor", "average_ticket_minor"]
+    .every((key) => isCount(value[key]));
+}
+
+function isAnalyticsPayload(value: unknown): value is Analytics {
+  if (!isRecord(value) || !isSummary(value.summary) || !isSummary(value.previous_period)
+    || typeof value.from !== "string" || !validDate(value.from)
+    || typeof value.to !== "string" || !validDate(value.to)
+    || !Array.isArray(value.daily) || !Array.isArray(value.top_products)
+    || !isRecord(value.promotions) || !isRecord(value.loyalty)) return false;
+
+  const dailyValid = value.daily.every((day) => isRecord(day)
+    && typeof day.date === "string" && validDate(day.date)
+    && isCount(day.orders) && isCount(day.completed_orders)
+    && isCount(day.cancelled_orders) && isCount(day.net_minor));
+  const productsValid = value.top_products.every((product) => isRecord(product)
+    && typeof product.name === "string" && product.name.length <= 200
+    && isCount(product.quantity) && isCount(product.revenue_minor));
+  const promotionsValid = isCount(value.promotions.redemptions)
+    && isCount(value.promotions.discount_minor) && isCount(value.promotions.distinct_promotions);
+  const loyaltyValid = isCount(value.loyalty.points_earned)
+    && isCount(value.loyalty.points_reversed) && isCount(value.loyalty.net_points);
+  return dailyValid && productsValid && promotionsValid && loyaltyValid;
+}
+
 export default async function AnalyticsPage({ searchParams }: Props) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -85,8 +120,8 @@ export default async function AnalyticsPage({ searchParams }: Props) {
       if (error) {
         console.error("Tenant analytics RPC failed:", error.code);
         loadError = true;
-      } else if (data && typeof data === "object" && !Array.isArray(data)) {
-        analytics = data as Analytics;
+      } else if (isAnalyticsPayload(data)) {
+        analytics = data;
       } else {
         console.error("Tenant analytics RPC returned an invalid payload");
         loadError = true;
