@@ -72,6 +72,11 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
             }
             return;
           }
+          if (response.status === 429) {
+            const headerSeconds = Number(response.headers.get("Retry-After") ?? "60");
+            const retrySeconds = Number.isFinite(headerSeconds) ? Math.max(1, Math.min(300, Math.ceil(headerSeconds))) : 60;
+            throw Object.assign(new Error(`Demasiadas consultas. A próxima tentativa será feita dentro de ${retrySeconds} segundos.`), { retryDelayMs: retrySeconds * 1000 });
+          }
           throw new Error(message);
         }
         if (!active) return;
@@ -131,7 +136,11 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
         if (!active || (cause instanceof Error && cause.name === "AbortError")) return;
         setError(cause instanceof Error ? cause.message : "A consulta falhou. Vamos tentar novamente.");
         setLoading(false);
-        timer = setTimeout(refresh, 15000);
+        const retryDelay = cause && typeof cause === "object" && "retryDelayMs" in cause
+          && typeof cause.retryDelayMs === "number"
+          ? Math.max(1000, Math.min(300000, cause.retryDelayMs))
+          : 15000;
+        timer = setTimeout(refresh, retryDelay);
       }
     };
 
