@@ -39,10 +39,10 @@ export async function POST(request: Request) {
   if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
   const input = body as Record<string, unknown>;
   const tenantId = typeof input.tenantId === "string" ? input.tenantId : "";
-  const contentType = typeof input.contentType === "string" ? input.contentType : "";
+  const proofContentType = typeof input.contentType === "string" ? input.contentType : "";
   const size = typeof input.size === "number" ? input.size : 0;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId)
-    || !extensions[contentType] || size < 1 || size > 10 * 1024 * 1024) return noStoreJson({ error: "invalid_proof_metadata" }, { status: 400 });
+    || !extensions[proofContentType] || !Number.isSafeInteger(size) || size < 1 || size > 10 * 1024 * 1024) return noStoreJson({ error: "invalid_proof_metadata" }, { status: 400 });
   const { data: membership, error: membershipError } = await userClient.from("memberships")
     .select("tenant_id,role").eq("tenant_id", tenantId).eq("user_id", user.id).maybeSingle();
   if (membershipError || !membership || !["owner", "manager"].includes(membership.role)) return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const path = `${tenantId}/${randomUUID()}.${extensions[contentType]}`;
+  const path = `${tenantId}/${randomUUID()}.${extensions[proofContentType]}`;
   const { data, error } = await admin.storage.from("billing-proofs").createSignedUploadUrl(path, { upsert: false });
   if (error || !data) return noStoreJson({ error: "proof_upload_unavailable" }, { status: 503 });
   return noStoreJson({ path, token: data.token, signedUrl: data.signedUrl, bucket: "billing-proofs" }, { headers: { "Cache-Control": "no-store, private" } });
