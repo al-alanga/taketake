@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   let body: unknown;
   try {
     const rawBody = await request.text();
-    if (rawBody.length > 65536) return json({ error: "O pedido excede o tamanho permitido." }, 413);
+    if (Buffer.byteLength(rawBody, "utf8") > 65536) return json({ error: "O pedido excede o tamanho permitido." }, 413);
     body = JSON.parse(rawBody);
   } catch {
     return json({ error: "Pedido inválido." }, 400);
