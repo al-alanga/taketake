@@ -161,12 +161,27 @@ export async function POST(request: NextRequest) {
     console.error("Public checkout returned no order");
     return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
   }
-  const order = data[0] as { order_id: string; public_reference: string; total_minor: number; discount_minor: number };
+  const candidate = data[0] as Record<string, unknown>;
+  if (
+    typeof candidate.order_id !== "string"
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate.order_id)
+    || typeof candidate.public_reference !== "string"
+    || candidate.public_reference.length < 1
+    || candidate.public_reference.length > 80
+    || !Number.isSafeInteger(candidate.total_minor)
+    || Number(candidate.total_minor) < 0
+    || !Number.isSafeInteger(candidate.discount_minor)
+    || Number(candidate.discount_minor) < 0
+    || Number(candidate.discount_minor) > Number(candidate.total_minor)
+  ) {
+    console.error("Public checkout RPC returned an invalid order payload");
+    return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
+  }
   return json({
     ok: true,
-    reference: order.public_reference,
-    totalMinor: order.total_minor,
-    discountMinor: order.discount_minor,
+    reference: candidate.public_reference,
+    totalMinor: Number(candidate.total_minor),
+    discountMinor: Number(candidate.discount_minor),
     trackingToken,
     trackingUrl: `/loja/${slug}/acompanhar#token=${encodeURIComponent(trackingToken)}`,
   }, 201);
