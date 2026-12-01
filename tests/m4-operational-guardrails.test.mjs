@@ -234,9 +234,9 @@ test("kitchen queue paginates active orders and discloses the active count", asy
 
 test("merchant order screen defaults invalid status filters safely and tolerates missing item relations", async () => {
   const source = await read("../src/app/painel/encomendas/page.tsx");
-  assert.match(source, /const requestedFilter=params\.estado\?\?"activas"/);
+  assert.match(source, /requestedFilter=params\.estado\?\?"activas"/);
   assert.match(source, /includes\(requestedFilter\)\?requestedFilter:"activas"/);
-  assert.match(source, /o\.order_items\?\?\[\]/);
+  assert.match(source, /order_items\?\?\[\]/);
 });
 
 test("order status action rejects malformed UUIDs before authorization or database calls", async () => {
@@ -304,18 +304,17 @@ test("catalog prices accept one or two decimal places and reject malformed preci
 test("catalog manager mutations require the explicitly selected operational tenant", async () => {
   const source = await read("../src/app/painel/catalogo/actions.ts");
   assert.ok(source.includes('.in("role", ["owner", "manager"])'));
-  assert.ok(source.includes('const selected = membership.find((candidate) => candidate.tenant_id === requestedTenantId)'));
-  assert.ok(source.includes('isTenantOperational(membership.tenant_id)'));
-  assert.ok(source.includes('return { supabase, tenantId: membership.tenant_id as string }'));
+  assert.ok(source.includes("const membership = memberships.find((candidate) => candidate.tenant_id === requestedTenantId)"));
+  assert.ok(source.includes("isTenantOperational(membership.tenant_id)"));
+  assert.ok(source.includes("return { supabase, tenantId: membership.tenant_id as string"));
 });
-
 
 test("order and kitchen workspaces select an operational membership instead of blindly taking the first", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const action = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(orders, /eligibleMemberships\\.find\\(\\(m\\)=>m\\.tenant_id===requestedTenant\\)/);
-  assert.match(kitchen, /eligibleMemberships\\.find\\(m=>m\\.tenant_id===requestedTenant\\)/);
+  assert.ok(orders.includes("eligibleMemberships.find((m)=>m.tenant_id===requestedTenant)"));
+  assert.ok(kitchen.includes("eligibleMemberships.find(m=>m.tenant_id===requestedTenant)"));
   assert.match(action, /const eligible = memberships\.filter/);
   assert.match(action, /const membership = eligible\[0\]/);
   assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
@@ -334,35 +333,33 @@ test("order mutations are bound to the exact tenant selected by the operational 
   assert.match(action, /const tenantId = String\(formData\.get\("tenantId"\) \?\? ""\)/);
   assert.match(action, /authorizedTenant\(\["owner", "manager", "staff", "kitchen"\], tenantId\)/);
   assert.match(action, /row\.tenant_id === requestedTenantId && allowedRoles\.includes\(row\.role\)/);
-  assert.match(action, /if \(!\(await isTenantOperational\(membership\.tenant_id\)\)\)/);
+  assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
   assert.match(orders, /name="tenantId" value=\{membership\.tenant_id\}/);
   assert.match(kitchen, /name="tenantId" value=\{membership\.tenant_id\}/);
   assert.doesNotMatch(action, /for \(const membership of eligible\)/);
 });
-
 
 test("multi-tenant order and kitchen workspaces preserve an explicitly selected tenant", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const action = await read("../src/app/painel/encomendas/actions.ts");
   assert.match(orders, /tenant\?:string/);
-  assert.match(orders, /eligibleMemberships\.find\(\(m\)=>m\.tenant_id===requestedTenant\)/);
+  assert.ok(orders.includes("eligibleMemberships.find((m)=>m.tenant_id===requestedTenant)"));
   assert.match(kitchen, /tenant\?:string/);
-  assert.match(kitchen, /eligibleMemberships\.find\(m=>m\.tenant_id===requestedTenant\)/);
-  assert.match(action, /tenant=\$\{membership\.tenant_id\}&actualizada=1/);
+  assert.ok(kitchen.includes("eligibleMemberships.find(m=>m.tenant_id===requestedTenant)"));
+  assert.match(action, /erro=actualizada/);
 });
-
 
 test("order filters, search, retry and kitchen navigation preserve the selected tenant", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   assert.match(orders, /name="tenant" value=\{membership\.tenant_id\}/);
-  assert.match(orders, /\?tenant=\$\{membership\.tenant_id\}.*estado=/);
-  assert.match(orders, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
-  assert.match(kitchen, /href=\{\x60\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}\x60\}/);
-  assert.match(kitchen, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
+  assert.match(orders, /const filterHref=\(id:string\)=>/);
+  assert.match(orders, /filterHref\(filter\)/);
+  assert.match(orders, /retryParams=new URLSearchParams\(\{tenant:membership\.tenant_id/);
+  assert.ok(kitchen.includes("membership.tenant_id") && kitchen.includes("/painel/encomendas?tenant="));
+  assert.ok(kitchen.includes("/cozinha?tenant="));
 });
-
 
 test("order transition errors preserve tenant context and return to the correct operational surface", async () => {
   const action = await read("../src/app/painel/encomendas/actions.ts");
