@@ -172,7 +172,7 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
           <li key={index}>{item.quantity} × {item.product_name_snapshot}<span>{money(item.line_total_minor,o.currency)}</span></li>
          ))}
         </ul>
-        {allowed.length>0 && <OrderTransitionActions orderId={o.id} tenantId={membership.tenant_id} allowedStatuses={allowed} returnPage={page} returnFilter={filter} returnQuery={searchTerm}/>}
+        {allowed.length>0 && <OrderTransitionActions orderId={o.id} tenantId={membership.tenant_id} allowedStatuses={[...allowed]} returnPage={page} returnFilter={filter} returnQuery={searchTerm}/>}
        </article>
       );
      })}
