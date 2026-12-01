@@ -68,12 +68,21 @@ export async function updateOrderStatus(formData: FormData) {
       ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=transicao`
       : orderListUrl(membership.tenant_id, "transicao", returnPage, returnFilter, returnQuery));
   }
-  const { data: changed, error } = await supabase.rpc("transition_order_status", {
-    p_order_id: orderId,
-    p_tenant_id: membership.tenant_id,
-    p_next_status: nextStatus,
-  });
-  if (error) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=indisponivel` : orderListUrl(membership.tenant_id, "indisponivel", returnPage, returnFilter, returnQuery));
+  let changed: unknown = false;
+  let transitionError: { code?: string } | null = null;
+  try {
+    const transitionResult = await supabase.rpc("transition_order_status", {
+      p_order_id: orderId,
+      p_tenant_id: membership.tenant_id,
+      p_next_status: nextStatus,
+    });
+    changed = transitionResult.data;
+    transitionError = transitionResult.error;
+  } catch (error) {
+    console.error("Order transition RPC threw:", error instanceof Error ? error.name : "unknown");
+    redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=indisponivel` : orderListUrl(membership.tenant_id, "indisponivel", returnPage, returnFilter, returnQuery));
+  }
+  if (transitionError) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=indisponivel` : orderListUrl(membership.tenant_id, "indisponivel", returnPage, returnFilter, returnQuery));
   if (changed !== true) redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=actualizar` : orderListUrl(membership.tenant_id, "actualizar", returnPage, returnFilter, returnQuery));
   revalidatePath("/painel/encomendas");
   revalidatePath("/cozinha");
