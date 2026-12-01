@@ -16,12 +16,30 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
   const idempotencyKeyRef = useRef<string | null>(null);
   const trackingTokenRef = useRef<string | null>(null);
   const attemptStorageKey = `tekateka:checkout-attempt:${slug}`;
+  const attemptFingerprintRef = useRef<string | null>(null);
   const clearAttempt = () => {
     idempotencyKeyRef.current = null;
     trackingTokenRef.current = null;
+    attemptFingerprintRef.current = null;
     try { sessionStorage.removeItem(attemptStorageKey); } catch { /* storage may be unavailable */ }
   };
   const getAttempt = () => {
+    const fingerprint = JSON.stringify({
+      slug,
+      customerName: form.customerName.trim(),
+      customerPhone: form.customerPhone.trim(),
+      fulfillment: form.fulfillment,
+      deliveryAddress: form.deliveryAddress.trim(),
+      customerNote: form.customerNote.trim(),
+      promotionCode: form.promotionCode.trim().toUpperCase(),
+      items: [...items].map(({ id, quantity }) => ({ id, quantity })).sort((a, b) => a.id.localeCompare(b.id)),
+    });
+    if (attemptFingerprintRef.current !== fingerprint) {
+      idempotencyKeyRef.current = null;
+      trackingTokenRef.current = null;
+      attemptFingerprintRef.current = fingerprint;
+      try { sessionStorage.removeItem(attemptStorageKey); } catch { /* storage may be unavailable */ }
+    }
     if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
       try {
         const saved = sessionStorage.getItem(attemptStorageKey);
