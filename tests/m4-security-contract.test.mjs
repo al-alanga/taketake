@@ -7,10 +7,12 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("checkout applies server-side rate limiting before parsing request body", async () => {
   const source = await read("../src/app/api/orders/route.ts");
   const rateLimit = source.indexOf('rpc("consume_public_rate_limit"');
-  const parseBody = source.indexOf("await request.json()");
+  const parseBody = source.indexOf("await request.text()");
+  const decodeBody = source.indexOf("JSON.parse(rawBody)");
   assert.notEqual(rateLimit, -1, "checkout must call the central rate limiter");
-  assert.notEqual(parseBody, -1, "checkout must parse the body");
+  assert.notEqual(parseBody, -1, "checkout must read the bounded body");
   assert.ok(rateLimit < parseBody, "rate limiting must happen before body parsing");
+  assert.ok(parseBody < decodeBody, "JSON parsing must follow bounded body reading");
   assert.match(source, /p_limit:\s*20/);
   assert.match(source, /p_window_seconds:\s*60/);
   assert.match(source, /allowed !== true[\s\S]*?429/);
@@ -136,7 +138,9 @@ test("merchant order transitions are enforced by the guarded database function",
 test("kitchen role can only move an order into preparing or ready", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
   const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
-  assert.match(source, /membership\.role === "kitchen" && !\["preparing", "ready"\]\.includes\(nextStatus\)/);
+  assert.match(source, /membership\.role === "kitchen" && !canKitchenTransition\(nextStatus\)/);
+  const workflow = await read("../src/lib/order-workflow.ts");
+  assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
   assert.match(migration, /v_role = 'kitchen'[\s\S]*?v_next_status not in \('preparing'[\s\S]*?'ready'/i);
   assert.match(source, /if \(error \|\| changed !== true\)/);
 });
@@ -223,7 +227,6 @@ test("public tracking uses the same validated forwarded-IP contract for rate lim
   assert.match(source, /headers\.get\("x-forwarded-for"\)/);
   assert.match(source, /\.reverse\(\)\.find\(\(candidate\) => isIP\(candidate\) !== 0\)/);
   assert.match(source, /if \(!sourceIp\) return response\([\s\S]*?503\);/);
-  assert.match(source, /Never trust x-real-ip/i);
   assert.doesNotMatch(source, /headers\.get\("x-real-ip"\)/);
 });
 
