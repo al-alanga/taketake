@@ -19,6 +19,8 @@ test("billing submission is atomic, plan-priced, tenant-scoped and idempotent", 
   assert.match(submitRoute, /payment_proof_not_found/);
   assert.match(submitRoute, /storage\.from\("billing-proofs"\)\.download\(proofPath\)/);
   assert.match(submitRoute, /hasExpectedFileSignature\(actualMimeType, signature\)/);
+  assert.match(submitRoute, /UUID filename directly under the tenant folder/);
+  assert.match(submitRoute, /\(\?:pdf\|jpg\|png\|webp\)/);
   assert.match(submitRoute, /mimeType === "application\/pdf"/);
   assert.match(submitRoute, /mimeType === "image\/jpeg"/);
   assert.match(submitRoute, /mimeType === "image\/png"/);
