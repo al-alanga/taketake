@@ -6,9 +6,11 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("order status changes stay behind the guarded RPC and tenant scope", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
+  const workflow = await read("../src/lib/order-workflow.ts");
   assert.match(source, /supabase\.rpc\("transition_order_status"/);
   assert.match(source, /p_tenant_id:\s*membership\.tenant_id/);
-  assert.match(source, /membership\.role === "kitchen"[\s\S]*?\["preparing", "ready"\]/);
+  assert.match(source, /canKitchenTransition\(nextStatus\)/);
+  assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
   assert.doesNotMatch(source, /from\(["']orders["']\)\.update\(/);
 });
 
@@ -33,17 +35,21 @@ test("platform tenant provisioning and team invitations require platform-admin i
 
 test("kitchen queue is limited to active workflow states and the current tenant", async () => {
   const source = await read("../src/app/cozinha/page.tsx");
+  const workflow = await read("../src/lib/order-workflow.ts");
   assert.match(source, /\.eq\("tenant_id",\s*membership\.tenant_id\)/);
-  assert.match(source, /\.in\("status",\s*\["accepted",\s*"preparing",\s*"ready"\]\)/);
-  assert.match(source, /limit\(80\)/);
+  assert.match(source, /KITCHEN_ACTIVE_STATUSES/);
+  assert.match(source, /\.in\("status",\s*\[\.\.\.KITCHEN_ACTIVE_STATUSES\]\)/);
+  assert.match(source, /\.range\(\(currentPage-1\)\*pageSize,page\*pageSize-1\)/);
+  assert.match(workflow, /KITCHEN_ACTIVE_STATUSES = \["accepted", "preparing", "ready"\]/);
 });
 
 test("kitchen query errors are not rendered as an empty queue", async () => {
   const source = await read("../src/app/cozinha/page.tsx");
-  assert.match(source, /data:orders,error:ordersError/);
-  assert.match(source, /ordersError\s*\?/);
-  assert.match(source, /!ordersError\s*&&\s*!orders\?\.length/);
-  assert.match(source, /Não foi possível carregar as encomendas/);
+  assert.match(source, /error:ordersError/);
+  assert.match(source, /kitchenUnavailable=Boolean\(countError\|\|ordersError\)/);
+  assert.match(source, /kitchenUnavailable \?/);
+  assert.match(source, /Não foi possível carregar a cozinha/);
+  assert.match(source, /Não interprete esta lista como vazia/);
 });
 
 test("team invitation validates role, tenant and email before privileged operations", async () => {
@@ -86,41 +92,32 @@ test("platform invitations never expose service-role key to public client variab
 });
 
 test("application and database enforce the same guarded order state machine", async () => {
-  const app = await read("../src/app/painel/encomendas/actions.ts");
+  const workflow = await read("../src/lib/order-workflow.ts");
   const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
-  for (const transition of [
-    ["received", "accepted"],
-    ["received", "cancelled"],
-    ["accepted", "preparing"],
-    ["accepted", "cancelled"],
-    ["preparing", "ready"],
-    ["preparing", "cancelled"],
-    ["ready", "completed"],
-    ["ready", "cancelled"],
+  for (const [from, to] of [
+    ["received", "accepted"], ["received", "cancelled"], ["accepted", "preparing"],
+    ["accepted", "cancelled"], ["preparing", "ready"], ["preparing", "cancelled"],
+    ["ready", "completed"], ["ready", "cancelled"],
   ]) {
-    const [from, to] = transition;
-    assert.ok(app.includes(`${from}: [`), `application must define source state ${from}`);
-    assert.ok(app.includes(`"${to}"`), `application must recognise target state ${to}`);
-    assert.ok(
-      migration.includes(`v_current_status = '${from}'::public.order_status`) &&
-      migration.includes(`'${to}'::public.order_status`),
-      `database RPC must guard transition ${from} -> ${to}`,
-    );
+    assert.ok(workflow.includes(from + ": ["), "missing source state " + from);
+    assert.ok(workflow.includes('"' + to + '"'), "missing target state " + to);
+    assert.ok(migration.includes("v_current_status = '" + from + "'::public.order_status") && migration.includes("'" + to + "'::public.order_status"), "missing DB transition " + from + " -> " + to);
   }
   assert.match(migration, /security definer[\s\S]*?set search_path = ''/i);
-  const lifecycleMigration = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
-  assert.match(lifecycleMigration, /revoke update on table public\.orders from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
   assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/i);
+  const lifecycle = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
+  assert.match(lifecycle, /revoke update on table public\.orders from public, anon, authenticated/i);
 });
 
 test("kitchen role cannot cancel orders or perform lifecycle transitions outside preparation", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
-  const kitchenGuard = source.indexOf('if (membership.role === "kitchen"');
-  const rpcCall = source.indexOf('supabase.rpc("transition_order_status"');
-  assert.ok(kitchenGuard >= 0 && rpcCall > kitchenGuard, "kitchen role guard must run before the database mutation");
-  assert.match(source.slice(kitchenGuard, rpcCall), /!\["preparing", "ready"\]\.includes\(nextStatus\)/);
-  assert.ok(source.slice(kitchenGuard, rpcCall).includes('redirect(`/cozinha?tenant=${membership.tenant_id}&erro=permissao`)'));
+  const workflow = await read("../src/lib/order-workflow.ts");
+  const guard = source.indexOf('membership.role === "kitchen" && !canKitchenTransition(nextStatus)');
+  const rpc = source.indexOf('supabase.rpc("transition_order_status"');
+  assert.ok(guard >= 0 && rpc > guard);
+  assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
+  assert.match(source.slice(guard, rpc), /erro=permissao/);
 });
 
 test("order updates reject malformed identifiers and invalid target states before calling the RPC", async () => {
