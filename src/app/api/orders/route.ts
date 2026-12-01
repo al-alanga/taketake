@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const json = (body: Record<string, unknown>, status = 200) =>
-  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
+const json = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...extraHeaders } });
 
 function text(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     console.error("Public checkout rate limit failed:", rateError.code);
     return json({ error: "O checkout está temporariamente indisponível." }, 503);
   }
-  if (allowed !== true) return json({ error: "Foram recebidos demasiados pedidos deste acesso. Aguarde um minuto e tente novamente." }, 429);
+  if (allowed !== true) return json({ error: "Foram recebidos demasiados pedidos deste acesso. Aguarde um minuto e tente novamente.", retryAfterSeconds: 60 }, 429, { "Retry-After": "60" });
 
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "O pedido deve ser enviado em formato JSON." }, 415);
