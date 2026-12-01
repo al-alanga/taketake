@@ -332,12 +332,14 @@ test("product price validation accepts decimal precision with a literal decimal 
 test("order mutations are bound to the exact tenant selected by the operational workspace", async () => {
   const action = await read("../src/app/painel/encomendas/actions.ts");
   const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const transitionControls = await read("../src/app/painel/encomendas/OrderTransitionActions.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   assert.match(action, /formData\.get\("tenantId"\)/);
   assert.match(action, /authorizedTenant\(\["owner", "manager", "staff", "kitchen"\], tenantId\)/);
   assert.match(action, /row\.tenant_id === requestedTenantId/);
   assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
-  assert.match(orders, /name="tenantId" value=\{membership\.tenant_id\}/);
+  assert.match(orders, /tenantId=\{membership\.tenant_id\}/);
+  assert.match(transitionControls, /name="tenantId" value=\{tenantId\}/);
   assert.match(kitchen, /name="tenantId" value=\{membership\.tenant_id\}/);
 });
 
