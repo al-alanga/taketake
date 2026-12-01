@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function response(body: Record<string, unknown>, status: number) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" } });
+function response(body: Record<string, unknown>, status: number, extraHeaders: Record<string, string> = {}) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY", ...extraHeaders } });
 }
 
 export async function POST(request: NextRequest) {
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     console.error("Order tracking rate limit failed:", rateError.code);
     return response({ error: "A consulta está temporariamente indisponível." }, 503);
   }
-  if (allowed !== true) return response({ error: "Demasiadas consultas. Aguarde um minuto e tente novamente." }, 429);
+  if (allowed !== true) return response({ error: "Demasiadas consultas. Aguarde um minuto e tente novamente.", retryAfterSeconds: 60 }, 429, { "Retry-After": "60" });
 
   const hash = createHash("sha256").update(token).digest("hex");
   let data: unknown = null;
