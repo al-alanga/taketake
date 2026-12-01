@@ -6,6 +6,7 @@ import { updateOrderStatus } from "../painel/encomendas/actions";
 import OperationsRefresh from "./operations-refresh";
 import KitchenSubmitButton from "./KitchenTransitionButton";
 import { KITCHEN_ACTIVE_STATUSES, KITCHEN_ACTIONS, ORDER_STATUS_LABELS } from "@/lib/order-workflow";
+import { isTenantOperationalStatus } from "@/lib/tenant-lifecycle";
 
 
 export default async function KitchenPage({searchParams}:{searchParams:Promise<{erro?:string;actualizada?:string;tenant?:string;pagina?:string}>}) {
@@ -17,7 +18,7 @@ export default async function KitchenPage({searchParams}:{searchParams:Promise<{
  const eligibleMemberships=memberships.filter(m=>{
    if(!["owner","manager","staff","kitchen"].includes(m.role)) return false;
    const related=Array.isArray(m.tenants)?m.tenants[0]:m.tenants;
-   return Boolean(related && ["trial","active"].includes(related.status));
+   return Boolean(related && isTenantOperationalStatus(related.status));
  });
  const requestedTenant=params.tenant;
  const membership=requestedTenant
