@@ -37,11 +37,20 @@ export async function POST(request: NextRequest) {
   if (!sourceIp) return response({ error: "Não foi possível validar a origem da consulta." }, 503);
   const clientKey = createHash("sha256").update("taketake-track-v1:").update(sourceIp).digest("hex");
   const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
-    p_key_hash: clientKey,
-    p_limit: 30,
-    p_window_seconds: 60,
-  });
+  let allowed: unknown = false;
+  let rateError: { code?: string } | null = null;
+  try {
+    const rateResult = await supabase.rpc("consume_public_rate_limit", {
+      p_key_hash: clientKey,
+      p_limit: 30,
+      p_window_seconds: 60,
+    });
+    allowed = rateResult.data;
+    rateError = rateResult.error;
+  } catch (error) {
+    console.error("Order tracking rate limit threw:", error instanceof Error ? error.name : "unknown");
+    return response({ error: "A consulta está temporariamente indisponível." }, 503);
+  }
   if (rateError) {
     console.error("Order tracking rate limit failed:", rateError.code);
     return response({ error: "A consulta está temporariamente indisponível." }, 503);
@@ -49,7 +58,16 @@ export async function POST(request: NextRequest) {
   if (allowed !== true) return response({ error: "Demasiadas consultas. Aguarde um minuto e tente novamente." }, 429);
 
   const hash = createHash("sha256").update(token).digest("hex");
-  const { data, error } = await supabase.rpc("get_public_order_status", { p_tracking_token_hash: hash });
+  let data: unknown = null;
+  let error: { code?: string } | null = null;
+  try {
+    const statusResult = await supabase.rpc("get_public_order_status", { p_tracking_token_hash: hash });
+    data = statusResult.data;
+    error = statusResult.error;
+  } catch (error) {
+    console.error("Order tracking RPC threw:", error instanceof Error ? error.name : "unknown");
+    return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
+  }
   if (error) {
     console.error("Order tracking failed:", error.code);
     return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
