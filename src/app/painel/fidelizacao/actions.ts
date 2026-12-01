@@ -91,7 +91,11 @@ export async function setPromotionStatusAction(formData: FormData) {
   if (promotionError || !promotion) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   const shouldActivate = active === "true";
   const now = Date.now();
-  if (shouldActivate && (new Date(promotion.starts_at).getTime() > now || (promotion.ends_at && new Date(promotion.ends_at).getTime() <= now) || (promotion.usage_limit !== null && promotion.usage_count >= promotion.usage_limit))) {
+  const startsAtMs = Date.parse(promotion.starts_at);
+  const endsAtMs = promotion.ends_at === null ? null : Date.parse(promotion.ends_at);
+  const usageCountValid = Number.isSafeInteger(promotion.usage_count) && promotion.usage_count >= 0;
+  const usageLimitValid = promotion.usage_limit === null || (Number.isSafeInteger(promotion.usage_limit) && promotion.usage_limit >= 1);
+  if (shouldActivate && (!Number.isFinite(startsAtMs) || (endsAtMs !== null && !Number.isFinite(endsAtMs)) || !usageCountValid || !usageLimitValid || startsAtMs > now || (endsAtMs !== null && endsAtMs <= now) || (promotion.usage_limit !== null && promotion.usage_count >= promotion.usage_limit))) {
     redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=promocao-fora-validade");
   }
   if (shouldActivate === promotion.is_active) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
