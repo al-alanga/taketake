@@ -19,9 +19,18 @@ export async function POST(request: Request) {
   if (!rateUrl || !rateKey) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const rateClient = createSupabaseClient(rateUrl, rateKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const rateHash = createHash("sha256").update("tekateka-proof-upload-v1:").update(user.id).digest("hex");
-  const { data: allowed, error: rateError } = await rateClient.rpc("consume_public_rate_limit", {
-    p_key_hash: rateHash, p_limit: 10, p_window_seconds: 60,
-  });
+  let allowed: unknown = false;
+  let rateError: { code?: string } | null = null;
+  try {
+    const rateResult = await rateClient.rpc("consume_public_rate_limit", {
+      p_key_hash: rateHash, p_limit: 10, p_window_seconds: 60,
+    });
+    allowed = rateResult.data;
+    rateError = rateResult.error;
+  } catch (error) {
+    console.error("Billing proof upload rate limit threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "proof_upload_temporarily_unavailable" }, { status: 503 });
+  }
   if (rateError) {
     console.error("Billing proof upload rate limit failed:", rateError.code);
     return noStoreJson({ error: "proof_upload_temporarily_unavailable" }, { status: 503 });
