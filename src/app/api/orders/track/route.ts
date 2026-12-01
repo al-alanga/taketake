@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { ORDER_STATUSES } from "@/lib/order-workflow";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
   // Treat the RPC response as an external boundary: only expose the public
   // tracking contract, even if the database function later gains new columns.
   const row = data[0] as Record<string, unknown>;
-  const allowedStatuses = new Set(["received", "accepted", "preparing", "ready", "completed", "cancelled"]);
+  const allowedStatuses = new Set<string>(ORDER_STATUSES);
   const allowedFulfillment = new Set(["pickup", "delivery"]);
   if (
     typeof row.public_reference !== "string"
