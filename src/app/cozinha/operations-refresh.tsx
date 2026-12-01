@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 export default function OperationsRefresh({ interval = 20000 }: { interval?: number }) {
   const router = useRouter();
   const [isRefreshing, startTransition] = useTransition();
+  const [isVisible, setIsVisible] = useState(true);
   const refresh = useCallback(() => {
     if (document.visibilityState !== "visible") return;
     startTransition(() => router.refresh());
@@ -17,8 +18,11 @@ export default function OperationsRefresh({ interval = 20000 }: { interval?: num
       if (document.visibilityState === "visible") refresh();
     }, safeInterval);
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") refresh();
+      const visible = document.visibilityState === "visible";
+      setIsVisible(visible);
+      if (visible) refresh();
     };
+    setIsVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.clearInterval(timer);
@@ -31,7 +35,7 @@ export default function OperationsRefresh({ interval = 20000 }: { interval?: num
   return (
     <div className="operations-refresh-control">
       <span className="operations-refresh" aria-live="polite">
-        {isRefreshing ? "A actualizar…" : document.visibilityState === "hidden" ? "Actualização pausada enquanto a página está em segundo plano" : `Actualização automática a cada ${seconds} s`}
+        {isRefreshing ? "A actualizar…" : !isVisible ? "Actualização pausada enquanto a página está em segundo plano" : `Actualização automática a cada ${seconds} s`}
       </span>
       <button
         className="btn btn-secondary operations-refresh-button"
