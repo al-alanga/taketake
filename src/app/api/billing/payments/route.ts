@@ -54,10 +54,20 @@ export async function POST(request: Request) {
   if (!objectName || objectName.includes("..") || objectName.includes("\\")) return noStoreJson({ error: "invalid_proof_path" }, { status: 400 });
   const { data: proofFiles, error: proofError } = await admin.storage.from("billing-proofs").list(tenantId, { search: objectName, limit: 100 });
   if (proofError || !proofFiles?.some((file) => file.name === objectName)) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
-  const { data: paymentId, error } = await admin.rpc("submit_billing_payment", {
-    p_tenant_id: tenantId, p_plan_code: planCode, p_method: method,
-    p_idempotency_key: idempotencyKey, p_proof_storage_path: proofPath, p_submitted_by: user.id,
-  });
+  let paymentId: unknown = null;
+  let submitError: { message?: string; code?: string } | null = null;
+  try {
+    const submitted = await admin.rpc("submit_billing_payment", {
+      p_tenant_id: tenantId, p_plan_code: planCode, p_method: method,
+      p_idempotency_key: idempotencyKey, p_proof_storage_path: proofPath, p_submitted_by: user.id,
+    });
+    paymentId = submitted.data;
+    submitError = submitted.error;
+  } catch (error) {
+    console.error("Billing payment submission RPC threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "payment_submission_unavailable" }, { status: 503 });
+  }
+  const error = submitError;
   if (error || !paymentId) {
     const code = error?.message?.includes("payment_already_pending") ? "payment_already_pending" : error?.code === "P0002" ? "plan_unavailable" : error?.code === "23505" ? "idempotency_conflict" : "payment_submission_failed";
     const status = code === "payment_already_pending" ? 409 : code === "plan_unavailable" ? 404 : 400;
