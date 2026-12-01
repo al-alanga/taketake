@@ -1,5 +1,8 @@
 /** Canonical order workflow rules shared by server actions and operations views. */
-export const ORDER_TRANSITIONS: Readonly<Record<string, readonly string[]>> = {
+export const ORDER_STATUSES = ["received", "accepted", "preparing", "ready", "completed", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const ORDER_TRANSITIONS: Readonly<Partial<Record<OrderStatus, readonly OrderStatus[]>>> = {
   received: ["accepted", "cancelled"],
   accepted: ["preparing", "cancelled"],
   preparing: ["ready", "cancelled"],
@@ -22,8 +25,14 @@ export const KITCHEN_ACTIONS: Readonly<Record<string, { nextStatus: "preparing" 
   preparing: { nextStatus: "ready", label: "Marcar pronta" },
 };
 
+export function isOrderStatus(value: string): value is OrderStatus {
+  return (ORDER_STATUSES as readonly string[]).includes(value);
+}
+
 export function canTransitionOrder(currentStatus: string, nextStatus: string): boolean {
-  return ORDER_TRANSITIONS[currentStatus]?.includes(nextStatus) ?? false;
+  return isOrderStatus(currentStatus)
+    && isOrderStatus(nextStatus)
+    && (ORDER_TRANSITIONS[currentStatus]?.includes(nextStatus) ?? false);
 }
 
 export function canKitchenTransition(nextStatus: string): boolean {
