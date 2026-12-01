@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { isTenantOperational } from "@/lib/tenant-lifecycle";
 
 function noStoreJson(body: unknown, init?: ResponseInit) {
   const headers = new Headers(init?.headers);
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
   const { data: membership, error: membershipError } = await userClient.from("memberships")
     .select("tenant_id,role").eq("tenant_id", tenantId).eq("user_id", user.id).maybeSingle();
   if (membershipError || !membership || !["owner", "manager"].includes(membership.role)) return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
+  if (!(await isTenantOperational(tenantId))) return noStoreJson({ error: "tenant_not_operational" }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
