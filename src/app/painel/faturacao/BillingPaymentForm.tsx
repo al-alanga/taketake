@@ -27,7 +27,7 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
  const [idempotencyKey,setIdempotencyKey]=useState("");
- useEffect(()=>{setIdempotencyKey(`billing-${crypto.randomUUID()}`);setLoading(true);fetch("/api/billing/plans?tenantId="+encodeURIComponent(tenantId),{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error??"billing_plans_unavailable");setPlans(d.plans??[]);setPlanCode(d.plans?.[0]?.code??"");}).catch(e=>setError(errorLabels[e instanceof Error?e.message:""]??"Não foi possível carregar os planos disponíveis.")).finally(()=>setLoading(false));},[tenantId]);
+ useEffect(()=>{let active=true;setIdempotencyKey("billing-"+crypto.randomUUID());setLoading(true);setPlans([]);setPlanCode("");setError("");fetch("/api/billing/plans?tenantId="+encodeURIComponent(tenantId),{cache:"no-store"}).then(async r=>{let d:Record<string,unknown>={};try{const payload:unknown=await r.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))d=payload as Record<string,unknown>;}catch{}if(!r.ok)throw new Error(typeof d.error==="string"?d.error:"billing_plans_unavailable");return d;}).then(d=>{if(active){const loaded=Array.isArray(d.plans)?d.plans as Plan[]:[];setPlans(loaded);setPlanCode(loaded[0]?.code??"");}}).catch(e=>{if(active)setError(errorLabels[e instanceof Error?e.message:""]??"Nao foi possivel carregar os planos disponiveis.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[tenantId]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setMessage("");
   if(!planCode||!method||!file){setError("Escolha um plano, o método de pagamento e anexe o comprovativo.");return;}
@@ -36,14 +36,18 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
   setBusy(true);
   try{
    const prep=await fetch("/api/billing/proofs/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,contentType:file.type,size:file.size})});
-   const uploadInfo=await prep.json() as UploadInfo & {error?:string};
+   let uploadInfo:UploadInfo & {error?:string}={path:"",token:"",bucket:""};
+   try{const payload:unknown=await prep.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))uploadInfo=payload as UploadInfo & {error?:string};}catch{}
    if(!prep.ok)throw new Error(uploadInfo.error??"proof_upload_unavailable");
+   if(typeof uploadInfo.path!=="string"||!uploadInfo.path.startsWith(tenantId+"/")||typeof uploadInfo.token!=="string"||!uploadInfo.token||uploadInfo.bucket!=="billing-proofs")throw new Error("proof_upload_unavailable");
    const supabase=createClient();
    const {error:uploadError}=await supabase.storage.from(uploadInfo.bucket).uploadToSignedUrl(uploadInfo.path,uploadInfo.token,file,{contentType:file.type,upsert:false});
    if(uploadError)throw new Error("proof_upload_unavailable");
    const response=await fetch("/api/billing/payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,planCode,method,proofStoragePath:uploadInfo.path,idempotencyKey})});
-   const result=await response.json();
-   if(!response.ok)throw new Error(result.error??"payment_submission_failed");
+   let result:Record<string,unknown>={};
+   try{const payload:unknown=await response.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))result=payload as Record<string,unknown>;}catch{}
+   if(!response.ok)throw new Error(typeof result.error==="string"?result.error:"payment_submission_failed");
+   if(typeof result.paymentId!=="string"||!result.paymentId)throw new Error("payment_submission_failed");
    setMessage("Pedido de pagamento submetido. A subscrição só será activada depois da validação do pagamento.");
    setFile(null);
    const input=document.getElementById("billing-proof-file") as HTMLInputElement|null;if(input)input.value="";
