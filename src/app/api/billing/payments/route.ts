@@ -52,8 +52,18 @@ export async function POST(request: Request) {
   if (!admin) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const objectName = proofPath.slice(tenantId.length + 1);
   if (!objectName || objectName.includes("..") || objectName.includes("\\")) return noStoreJson({ error: "invalid_proof_path" }, { status: 400 });
-  const { data: proofFiles, error: proofError } = await admin.storage.from("billing-proofs").list(tenantId, { search: objectName, limit: 100 });
-  if (proofError || !proofFiles?.some((file) => file.name === objectName)) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
+  let proofFiles: { name: string }[] | null = null;
+  let proofError: { message?: string } | null = null;
+  try {
+    const proofResult = await admin.storage.from("billing-proofs").list(tenantId, { search: objectName, limit: 100 });
+    proofFiles = proofResult.data;
+    proofError = proofResult.error;
+  } catch (error) {
+    console.error("Billing proof lookup threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
+  }
+  if (proofError) return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
+  if (!proofFiles?.some((file) => file.name === objectName)) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
   let paymentId: unknown = null;
   let submitError: { message?: string; code?: string } | null = null;
   try {
@@ -73,13 +83,22 @@ export async function POST(request: Request) {
     const status = code === "payment_already_pending" ? 409 : code === "plan_unavailable" ? 404 : 400;
     return noStoreJson({ error: code }, { status });
   }
-  const { data: savedPayment, error: savedPaymentError } = await admin.from("billing_payments")
-    .select("id,status,amount_minor,currency")
-    .eq("id", paymentId)
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
+  let savedPayment: { id: string; status: string; amount_minor: number; currency: string } | null = null;
+  let savedPaymentError: { code?: string } | null = null;
+  try {
+    const savedResult = await admin.from("billing_payments")
+      .select("id,status,amount_minor,currency")
+      .eq("id", paymentId)
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    savedPayment = savedResult.data;
+    savedPaymentError = savedResult.error;
+  } catch (error) {
+    console.error("Billing payment confirmation lookup threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "payment_submission_status_unavailable" }, { status: 503 });
+  }
   if (savedPaymentError || !savedPayment) {
-    return noStoreJson({ error: "payment_submission_status_unavailable" }, { status: 500 });
+    return noStoreJson({ error: "payment_submission_status_unavailable" }, { status: 503 });
   }
   return noStoreJson({
     paymentId: savedPayment.id,
