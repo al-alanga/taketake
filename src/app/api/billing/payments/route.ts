@@ -19,8 +19,15 @@ export async function POST(request: Request) {
   const userClient = await createClient();
   const { data: { user }, error: userError } = await userClient.auth.getUser();
   if (userError || !user) return noStoreJson({ error: "authentication_required" }, { status: 401 });
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return noStoreJson({ error: "invalid_content_type" }, { status: 415 });
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (declaredLength > 16 * 1024) return noStoreJson({ error: "request_too_large" }, { status: 413 });
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return noStoreJson({ error: "invalid_request" }, { status: 400 }); }
+  if (new TextEncoder().encode(rawBody).byteLength > 16 * 1024) return noStoreJson({ error: "request_too_large" }, { status: 413 });
   let body: unknown;
-  try { body = await request.json(); } catch { return noStoreJson({ error: "invalid_json" }, { status: 400 }); }
+  try { body = JSON.parse(rawBody); } catch { return noStoreJson({ error: "invalid_json" }, { status: 400 }); }
   if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
   const input = body as Record<string, unknown>;
   const tenantId = typeof input.tenantId === "string" ? input.tenantId : "";
