@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Order = { public_reference: string; status: string; fulfillment: string; total_minor: number; currency: string; created_at: string; updated_at: string; items: { name: string; quantity: number; lineTotalMinor: number }[] };
-const statusLabels: Record<string, string> = { received: "Recebida", accepted: "Aceite pelo estabelecimento", confirmed: "Confirmada", preparing: "Em preparação", ready: "Pronta", out_for_delivery: "Saiu para entrega", completed: "Concluída", cancelled: "Cancelada" };
+const statusLabels: Record<string, string> = { received: "Recebida", accepted: "Aceite pelo estabelecimento", preparing: "Em preparação", ready: "Pronta", completed: "Concluída", cancelled: "Cancelada" };
 const terminalStatuses = new Set(["completed", "cancelled"]);
 const money = (minor: number, currency: string) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: currency || "MZN" }).format(minor / 100);
 
@@ -75,7 +75,54 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
           throw new Error(message);
         }
         if (!active) return;
-        const nextOrder = data.order as Order;
+        const payload = data as { order?: unknown };
+        const candidate = payload.order;
+        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+          throw new Error("A resposta de acompanhamento é inválida. Vamos tentar novamente.");
+        }
+        const row = candidate as Record<string, unknown>;
+        const validStatuses = ["received", "accepted", "preparing", "ready", "completed", "cancelled"];
+        const validFulfillment = ["pickup", "delivery"];
+        if (
+          typeof row.public_reference !== "string"
+          || typeof row.status !== "string"
+          || !validStatuses.includes(row.status)
+          || typeof row.fulfillment !== "string"
+          || !validFulfillment.includes(row.fulfillment)
+          || !Number.isSafeInteger(row.total_minor)
+          || Number(row.total_minor) < 0
+          || typeof row.currency !== "string"
+          || !/^[A-Z]{3}$/.test(row.currency)
+          || typeof row.updated_at !== "string"
+          || !Number.isFinite(Date.parse(row.updated_at))
+          || !Array.isArray(row.items)
+        ) {
+          throw new Error("A resposta de acompanhamento é inválida. Vamos tentar novamente.");
+        }
+        const nextOrder: Order = {
+          public_reference: row.public_reference,
+          status: row.status,
+          fulfillment: row.fulfillment,
+          total_minor: Number(row.total_minor),
+          currency: row.currency,
+          created_at: typeof row.created_at === "string" ? row.created_at : row.updated_at,
+          updated_at: row.updated_at,
+          items: row.items.filter((item): item is { name: string; quantity: number; lineTotalMinor: number } =>
+            !!item && typeof item === "object" && !Array.isArray(item)
+            && typeof (item as Record<string, unknown>).name === "string"
+            && Number.isSafeInteger((item as Record<string, unknown>).quantity)
+            && Number((item as Record<string, unknown>).quantity) > 0
+            && Number.isSafeInteger((item as Record<string, unknown>).lineTotalMinor)
+            && Number((item as Record<string, unknown>).lineTotalMinor) >= 0
+          ).map((item) => ({
+            name: item.name.slice(0, 200),
+            quantity: Number(item.quantity),
+            lineTotalMinor: Number(item.lineTotalMinor),
+          })),
+        };
+        if (nextOrder.items.length !== row.items.length) {
+          throw new Error("A resposta de acompanhamento contém artigos inválidos. Vamos tentar novamente.");
+        }
         setOrder(nextOrder);
         setError("");
         setLoading(false);
