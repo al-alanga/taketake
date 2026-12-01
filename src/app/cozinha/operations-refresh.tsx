@@ -7,13 +7,13 @@ export default function OperationsRefresh({ interval = 20000 }: { interval?: num
   const router = useRouter();
   const [isRefreshing, startTransition] = useTransition();
   const [isVisible, setIsVisible] = useState(true);
+  const safeInterval = Number.isFinite(interval) ? Math.min(120000, Math.max(5000, interval)) : 20000;
   const refresh = useCallback(() => {
     if (document.visibilityState !== "visible") return;
     startTransition(() => router.refresh());
   }, [router]);
 
   useEffect(() => {
-    const safeInterval = Number.isFinite(interval) ? Math.min(120000, Math.max(5000, interval)) : 20000;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") refresh();
     }, safeInterval);
@@ -28,9 +28,9 @@ export default function OperationsRefresh({ interval = 20000 }: { interval?: num
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [interval, refresh]);
+  }, [safeInterval, refresh]);
 
-  const seconds = Math.max(5, Math.round((Number.isFinite(interval) ? interval : 20000) / 1000));
+  const seconds = Math.round(safeInterval / 1000);
 
   return (
     <div className="operations-refresh-control">
