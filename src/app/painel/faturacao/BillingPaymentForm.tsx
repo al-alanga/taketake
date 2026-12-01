@@ -37,6 +37,10 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
   if(!planCode||!method||!file){setError("Escolha um plano, o método de pagamento e anexe o comprovativo.");return;}
   if(file.size>10*1024*1024){setError("O comprovativo deve ter no máximo 10 MB.");return;}
   if(!["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type)){setError("Use um PDF, JPG, PNG ou WEBP.");return;}
+  // A new upload creates a new proof path. Give each submission attempt its
+  // own idempotency key so a retry cannot collide with the previous proof path.
+  const requestIdempotencyKey="billing-"+crypto.randomUUID();
+  setIdempotencyKey(requestIdempotencyKey);
   setBusy(true);
   try{
    const prep=await fetch("/api/billing/proofs/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,contentType:file.type,size:file.size})});
@@ -47,7 +51,7 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
    const supabase=createClient();
    const {error:uploadError}=await supabase.storage.from(uploadInfo.bucket).uploadToSignedUrl(uploadInfo.path,uploadInfo.token,file,{contentType:file.type,upsert:false});
    if(uploadError)throw new Error("proof_upload_unavailable");
-   const response=await fetch("/api/billing/payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,planCode,method,proofStoragePath:uploadInfo.path,idempotencyKey})});
+   const response=await fetch("/api/billing/payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,planCode,method,proofStoragePath:uploadInfo.path,idempotencyKey:requestIdempotencyKey})});
    let result:Record<string,unknown>={};
    try{const payload:unknown=await response.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))result=payload as Record<string,unknown>;}catch{}
    if(!response.ok)throw new Error(typeof result.error==="string"?result.error:"payment_submission_failed");
