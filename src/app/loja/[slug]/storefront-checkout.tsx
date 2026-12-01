@@ -34,18 +34,21 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
       promotionCode: form.promotionCode.trim().toUpperCase(),
       items: [...items].map(({ id, quantity }) => ({ id, quantity })).sort((a, b) => a.id.localeCompare(b.id)),
     });
-    if (attemptFingerprintRef.current !== fingerprint) {
+
+    if (attemptFingerprintRef.current !== null && attemptFingerprintRef.current !== fingerprint) {
       idempotencyKeyRef.current = null;
       trackingTokenRef.current = null;
-      attemptFingerprintRef.current = fingerprint;
       try { sessionStorage.removeItem(attemptStorageKey); } catch { /* storage may be unavailable */ }
     }
+    attemptFingerprintRef.current = fingerprint;
+
     if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
       try {
         const saved = sessionStorage.getItem(attemptStorageKey);
         if (saved) {
-          const parsed = JSON.parse(saved) as { idempotencyKey?: unknown; trackingToken?: unknown };
-          if (typeof parsed.idempotencyKey === "string" && typeof parsed.trackingToken === "string"
+          const parsed = JSON.parse(saved) as { idempotencyKey?: unknown; trackingToken?: unknown; fingerprint?: unknown };
+          if (parsed.fingerprint === fingerprint
+            && typeof parsed.idempotencyKey === "string" && typeof parsed.trackingToken === "string"
             && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.idempotencyKey)
             && /^[A-Za-z0-9_-]{40,60}$/.test(parsed.trackingToken)) {
             idempotencyKeyRef.current = parsed.idempotencyKey;
@@ -57,11 +60,12 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
     if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
       idempotencyKeyRef.current = crypto.randomUUID();
       const bytes = crypto.getRandomValues(new Uint8Array(32));
-      trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
       try {
         sessionStorage.setItem(attemptStorageKey, JSON.stringify({
           idempotencyKey: idempotencyKeyRef.current,
           trackingToken: trackingTokenRef.current,
+          fingerprint,
         }));
       } catch { /* in-memory retry remains available */ }
     }
