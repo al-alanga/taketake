@@ -142,7 +142,8 @@ test("kitchen role can only move an order into preparing or ready", async () => 
   const workflow = await read("../src/lib/order-workflow.ts");
   assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
   assert.match(migration, /v_role = 'kitchen'[\s\S]*?v_next_status not in \('preparing'[\s\S]*?'ready'/i);
-  assert.match(source, /if \(error \|\| changed !== true\)/);
+  assert.match(source, /if \(transitionError\)/);
+  assert.match(source, /if \(changed !== true\)/);
 });
 
 test("rate-limit storage is inaccessible to public API roles and RPC is service-role only", async () => {

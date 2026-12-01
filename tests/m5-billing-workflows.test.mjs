@@ -92,7 +92,7 @@ test("tenant billing history selects an authorised billing membership determinis
   assert.match(historyApi, /from\("memberships"\)[\s\S]*\.in\("role", \["owner", "manager"\]\)/);
   assert.match(historyApi, /const tenantId = new URL\(request\.url\)\.searchParams\.get\("tenantId"\)/);
   assert.match(historyApi, /\.eq\("tenant_id", tenantId\)\.in\("role", \["owner", "manager"\]\)/);
-  assert.match(historyApi, /\.eq\("tenant_id", membership\.tenant_id\)/);
+  assert.match(historyApi, /\.eq\("tenant_id",\s*membership\.tenant_id\)/);
 });
 
 test("billing plans and billing history resolve the same authorised tenant deterministically", () => {

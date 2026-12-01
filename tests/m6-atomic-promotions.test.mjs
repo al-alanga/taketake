@@ -37,6 +37,6 @@ test("M6 checkout passes a validated promotion code and returns server-calculate
   assert.match(api, /discountMinor: Number\(candidate\.discount_minor\)/);
   assert.match(api, /promotion_customer_limit/);
   assert.match(checkout, /Código promocional/);
-  assert.match(checkout, /discountMinor: data\.discountMinor/);
+  assert.match(checkout, /discountMinor: Number\(data\.discountMinor \?\? 0\)/);
   assert.match(checkout, /Desconto aplicado/);
 });
