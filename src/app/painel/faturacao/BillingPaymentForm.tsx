@@ -30,8 +30,7 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
- const [idempotencyKey,setIdempotencyKey]=useState("");
- useEffect(()=>{let active=true;setIdempotencyKey("billing-"+crypto.randomUUID());setLoading(true);setPlans([]);setPlanCode("");setError("");fetch("/api/billing/plans?tenantId="+encodeURIComponent(tenantId),{cache:"no-store"}).then(async r=>{let d:Record<string,unknown>={};try{const payload:unknown=await r.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))d=payload as Record<string,unknown>;}catch{}if(!r.ok)throw new Error(typeof d.error==="string"?d.error:"billing_plans_unavailable");return d;}).then(d=>{if(active){const loaded=Array.isArray(d.plans)?d.plans as Plan[]:[];setPlans(loaded);setPlanCode(loaded[0]?.code??"");}}).catch(e=>{if(active)setError(errorLabels[e instanceof Error?e.message:""]??"Nao foi possivel carregar os planos disponiveis.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[tenantId]);
+ useEffect(()=>{let active=true;setLoading(true);setPlans([]);setPlanCode("");setError("");fetch("/api/billing/plans?tenantId="+encodeURIComponent(tenantId),{cache:"no-store"}).then(async r=>{let d:Record<string,unknown>={};try{const payload:unknown=await r.json();if(payload&&typeof payload==="object"&&!Array.isArray(payload))d=payload as Record<string,unknown>;}catch{}if(!r.ok)throw new Error(typeof d.error==="string"?d.error:"billing_plans_unavailable");return d;}).then(d=>{if(active){const loaded=Array.isArray(d.plans)?d.plans as Plan[]:[];setPlans(loaded);setPlanCode(loaded[0]?.code??"");}}).catch(e=>{if(active)setError(errorLabels[e instanceof Error?e.message:""]??"Nao foi possivel carregar os planos disponiveis.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[tenantId]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setMessage("");
   if(!planCode||!method||!file){setError("Escolha um plano, o método de pagamento e anexe o comprovativo.");return;}
@@ -40,7 +39,6 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
   // A new upload creates a new proof path. Give each submission attempt its
   // own idempotency key so a retry cannot collide with the previous proof path.
   const requestIdempotencyKey="billing-"+crypto.randomUUID();
-  setIdempotencyKey(requestIdempotencyKey);
   setBusy(true);
   try{
    const prep=await fetch("/api/billing/proofs/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tenantId,contentType:file.type,size:file.size})});
@@ -59,7 +57,6 @@ export default function BillingPaymentForm({tenantId}:{tenantId:string}){
    setMessage("Pedido de pagamento submetido. A subscrição só será activada depois da validação do pagamento.");
    setFile(null);
    const input=document.getElementById("billing-proof-file") as HTMLInputElement|null;if(input)input.value="";
-   setIdempotencyKey(`billing-${crypto.randomUUID()}`);
    window.dispatchEvent(new Event("billing-payment-submitted"));
   }catch(e){const key=e instanceof Error?e.message:"payment_submission_failed";setError(errorLabels[key]??"Não foi possível submeter o pagamento. Confirme a ligação e tente novamente.");}
   finally{setBusy(false);}
