@@ -10,10 +10,17 @@ function field(formData: FormData, key: string, max: number) {
 }
 
 function maputoDate(value: string) {
-  if (!value) return new Date();
+  if (!value) return new Date(Date.now() - 60_000);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?$/i.test(value)) return new Date(Number.NaN);
   const explicitZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
-  const parsed = new Date(explicitZone ? value : value + "+02:00");
-  return parsed;
+  return new Date(explicitZone ? value : value + "+02:00");
+}
+
+function parseMoney(value: string, fallback = 0) {
+  if (!value) return fallback;
+  if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(value)) return Number.NaN;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
 async function getManager(requestedTenantId: string) {
@@ -46,11 +53,11 @@ export async function createPromotionAction(formData: FormData) {
   const startsAtText = field(formData, "startsAt", 40);
   const endsAtText = field(formData, "endsAt", 40);
   const requestedTenantId = field(formData, "tenantId", 36);
-  const value = Number(valueText);
-  const minimum = minimumText ? Number(minimumText) : 0;
+  const value = parseMoney(valueText, Number.NaN);
+  const minimum = parseMoney(minimumText, 0);
   const usageLimit = limitText ? Number(limitText) : null;
   const perCustomer = perCustomerText ? Number(perCustomerText) : 1;
-  const startsAt = startsAtText ? maputoDate(startsAtText) : new Date(Date.now() + 60_000);
+  const startsAt = maputoDate(startsAtText);
   const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
   const backToForm = (reason: string) => redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(requestedTenantId) + "&erro=" + reason);
