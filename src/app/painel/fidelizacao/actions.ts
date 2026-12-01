@@ -16,15 +16,21 @@ function maputoDate(value: string) {
   return parsed;
 }
 
-async function getManager() {
+async function getManager(requestedTenantId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/acesso?next=/painel/fidelizacao");
-  const { data: membership, error } = await supabase
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) {
+    redirect("/painel/fidelizacao?erro=sem-permissao");
+  }
+  const { data: memberships, error } = await supabase
     .from("memberships").select("tenant_id,role").eq("user_id", user.id)
-    .in("role", ["owner", "manager"]).limit(1).maybeSingle();
-  if (error || !membership) redirect("/painel?erro=sem-permissao");
-  if (!(await isTenantOperational(membership.tenant_id))) redirect("/painel?erro=estabelecimento-suspenso");
+    .in("role", ["owner", "manager"]);
+  const membership = memberships?.find((item) => item.tenant_id === requestedTenantId);
+  if (error || !membership) redirect("/painel/fidelizacao?erro=sem-permissao");
+  if (!(await isTenantOperational(membership.tenant_id))) {
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(membership.tenant_id) + "&erro=estabelecimento-suspenso");
+  }
   return { supabase, tenantId: membership.tenant_id as string };
 }
 
@@ -51,9 +57,10 @@ export async function createPromotionAction(formData: FormData) {
       (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
       !Number.isInteger(perCustomer) || perCustomer < 1 || perCustomer > 100 ||
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
-    redirect("/painel/fidelizacao?erro=promocao");
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(field(formData, "tenantId", 36)) + "&erro=promocao");
   }
-  const { supabase, tenantId } = await getManager();
+  const requestedTenantId = field(formData, "tenantId", 36);
+  const { supabase, tenantId } = await getManager(requestedTenantId);
   const { error } = await supabase.from("promotions").insert({
     tenant_id: tenantId, code, name, description, discount_type: type,
     discount_value: type === "fixed" ? moneyToMinor(value) : value,
@@ -62,9 +69,9 @@ export async function createPromotionAction(formData: FormData) {
     starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null,
     is_active: false,
   });
-  if (error) redirect(error.code === "23505" ? "/painel/fidelizacao?erro=codigo-duplicado" : "/painel/fidelizacao?erro=guardar");
+  if (error) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=" + (error.code === "23505" ? "codigo-duplicado" : "guardar"));
   revalidatePath("/painel/fidelizacao");
-  redirect("/painel/fidelizacao?sucesso=promocao");
+  redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=promocao");
 }
 
 export async function setPromotionStatusAction(formData: FormData) {
@@ -77,5 +84,5 @@ export async function setPromotionStatusAction(formData: FormData) {
   const { error } = await supabase.from("promotions").update({ is_active: active === "true", updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId);
   if (error) redirect("/painel/fidelizacao?erro=guardar");
   revalidatePath("/painel/fidelizacao");
-  redirect("/painel/fidelizacao?sucesso=estado");
+  redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
 }
