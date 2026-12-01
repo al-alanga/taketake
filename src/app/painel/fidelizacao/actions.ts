@@ -45,15 +45,15 @@ export async function createPromotionAction(formData: FormData) {
   const perCustomerText = field(formData, "perCustomerLimit", 3);
   const startsAtText = field(formData, "startsAt", 40);
   const endsAtText = field(formData, "endsAt", 40);
+  const requestedTenantId = field(formData, "tenantId", 36);
   const value = Number(valueText);
   const minimum = minimumText ? Number(minimumText) : 0;
   const usageLimit = limitText ? Number(limitText) : null;
   const perCustomer = perCustomerText ? Number(perCustomerText) : 1;
-  const startsAt = maputoDate(startsAtText);
+  const startsAt = startsAtText ? maputoDate(startsAtText) : new Date(Date.now() + 60_000);
   const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
-  const tenantIdFromForm = field(formData, "tenantId", 36);
-  const backToForm = (reason: string) => redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantIdFromForm) + "&erro=" + reason);
+  const backToForm = (reason: string) => redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(requestedTenantId) + "&erro=" + reason);
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
       !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value < 1 || value > 100) : (!Number.isFinite(value) || value <= 0 || Math.round(value * 100) / 100 !== value || !Number.isSafeInteger(moneyToMinor(value)) || moneyToMinor(value) > 2147483647)) || !Number.isFinite(minimum) || minimum < 0 || Math.round(minimum * 100) / 100 !== minimum || !Number.isSafeInteger(moneyToMinor(minimum)) || moneyToMinor(minimum) > 2147483647 ||
       (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1 || usageLimit > 2147483647)) ||
@@ -61,7 +61,6 @@ export async function createPromotionAction(formData: FormData) {
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
     backToForm("promocao");
   }
-  const requestedTenantId = tenantIdFromForm;
   const { supabase, tenantId } = await getManager(requestedTenantId);
   const { error } = await supabase.from("promotions").insert({
     tenant_id: tenantId, code, name, description, discount_type: type,
