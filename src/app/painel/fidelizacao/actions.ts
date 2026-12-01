@@ -55,8 +55,8 @@ export async function createPromotionAction(formData: FormData) {
   const tenantIdFromForm = field(formData, "tenantId", 36);
   const backToForm = (reason: string) => redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantIdFromForm) + "&erro=" + reason);
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
-      !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value < 1 || value > 100) : (!Number.isFinite(value) || value <= 0 || Math.round(value * 100) / 100 !== value)) || !Number.isFinite(minimum) || minimum < 0 || Math.round(minimum * 100) / 100 !== minimum ||
-      (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
+      !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value < 1 || value > 100) : (!Number.isFinite(value) || value <= 0 || Math.round(value * 100) / 100 !== value || !Number.isSafeInteger(moneyToMinor(value)) || moneyToMinor(value) > 2147483647)) || !Number.isFinite(minimum) || minimum < 0 || Math.round(minimum * 100) / 100 !== minimum || !Number.isSafeInteger(moneyToMinor(minimum)) || moneyToMinor(minimum) > 2147483647 ||
+      (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1 || usageLimit > 2147483647)) ||
       !Number.isInteger(perCustomer) || perCustomer < 1 || perCustomer > 100 ||
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
     backToForm("promocao");
