@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   if (new TextEncoder().encode(rawBody).byteLength > 16 * 1024) return noStoreJson({ error: "request_too_large" }, { status: 413 });
   let body: unknown;
   try { body = JSON.parse(rawBody); } catch { return noStoreJson({ error: "invalid_json" }, { status: 400 }); }
-  if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
+  if (!body || typeof body !== "object" || Array.isArray(body)) return noStoreJson({ error: "invalid_request" }, { status: 400 });
   const input = body as Record<string, unknown>;
   const tenantId = typeof input.tenantId === "string" ? input.tenantId : "";
   const proofContentType = typeof input.contentType === "string" ? input.contentType : "";
