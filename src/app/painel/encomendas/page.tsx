@@ -148,7 +148,8 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
    ) : (
     <section className="operations-list">
      {visibleOrders.map((o) => {
-      const status = isOrderStatus(String(o.status)) ? String(o.status) : null;
+      const rawStatus = String(o.status);
+      const status = isOrderStatus(rawStatus) ? rawStatus : null;
       const allowed = status ? ORDER_TRANSITIONS[status] ?? [] : [];
       return (
        <article className="operations-order" key={o.id}>
