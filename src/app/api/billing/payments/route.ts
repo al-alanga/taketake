@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   if (!admin) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const objectName = proofPath.slice(tenantId.length + 1);
   if (!objectName || objectName.includes("..") || objectName.includes("\\")) return noStoreJson({ error: "invalid_proof_path" }, { status: 400 });
-  let proofFiles: { name: string }[] | null = null;
+  let proofFiles: { name: string; metadata?: { mimetype?: string; size?: number } | null }[] | null = null;
   let proofError: { message?: string } | null = null;
   try {
     const proofResult = await admin.storage.from("billing-proofs").list(tenantId, { search: objectName, limit: 100 });
@@ -63,7 +63,15 @@ export async function POST(request: Request) {
     return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
   }
   if (proofError) return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
-  if (!proofFiles?.some((file) => file.name === objectName)) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
+  const proof = proofFiles?.find((file) => file.name === objectName);
+  if (!proof) return noStoreJson({ error: "payment_proof_not_found" }, { status: 400 });
+  const acceptedProofTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+  const actualMimeType = proof.metadata?.mimetype?.toLowerCase();
+  const actualSize = proof.metadata?.size;
+  if (!actualMimeType || !acceptedProofTypes.has(actualMimeType)
+    || !Number.isSafeInteger(actualSize) || Number(actualSize) < 1 || Number(actualSize) > 10 * 1024 * 1024) {
+    return noStoreJson({ error: "invalid_payment_proof_file" }, { status: 400 });
+  }
   let paymentId: unknown = null;
   let submitError: { message?: string; code?: string } | null = null;
   try {
