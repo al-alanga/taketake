@@ -9,6 +9,13 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
   return NextResponse.json(body, { ...init, headers });
 }
 
+function hasExpectedFileSignature(mimeType: string, bytes: Uint8Array) {
+  if (mimeType === "application/pdf") return bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+  if (mimeType === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mimeType === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mimeType === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
 const methods = new Set(["mpesa_manual", "emola_manual", "bank_transfer"]);
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -70,6 +77,29 @@ export async function POST(request: Request) {
   const actualSize = proof.metadata?.size;
   if (!actualMimeType || !acceptedProofTypes.has(actualMimeType)
     || !Number.isSafeInteger(actualSize) || Number(actualSize) < 1 || Number(actualSize) > 10 * 1024 * 1024) {
+    return noStoreJson({ error: "invalid_payment_proof_file" }, { status: 400 });
+  }
+  let proofBlob: Blob | null = null;
+  let proofDownloadError: { message?: string } | null = null;
+  try {
+    const downloadedProof = await admin.storage.from("billing-proofs").download(proofPath);
+    proofBlob = downloadedProof.data;
+    proofDownloadError = downloadedProof.error;
+  } catch (error) {
+    console.error("Billing proof download threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
+  }
+  if (proofDownloadError || !proofBlob) return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
+  if (proofBlob.size !== Number(actualSize) || proofBlob.size < 1 || proofBlob.size > 10 * 1024 * 1024) {
+    return noStoreJson({ error: "invalid_payment_proof_file" }, { status: 400 });
+  }
+  let signature: Uint8Array;
+  try {
+    signature = new Uint8Array(await proofBlob.slice(0, 12).arrayBuffer());
+  } catch {
+    return noStoreJson({ error: "payment_proof_lookup_unavailable" }, { status: 503 });
+  }
+  if (!hasExpectedFileSignature(actualMimeType, signature)) {
     return noStoreJson({ error: "invalid_payment_proof_file" }, { status: 400 });
   }
   let paymentId: unknown = null;

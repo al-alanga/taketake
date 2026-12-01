@@ -17,6 +17,12 @@ test("billing submission is atomic, plan-priced, tenant-scoped and idempotent", 
   assert.match(submitRoute, /\["owner", "manager"\]/);
   assert.match(submitRoute, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(submitRoute, /payment_proof_not_found/);
+  assert.match(submitRoute, /storage\.from\("billing-proofs"\)\.download\(proofPath\)/);
+  assert.match(submitRoute, /hasExpectedFileSignature\(actualMimeType, signature\)/);
+  assert.match(submitRoute, /mimeType === "application\/pdf"/);
+  assert.match(submitRoute, /mimeType === "image\/jpeg"/);
+  assert.match(submitRoute, /mimeType === "image\/png"/);
+  assert.match(submitRoute, /mimeType === "image\/webp"/);
   assert.match(submitRoute, /p_submitted_by: user.id/);
 });
 test("payment review requires platform admin and only accepts terminal manual decisions", () => {
