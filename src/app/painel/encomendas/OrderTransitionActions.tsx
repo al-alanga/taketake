@@ -2,6 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 import { updateOrderStatus } from "./actions";
+import { ORDER_STATUS_LABELS } from "@/lib/order-workflow";
 
 const labels: Record<string, string> = {
   accepted: "Aceitar",
@@ -22,7 +23,7 @@ type Props = {
 
 function TransitionButton({ status }: { status: string }) {
   const { pending } = useFormStatus();
-  return <button className={status === "cancelled" ? "btn btn-secondary" : "btn btn-primary"} type="submit" disabled={pending}>{pending ? "A actualizar…" : labels[status] ?? status}</button>;
+  return <button className={status === "cancelled" ? "btn btn-secondary" : "btn btn-primary"} type="submit" disabled={pending}>{pending ? "A actualizar…" : (status === "accepted" ? labels[status] : status === "preparing" ? labels[status] : status === "ready" ? labels[status] : status === "completed" ? labels[status] : status === "cancelled" ? labels[status] : ORDER_STATUS_LABELS[status]) ?? status}</button>;
 }
 
 export default function OrderTransitionActions({ orderId, tenantId, allowedStatuses, returnPage, returnFilter, returnQuery }: Props) {
