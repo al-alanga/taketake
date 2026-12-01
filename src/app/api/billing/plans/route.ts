@@ -23,8 +23,15 @@ export async function GET(request: Request) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data, error } = await admin.from("subscription_plans")
-    .select("code,name,amount_minor,currency,interval_months,features").eq("is_active", true).order("amount_minor");
-  if (error) return noStoreJson({ error: "billing_plans_unavailable" }, { status: 500 });
+  let plansResult: { data: unknown[] | null; error: { code?: string } | null };
+  try {
+    plansResult = await admin.from("subscription_plans")
+      .select("code,name,amount_minor,currency,interval_months,features").eq("is_active", true).order("amount_minor");
+  } catch (error) {
+    console.error("Billing plans query threw:", error instanceof Error ? error.name : "unknown");
+    return noStoreJson({ error: "billing_plans_unavailable" }, { status: 503 });
+  }
+  const { data, error } = plansResult;
+  if (error) return noStoreJson({ error: "billing_plans_unavailable" }, { status: 503 });
   return noStoreJson({ tenantId: membership.tenant_id, plans: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
