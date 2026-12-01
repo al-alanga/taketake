@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../../acesso/actions";
 
-type Props = { searchParams: Promise<{ from?: string; to?: string }> };
+type Props = { searchParams: Promise<{ from?: string; to?: string; tenant?: string }> };
 type Summary = {
   orders: number;
   completed_orders: number;
@@ -51,13 +51,20 @@ export default async function AnalyticsPage({ searchParams }: Props) {
 
   const { data: memberships, error: membershipError } = await supabase
     .from("memberships")
-    .select("tenant_id, role, tenants(name)")
+    .select("tenant_id, role, tenants(name,status)")
     .eq("user_id", user.id)
     .in("role", ["owner", "manager"])
-    .order("created_at", { ascending: true })
-    .limit(1);
-  const membership = memberships?.[0];
-  if (membershipError || !membership) redirect("/painel?erro=sem-permissao");
+    .order("created_at", { ascending: true });
+  if (membershipError || !memberships?.length) redirect("/painel?erro=sem-permissao");
+  const operationalMemberships = memberships.filter((item) => {
+    const related = Array.isArray(item.tenants) ? item.tenants[0] : item.tenants;
+    return Boolean(related && ["trial", "active"].includes(related.status));
+  });
+  const membership = params.tenant
+    ? operationalMemberships.find((item) => item.tenant_id === params.tenant)
+    : operationalMemberships[0];
+  if (!membership && params.tenant) redirect("/painel/analytics?erro=sem-permissao");
+  if (!membership) redirect("/painel?erro=estabelecimento-suspenso");
   const tenantValue = membership.tenants;
   const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
 
@@ -92,7 +99,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
     <main className="workspace-page">
       <header className="workspace-top">
         <Link className="auth-brand" href="/">TakeTake<span>.</span></Link>
-        <nav className="operations-nav"><Link href="/painel">Painel</Link><Link href="/painel/encomendas">Encomendas</Link><Link href="/painel/catalogo">Catálogo</Link></nav>
+        <nav className="operations-nav"><Link href={"/painel?tenant=" + membership.tenant_id}>Painel</Link><Link href={"/painel/encomendas?tenant=" + membership.tenant_id}>Encomendas</Link><Link href={"/painel/catalogo?tenant=" + membership.tenant_id}>Catálogo</Link></nav>
         <form action={signOutAction}><button className="workspace-signout" type="submit">Terminar sessão</button></form>
       </header>
       <section className="workspace-welcome">
@@ -100,8 +107,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         <h1>Analytics</h1>
         <p>{tenant?.name ?? "O seu estabelecimento"} · vendas, encomendas, produtos e fidelização.</p>
       </section>
+      {operationalMemberships.length > 1 && <nav className="operations-nav catalog-tenant-switch" aria-label="Seleccionar estabelecimento">{operationalMemberships.map((item) => { const related = Array.isArray(item.tenants) ? item.tenants[0] : item.tenants; return <Link key={item.tenant_id} aria-current={item.tenant_id === membership.tenant_id ? "page" : undefined} href={"/painel/analytics?tenant=" + item.tenant_id + "&from=" + from + "&to=" + to}>{related?.name ?? "Estabelecimento"}{item.tenant_id === membership.tenant_id ? " · seleccionado" : ""}</Link>; })}</nav>}
       <section className="workspace-card" style={{ marginBottom: 20 }}>
         <form method="get" className="analytics-filter">
+          <input type="hidden" name="tenant" value={membership.tenant_id}/>
           <label>De <input type="date" name="from" defaultValue={from} required /></label>
           <label>Até <input type="date" name="to" defaultValue={to} required /></label>
           <button className="btn btn-primary" type="submit">Aplicar período</button>
