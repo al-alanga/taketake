@@ -81,6 +81,8 @@ export async function POST(request: NextRequest) {
   const allowedFulfillment = new Set(["pickup", "delivery"]);
   if (
     typeof row.public_reference !== "string"
+    || row.public_reference.length < 1
+    || row.public_reference.length > 80
     || typeof row.status !== "string"
     || !allowedStatuses.has(row.status)
     || typeof row.fulfillment !== "string"
@@ -94,6 +96,7 @@ export async function POST(request: NextRequest) {
     || typeof row.updated_at !== "string"
     || !Number.isFinite(Date.parse(row.updated_at))
     || !Array.isArray(row.items)
+    || row.items.length > 50
   ) {
     console.error("Order tracking RPC returned an invalid public payload");
     return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
@@ -107,6 +110,8 @@ export async function POST(request: NextRequest) {
     const item = candidate as Record<string, unknown>;
     if (
       typeof item.name !== "string"
+      || item.name.length < 1
+      || item.name.length > 200
       || !Number.isSafeInteger(item.quantity)
       || Number(item.quantity) < 1
       || !Number.isSafeInteger(item.lineTotalMinor)
