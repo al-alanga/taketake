@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 
-const operationalStatuses = new Set(["trial", "active"]);
+export const OPERATIONAL_TENANT_STATUSES = ["trial", "active"] as const;
+const operationalStatuses: ReadonlySet<string> = new Set(OPERATIONAL_TENANT_STATUSES);
+
+export function isTenantOperationalStatus(status: unknown): status is (typeof OPERATIONAL_TENANT_STATUSES)[number] {
+  return typeof status === "string" && operationalStatuses.has(status);
+}
 
 /** Fail closed: only trial/active tenants may use operational workflows. */
 export async function isTenantOperational(tenantId: string): Promise<boolean> {
@@ -14,7 +19,7 @@ export async function isTenantOperational(tenantId: string): Promise<boolean> {
       .eq("id", tenantId)
       .maybeSingle();
 
-    return !error && !!data && operationalStatuses.has(data.status);
+    return !error && !!data && isTenantOperationalStatus(data.status);
   } catch {
     // Network/client failures must never grant operational access.
     return false;
