@@ -6,6 +6,10 @@ type Plan = { code:string; name:string; amount_minor:number; currency:string; in
 type UploadInfo = { path:string; token:string; bucket:string };
 const methodLabels:Record<string,string>={mpesa_manual:"M-Pesa (transferência manual)",emola_manual:"e-Mola",bank_transfer:"Transferência bancária"};
 const errorLabels:Record<string,string>={
+ invalid_content_type:"O pedido enviado não está num formato aceite. Actualize a página e tente novamente.",
+ request_too_large:"Os dados enviados excedem o tamanho permitido.",
+ invalid_request:"Os dados enviados não são válidos. Reveja o formulário.",
+ invalid_json:"O servidor recebeu uma resposta inválida. Tente novamente.",
  authentication_required:"A sessão expirou. Inicie sessão novamente.",
  tenant_permission_required:"Apenas o proprietário ou gestor pode submeter pagamentos.",
  billing_not_configured:"A faturação ainda não está configurada. Contacte o suporte.",
