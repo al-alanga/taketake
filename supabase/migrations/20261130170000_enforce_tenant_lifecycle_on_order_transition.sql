@@ -47,6 +47,8 @@ begin
   limit 1
   for share;
 
+  -- Only operational tenant roles may transition orders. Keep this allowlist
+  -- explicit so future enum roles do not inherit privileges automatically.
   if v_role is null or v_role not in (
     'owner'::public.member_role,
     'manager'::public.member_role,
@@ -92,5 +94,6 @@ begin
 end;
 $$;
 
-revoke all on function public.transition_order_status(uuid, uuid, text) from public, anon;
+-- Avoid inheriting any accidental grants from older function definitions.
+revoke all on function public.transition_order_status(uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.transition_order_status(uuid, uuid, text) to authenticated;
