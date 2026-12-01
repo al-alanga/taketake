@@ -48,15 +48,17 @@ export async function createPromotionAction(formData: FormData) {
   const type = field(formData, "discountType", 16);
   const valueText = field(formData, "discountValue", 12);
   const minimumText = field(formData, "minimumSubtotal", 12);
-  const limitText = field(formData, "usageLimit", 12);
-  const perCustomerText = field(formData, "perCustomerLimit", 3);
+  // Keep numeric input intact until validation; truncating before validation can turn
+  // an invalid value such as "1000" into a valid per-customer limit of 100.
+  const limitText = String(formData.get("usageLimit") ?? "").trim();
+  const perCustomerText = String(formData.get("perCustomerLimit") ?? "").trim();
   const startsAtText = field(formData, "startsAt", 40);
   const endsAtText = field(formData, "endsAt", 40);
   const requestedTenantId = field(formData, "tenantId", 36);
   const value = parseMoney(valueText, Number.NaN);
   const minimum = parseMoney(minimumText, 0);
-  const usageLimit = limitText ? Number(limitText) : null;
-  const perCustomer = perCustomerText ? Number(perCustomerText) : 1;
+  const usageLimit = limitText ? (/^\\d{1,10}$/.test(limitText) ? Number(limitText) : Number.NaN) : null;
+  const perCustomer = perCustomerText ? (/^\\d{1,3}$/.test(perCustomerText) ? Number(perCustomerText) : Number.NaN) : 1;
   const startsAt = maputoDate(startsAtText);
   const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
