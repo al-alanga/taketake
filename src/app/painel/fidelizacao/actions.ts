@@ -61,7 +61,6 @@ export async function createPromotionAction(formData: FormData) {
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
     backToForm("promocao");
   }
-  if (startsAt.getTime() < Date.now() && startsAtText && !Number.isFinite(startsAt.getTime())) backToForm("promocao");
   const requestedTenantId = tenantIdFromForm;
   const { supabase, tenantId } = await getManager(requestedTenantId);
   const { error } = await supabase.from("promotions").insert({
