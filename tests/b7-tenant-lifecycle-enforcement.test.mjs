@@ -27,4 +27,13 @@ test("B7 operational UI and server actions fail closed while billing remains acc
   assert.match(kitchenPage, /estabelecimento-suspenso/);
   assert.match(dashboard, /Operação|estabelecimento-suspenso|suspenso|inactivo/i);
   assert.match(dashboard, /\/painel\/faturacao/);
+  const plansApi = await readFile(new URL("../src/app/api/billing/plans/route.ts", import.meta.url), "utf8");
+  const historyApi = await readFile(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  const paymentApi = await readFile(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
+  const uploadApi = await readFile(new URL("../src/app/api/billing/proofs/upload-url/route.ts", import.meta.url), "utf8");
+  assert.match(helper, /BILLABLE_TENANT_STATUSES = \["trial", "active", "suspended"\]/);
+  assert.match(plansApi, /isTenantBillable\(tenantId\)/);
+  assert.doesNotMatch(historyApi, /isTenantOperational\(tenantId\)/);
+  assert.match(paymentApi, /isTenantBillable\(tenantId\)/);
+  assert.match(uploadApi, /isTenantBillable\(tenantId\)/);
 });

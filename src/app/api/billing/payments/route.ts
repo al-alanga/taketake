@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { isTenantOperational } from "@/lib/tenant-lifecycle";
+import { isTenantBillable } from "@/lib/tenant-lifecycle";
 
 function noStoreJson(body: unknown, init?: ResponseInit) {
   const headers = new Headers(init?.headers);
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (membershipError || !membership || !["owner", "manager"].includes(membership.role)) {
     return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
   }
-  if (!(await isTenantOperational(tenantId))) return noStoreJson({ error: "tenant_not_operational" }, { status: 403 });
+  if (!(await isTenantBillable(tenantId))) return noStoreJson({ error: "tenant_not_billable" }, { status: 403 });
   const admin = getAdminClient();
   if (!admin) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const objectName = proofPath.slice(tenantId.length + 1);

@@ -12,6 +12,7 @@ const errorLabels:Record<string,string>={
  invalid_json:"O servidor recebeu uma resposta inválida. Tente novamente.",
  authentication_required:"A sessão expirou. Inicie sessão novamente.",
  tenant_permission_required:"Apenas o proprietário ou gestor pode submeter pagamentos.",
+ tenant_not_billable:"Este estabelecimento está encerrado. O histórico continua disponível, mas não é possível iniciar novos pagamentos.",
  billing_not_configured:"A faturação ainda não está configurada. Contacte o suporte.",
  proof_upload_unavailable:"Não foi possível preparar o envio do comprovativo.",
  proof_upload_temporarily_unavailable:"O serviço de envio está temporariamente indisponível. Tente novamente.",
