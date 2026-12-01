@@ -17,8 +17,7 @@ const errorLabels:Record<string,string>={
  payment_already_pending:"Já existe um pagamento pendente para este estabelecimento. Aguarde a revisão antes de submeter outro.",
 };
 const money=(amount:number,currency:string)=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency}).format(amount/100);
-export default function BillingPaymentForm(){
- const [tenantId,setTenantId]=useState("");
+export default function BillingPaymentForm({tenantId}:{tenantId:string}){
  const [plans,setPlans]=useState<Plan[]>([]);
  const [planCode,setPlanCode]=useState("");
  const [method,setMethod]=useState("mpesa_manual");
@@ -28,7 +27,7 @@ export default function BillingPaymentForm(){
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
  const [idempotencyKey,setIdempotencyKey]=useState("");
- useEffect(()=>{setIdempotencyKey(`billing-${crypto.randomUUID()}`);fetch("/api/billing/plans",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error??"billing_plans_unavailable");setTenantId(d.tenantId);setPlans(d.plans??[]);setPlanCode(d.plans?.[0]?.code??"");}).catch(e=>setError(errorLabels[e instanceof Error?e.message:""]??"Não foi possível carregar os planos disponíveis.")).finally(()=>setLoading(false));},[]);
+ useEffect(()=>{setIdempotencyKey(`billing-${crypto.randomUUID()}`);setLoading(true);fetch("/api/billing/plans?tenantId="+encodeURIComponent(tenantId),{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error??"billing_plans_unavailable");setPlans(d.plans??[]);setPlanCode(d.plans?.[0]?.code??"");}).catch(e=>setError(errorLabels[e instanceof Error?e.message:""]??"Não foi possível carregar os planos disponíveis.")).finally(()=>setLoading(false));},[tenantId]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setMessage("");
   if(!planCode||!method||!file){setError("Escolha um plano, o método de pagamento e anexe o comprovativo.");return;}
