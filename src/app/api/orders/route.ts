@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
     if (error.code === "22023" && error.message?.startsWith("idempotency_key_conflict")) {
       return json({ error: "Esta tentativa já foi utilizada com outra identidade. Reinicie o pedido antes de voltar a enviar." }, 409);
     }
-    if (["22023", "22003"].includes(error.code)) {
+    if (error.code && ["22023", "22003"].includes(error.code)) {
       return json({ error: "Verifique os dados da encomenda e as quantidades." }, 400);
     }
     if (error.code === "P0002") {
