@@ -78,11 +78,11 @@ export async function setPromotionStatusAction(formData: FormData) {
   const id = field(formData, "promotionId", 36);
   const active = field(formData, "active", 5);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["true", "false"].includes(active)) {
-    redirect("/painel/fidelizacao?erro=promocao");
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(field(formData, "tenantId", 36)) + "&erro=promocao");
   }
   const { supabase, tenantId } = await getManager();
   const { error } = await supabase.from("promotions").update({ is_active: active === "true", updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId);
-  if (error) redirect("/painel/fidelizacao?erro=guardar");
+  if (error) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   revalidatePath("/painel/fidelizacao");
   redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
 }
