@@ -8,13 +8,14 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
   return NextResponse.json(body, { ...init, headers });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const tenantId = new URL(request.url).searchParams.get("tenantId") ?? "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId)) return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) return noStoreJson({ error: "authentication_required" }, { status: 401 });
   const { data: membership, error: membershipError } = await userClient.from("memberships")
-    .select("tenant_id,role").eq("user_id", user.id).in("role", ["owner", "manager"])
-    .order("tenant_id", { ascending: true }).limit(1).maybeSingle();
+    .select("tenant_id,role").eq("user_id", user.id).eq("tenant_id", tenantId).in("role", ["owner", "manager"]).maybeSingle();
   if (membershipError || !membership) return noStoreJson({ error: "tenant_permission_required" }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
