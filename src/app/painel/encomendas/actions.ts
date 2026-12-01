@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isTenantOperational } from "@/lib/tenant-lifecycle";
-import { ORDER_STATUSES, canKitchenTransition } from "@/lib/order-workflow";
+import { ORDER_STATUSES, canKitchenTransition, canTransitionOrder } from "@/lib/order-workflow";
 
 async function authorizedTenant(allowedRoles: string[], requestedTenantId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) {
@@ -51,6 +51,22 @@ export async function updateOrderStatus(formData: FormData) {
   }
   if (membership.role === "kitchen" && !canKitchenTransition(nextStatus)) {
     redirect(`/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=permissao`);
+  }
+  // Preflight against the canonical state machine for clear feedback. The
+  // database RPC remains authoritative and must repeat this check atomically.
+  const { data: currentOrder, error: currentOrderError } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", orderId)
+    .eq("tenant_id", membership.tenant_id)
+    .maybeSingle();
+  if (currentOrderError) redirect(membership.role === "kitchen"
+    ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=indisponivel`
+    : orderListUrl(membership.tenant_id, "indisponivel", returnPage, returnFilter, returnQuery));
+  if (!currentOrder || !canTransitionOrder(currentOrder.status, nextStatus)) {
+    redirect(membership.role === "kitchen"
+      ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=transicao`
+      : orderListUrl(membership.tenant_id, "transicao", returnPage, returnFilter, returnQuery));
   }
   const { data: changed, error } = await supabase.rpc("transition_order_status", {
     p_order_id: orderId,
