@@ -5,6 +5,7 @@ import { signOutAction } from "../../acesso/actions";
 import OrderTransitionActions from "./OrderTransitionActions";
 import OperationsRefresh from "../../cozinha/operations-refresh";
 import { ORDER_TRANSITIONS, ORDER_STATUS_LABELS } from "@/lib/order-workflow";
+import { isTenantOperationalStatus } from "@/lib/tenant-lifecycle";
 
 
 const money = (minor:number,currency="MZN") => new Intl.NumberFormat("pt-MZ",{style:"currency",currency:currency.trim()}).format(minor/100);
@@ -20,7 +21,7 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  const eligibleMemberships=memberships.filter((m)=> {
    if(!["owner","manager","staff"].includes(m.role)) return false;
    const related=Array.isArray(m.tenants)?m.tenants[0]:m.tenants;
-   return Boolean(related && ["trial","active"].includes(related.status));
+   return Boolean(related && isTenantOperationalStatus(related.status));
  });
  const requestedTenant=params.tenant;
  const membership=requestedTenant
