@@ -102,6 +102,11 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
         if (response.status === 409) {
           clearAttempt();
         }
+        if (response.status === 429) {
+          const retryAfter = Number(response.headers.get("Retry-After") ?? data.retryAfterSeconds ?? 60);
+          const waitSeconds = Number.isFinite(retryAfter) ? Math.max(1, Math.min(300, Math.ceil(retryAfter))) : 60;
+          throw new Error(`Demasiados pedidos num curto espaço de tempo. Aguarde ${waitSeconds} segundos e tente novamente.`);
+        }
         throw new Error(data.error || "Não foi possível registar a encomenda.");
       }
       setResult({ reference: data.reference, totalMinor: data.totalMinor, discountMinor: data.discountMinor ?? 0, trackingUrl: data.trackingUrl });
