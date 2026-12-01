@@ -17,6 +17,7 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
   const trackingTokenRef = useRef<string | null>(null);
   const attemptStorageKey = `tekateka:checkout-attempt:${slug}`;
   const attemptFingerprintRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
   const clearAttempt = () => {
     idempotencyKeyRef.current = null;
     trackingTokenRef.current = null;
@@ -78,7 +79,8 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!items.length) return;
+    if (!items.length || submittingRef.current) return;
+    submittingRef.current = true;
     setStatus("sending");
     setErrorMessage("");
     try {
@@ -109,6 +111,8 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Não foi possível registar a encomenda. Verifique a ligação e tente novamente.");
       setStatus("error");
+    } finally {
+      submittingRef.current = false;
     }
   }
 
