@@ -9,7 +9,7 @@ create table if not exists public.public_order_idempotency (
   payload_hash text not null check (payload_hash ~ '^[0-9a-f]{64}$'),
   order_id uuid not null references public.orders(id) on delete cascade,
   created_at timestamptz not null default pg_catalog.now(),
-  primary key (tenant_slug, request_key)
+  primary key (request_key)
 );
 
 alter table public.public_order_idempotency enable row level security;
@@ -53,13 +53,13 @@ begin
   -- Serialize retries of the same logical request before looking up or creating
   -- the order. The lock is transaction-scoped and does not persist state.
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(p_slug || ':' || p_request_key::text, 0)
+    pg_catalog.hashtextextended(p_request_key::text, 0)
   );
 
   select i.payload_hash, i.order_id
     into v_existing_hash, v_existing_order
   from public.public_order_idempotency i
-  where i.tenant_slug = p_slug and i.request_key = p_request_key
+  where i.request_key = p_request_key
   for update;
 
   if found then
