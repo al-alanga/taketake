@@ -55,7 +55,7 @@ export default async function OrdersPage({searchParams}:{searchParams:Promise<{e
  const pageParams=new URLSearchParams({tenant:membership.tenant_id});
  if(filter!=="activas") pageParams.set("estado",filter);
  if(searchTerm) pageParams.set("q",searchTerm);
- const pageHref=(target:number)=>{const next=new URLSearchParams(pageParams);if(target>1)next.set("pagina",String(target));return `/painel/encomendas?${next.toString()}`;};
+ const pageHref=(target:number)=>{const next=new URLSearchParams({tenant:membership.tenant_id});if(filter!=="activas")next.set("estado",filter);if(searchTerm)next.set("q",searchTerm);if(target>1)next.set("pagina",String(target));return `/painel/encomendas?${next.toString()}`;};
  let ordersQuery=supabase.from("orders").select("id,public_reference,customer_name,customer_phone,fulfillment,delivery_address,customer_note,status,total_minor,currency,created_at,order_items(product_name_snapshot,quantity,line_total_minor)",{count:"exact"}).eq("tenant_id",membership.tenant_id);
  if(searchTerm) ordersQuery=ordersQuery.or(`public_reference.ilike.%${searchTerm}%,customer_name.ilike.%${searchTerm}%,customer_phone.ilike.%${searchTerm}%`);
  if(filter==="activas") ordersQuery=ordersQuery.not("status","in","(completed,cancelled)");
