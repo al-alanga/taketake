@@ -60,7 +60,7 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
     if (!idempotencyKeyRef.current || !trackingTokenRef.current) {
       idempotencyKeyRef.current = crypto.randomUUID();
       const bytes = crypto.getRandomValues(new Uint8Array(32));
-      trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      trackingTokenRef.current = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
       try {
         sessionStorage.setItem(attemptStorageKey, JSON.stringify({
           idempotencyKey: idempotencyKeyRef.current,
