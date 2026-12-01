@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isTenantOperational } from "@/lib/tenant-lifecycle";
-import { ORDER_TRANSITIONS, canKitchenTransition } from "@/lib/order-workflow";
+import { ORDER_STATUSES, canKitchenTransition } from "@/lib/order-workflow";
 
 async function authorizedTenant(allowedRoles: string[], requestedTenantId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTenantId)) {
@@ -46,7 +46,7 @@ export async function updateOrderStatus(formData: FormData) {
   const returnQuery = String(formData.get("returnQuery") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) redirect(`/painel/encomendas?tenant=${encodeURIComponent(tenantId)}&erro=dados`);
   const { supabase, membership } = await authorizedTenant(["owner", "manager", "staff", "kitchen"], tenantId);
-  if (!Object.values(ORDER_TRANSITIONS).some((statuses) => statuses.includes(nextStatus))) {
+  if (!(ORDER_STATUSES as readonly string[]).includes(nextStatus)) {
     redirect(membership.role === "kitchen" ? `/cozinha?tenant=${membership.tenant_id}&pagina=${returnPage}&erro=transicao` : orderListUrl(membership.tenant_id, "transicao", returnPage, returnFilter, returnQuery));
   }
   if (membership.role === "kitchen" && !canKitchenTransition(nextStatus)) {
