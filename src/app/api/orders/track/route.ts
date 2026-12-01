@@ -73,5 +73,64 @@ export async function POST(request: NextRequest) {
     return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
   }
   if (!Array.isArray(data) || !data[0]) return response({ error: "Encomenda não encontrada. Confirme a ligação privada." }, 404);
-  return response({ order: data[0] }, 200);
+
+  // Treat the RPC response as an external boundary: only expose the public
+  // tracking contract, even if the database function later gains new columns.
+  const row = data[0] as Record<string, unknown>;
+  const allowedStatuses = new Set(["received", "accepted", "preparing", "ready", "completed", "cancelled"]);
+  const allowedFulfillment = new Set(["pickup", "delivery"]);
+  if (
+    typeof row.public_reference !== "string"
+    || typeof row.status !== "string"
+    || !allowedStatuses.has(row.status)
+    || typeof row.fulfillment !== "string"
+    || !allowedFulfillment.has(row.fulfillment)
+    || !Number.isSafeInteger(row.total_minor)
+    || Number(row.total_minor) < 0
+    || typeof row.currency !== "string"
+    || !/^[A-Z]{3}$/.test(row.currency)
+    || typeof row.created_at !== "string"
+    || !Number.isFinite(Date.parse(row.created_at))
+    || typeof row.updated_at !== "string"
+    || !Number.isFinite(Date.parse(row.updated_at))
+    || !Array.isArray(row.items)
+  ) {
+    console.error("Order tracking RPC returned an invalid public payload");
+    return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
+  }
+
+  const items: { name: string; quantity: number; lineTotalMinor: number }[] = [];
+  for (const candidate of row.items) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
+    }
+    const item = candidate as Record<string, unknown>;
+    if (
+      typeof item.name !== "string"
+      || !Number.isSafeInteger(item.quantity)
+      || Number(item.quantity) < 1
+      || !Number.isSafeInteger(item.lineTotalMinor)
+      || Number(item.lineTotalMinor) < 0
+    ) {
+      return response({ error: "A consulta está temporariamente indisponível. Tente novamente." }, 503);
+    }
+    items.push({
+      name: item.name.slice(0, 200),
+      quantity: Number(item.quantity),
+      lineTotalMinor: Number(item.lineTotalMinor),
+    });
+  }
+
+  return response({
+    order: {
+      public_reference: row.public_reference,
+      status: row.status,
+      fulfillment: row.fulfillment,
+      total_minor: Number(row.total_minor),
+      currency: row.currency,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      items,
+    },
+  }, 200);
 }
