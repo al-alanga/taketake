@@ -95,21 +95,44 @@ export default function StorefrontCheckout({ slug, currency, products }: Props) 
           trackingToken: attempt.trackingToken,
         }),
       });
-      const data = await response.json();
+      let data: Record<string, unknown> = {};
+      try {
+        const payload: unknown = await response.json();
+        if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+          data = payload as Record<string, unknown>;
+        }
+      } catch {
+        // Gateways can return an HTML error page; keep the customer-facing
+        // message useful instead of exposing a JSON parser exception.
+      }
       if (!response.ok) {
         // A 409 means the server refused this attempt (stale catalogue or key
         // reused with edited data); a fresh submission must receive a new key.
-        if (response.status === 409) {
-          clearAttempt();
-        }
+        if (response.status === 409) clearAttempt();
         if (response.status === 429) {
           const retryAfter = Number(response.headers.get("Retry-After") ?? data.retryAfterSeconds ?? 60);
           const waitSeconds = Number.isFinite(retryAfter) ? Math.max(1, Math.min(300, Math.ceil(retryAfter))) : 60;
           throw new Error(`Demasiados pedidos num curto espaço de tempo. Aguarde ${waitSeconds} segundos e tente novamente.`);
         }
-        throw new Error(data.error || "Não foi possível registar a encomenda.");
+        const message = typeof data.error === "string" && data.error.trim()
+          ? data.error.trim().slice(0, 240)
+          : response.status >= 500
+            ? "O serviço está temporariamente indisponível. O seu pedido não foi confirmado; tente novamente dentro de momentos."
+            : "Não foi possível registar a encomenda. Verifique os dados e tente novamente.";
+        throw new Error(message);
       }
-      setResult({ reference: data.reference, totalMinor: data.totalMinor, discountMinor: data.discountMinor ?? 0, trackingUrl: data.trackingUrl });
+      const expectedTrackingPrefix = `/loja/${encodeURIComponent(slug)}/acompanhar#token=`;
+      if (
+        typeof data.reference !== "string" || data.reference.length < 1 || data.reference.length > 80
+        || !Number.isSafeInteger(data.totalMinor) || Number(data.totalMinor) < 0
+        || !Number.isSafeInteger(data.discountMinor ?? 0) || Number(data.discountMinor ?? 0) < 0
+        || Number(data.discountMinor ?? 0) > Number(data.totalMinor)
+        || typeof data.trackingUrl !== "string" || !data.trackingUrl.startsWith(expectedTrackingPrefix)
+        || !data.trackingUrl.slice(expectedTrackingPrefix.length).match(/^[A-Za-z0-9_-]{40,60}$/)
+      ) {
+        throw new Error("Recebemos uma resposta inesperada. O estado do pedido não pôde ser confirmado; consulte o estabelecimento antes de repetir o envio.");
+      }
+      setResult({ reference: data.reference, totalMinor: Number(data.totalMinor), discountMinor: Number(data.discountMinor ?? 0), trackingUrl: data.trackingUrl });
       clearAttempt();
       setCart({});
       setStatus("success");
