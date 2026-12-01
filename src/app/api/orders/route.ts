@@ -97,6 +97,7 @@ export async function POST(request: NextRequest) {
     deliveryAddress,
     customerNote,
     promotionCode,
+    trackingToken,
     items: [...items].sort((left, right) => left.productId.localeCompare(right.productId)),
   })).digest("hex");
   const { data, error } = await supabase.rpc("create_public_order", {
