@@ -24,11 +24,20 @@ export async function POST(request: NextRequest) {
   const sourceIp = [...forwarded].reverse().find((candidate) => isIP(candidate) !== 0);
   if (!sourceIp) return json({ error: "Não foi possível validar a origem do pedido. Tente novamente." }, 503);
   const rateKey = createHash("sha256").update("taketake-checkout-v1:").update(sourceIp).digest("hex");
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_public_rate_limit", {
-    p_key_hash: rateKey,
-    p_limit: 20,
-    p_window_seconds: 60,
-  });
+  let allowed: unknown = false;
+  let rateError: { code?: string } | null = null;
+  try {
+    const rateResult = await supabase.rpc("consume_public_rate_limit", {
+      p_key_hash: rateKey,
+      p_limit: 20,
+      p_window_seconds: 60,
+    });
+    allowed = rateResult.data;
+    rateError = rateResult.error;
+  } catch (error) {
+    console.error("Public checkout rate limit threw:", error instanceof Error ? error.name : "unknown");
+    return json({ error: "O checkout está temporariamente indisponível." }, 503);
+  }
   if (rateError) {
     console.error("Public checkout rate limit failed:", rateError.code);
     return json({ error: "O checkout está temporariamente indisponível." }, 503);
@@ -100,19 +109,28 @@ export async function POST(request: NextRequest) {
     trackingToken,
     items: [...items].sort((left, right) => left.productId.localeCompare(right.productId)),
   })).digest("hex");
-  const { data, error } = await supabase.rpc("create_public_order", {
-    p_slug: slug,
-    p_customer_name: customerName,
-    p_customer_phone: customerPhone,
-    p_fulfillment: fulfillment,
-    p_delivery_address: deliveryAddress,
-    p_customer_note: customerNote,
-    p_items: items,
-    p_tracking_token_hash: trackingHash,
-    p_request_key: idempotencyKey,
-    p_request_payload_hash: requestPayloadHash,
-    p_promotion_code: promotionCode || null,
-  });
+  let data: unknown = null;
+  let error: { code?: string; message?: string } | null = null;
+  try {
+    const orderResult = await supabase.rpc("create_public_order", {
+      p_slug: slug,
+      p_customer_name: customerName,
+      p_customer_phone: customerPhone,
+      p_fulfillment: fulfillment,
+      p_delivery_address: deliveryAddress,
+      p_customer_note: customerNote,
+      p_items: items,
+      p_tracking_token_hash: trackingHash,
+      p_request_key: idempotencyKey,
+      p_request_payload_hash: requestPayloadHash,
+      p_promotion_code: promotionCode || null,
+    });
+    data = orderResult.data;
+    error = orderResult.error;
+  } catch (error) {
+    console.error("Public checkout RPC threw:", error instanceof Error ? error.name : "unknown");
+    return json({ error: "O checkout está temporariamente indisponível. Tente novamente." }, 503);
+  }
   if (error) {
     console.error("Public checkout failed:", error.code);
     // Expected validation/business errors are client errors; unexpected database
