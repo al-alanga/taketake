@@ -60,14 +60,16 @@ export async function POST(request: Request) {
   if (!url || !key) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const path = `${tenantId}/${randomUUID()}.${extensions[proofContentType]}`;
-  let upload: { data: { token: string; signedUrl: string } | null; error: { code?: string } | null };
+  let data: { token: string; signedUrl: string } | null = null;
+  let uploadError: unknown = null;
   try {
-    upload = await admin.storage.from("billing-proofs").createSignedUploadUrl(path, { upsert: false });
+    const uploadResult = await admin.storage.from("billing-proofs").createSignedUploadUrl(path, { upsert: false });
+    data = uploadResult.data;
+    uploadError = uploadResult.error;
   } catch (error) {
     console.error("Billing proof signed URL creation threw:", error instanceof Error ? error.name : "unknown");
     return noStoreJson({ error: "proof_upload_unavailable" }, { status: 503 });
   }
-  const { data, error } = upload;
-  if (error || !data) return noStoreJson({ error: "proof_upload_unavailable" }, { status: 503 });
+  if (uploadError || !data) return noStoreJson({ error: "proof_upload_unavailable" }, { status: 503 });
   return noStoreJson({ path, token: data.token, signedUrl: data.signedUrl, bucket: "billing-proofs" }, { headers: { "Cache-Control": "no-store, private" } });
 }
