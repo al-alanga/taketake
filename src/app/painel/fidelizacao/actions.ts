@@ -52,14 +52,17 @@ export async function createPromotionAction(formData: FormData) {
   const startsAt = maputoDate(startsAtText);
   const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
+  const tenantIdFromForm = field(formData, "tenantId", 36);
+  const backToForm = (reason: string) => redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantIdFromForm) + "&erro=" + reason);
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || name.length < 2 ||
-      !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value > 100) : (!Number.isFinite(value) || Math.round(value * 100) <= 0 || Math.round(value * 100) / 100 !== value)) || !Number.isFinite(minimum) || minimum < 0 ||
+      !["fixed", "percentage"].includes(type) || (type === "percentage" ? (!Number.isInteger(value) || value < 1 || value > 100) : (!Number.isFinite(value) || value <= 0 || Math.round(value * 100) / 100 !== value)) || !Number.isFinite(minimum) || minimum < 0 || Math.round(minimum * 100) / 100 !== minimum ||
       (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
       !Number.isInteger(perCustomer) || perCustomer < 1 || perCustomer > 100 ||
       Number.isNaN(startsAt.getTime()) || (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))) {
-    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(field(formData, "tenantId", 36)) + "&erro=promocao");
+    backToForm("promocao");
   }
-  const requestedTenantId = field(formData, "tenantId", 36);
+  if (startsAt.getTime() < Date.now() && startsAtText && !Number.isFinite(startsAt.getTime())) backToForm("promocao");
+  const requestedTenantId = tenantIdFromForm;
   const { supabase, tenantId } = await getManager(requestedTenantId);
   const { error } = await supabase.from("promotions").insert({
     tenant_id: tenantId, code, name, description, discount_type: type,
@@ -93,8 +96,9 @@ export async function setPromotionStatusAction(formData: FormData) {
   if (shouldActivate && (new Date(promotion.starts_at).getTime() > now || (promotion.ends_at && new Date(promotion.ends_at).getTime() <= now) || (promotion.usage_limit !== null && promotion.usage_count >= promotion.usage_limit))) {
     redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=promocao-fora-validade");
   }
-  const { error } = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId);
-  if (error) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
+  if (shouldActivate === promotion.is_active) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
+  const { data: updated, error } = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId).eq("is_active", promotion.is_active).select("id").maybeSingle();
+  if (error || !updated) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   revalidatePath("/painel/fidelizacao");
   redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
 }
