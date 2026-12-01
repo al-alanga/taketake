@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ORDER_STATUSES } from "@/lib/order-workflow";
 
 type Order = { public_reference: string; status: string; fulfillment: string; total_minor: number; currency: string; created_at: string; updated_at: string; items: { name: string; quantity: number; lineTotalMinor: number }[] };
 const statusLabels: Record<string, string> = { received: "Recebida", accepted: "Aceite pelo estabelecimento", preparing: "Em preparação", ready: "Pronta", completed: "Concluída", cancelled: "Cancelada" };
@@ -86,7 +87,7 @@ export default function TrackingPage({ params, searchParams }: { params: Promise
           throw new Error("A resposta de acompanhamento é inválida. Vamos tentar novamente.");
         }
         const row = candidate as Record<string, unknown>;
-        const validStatuses = ["received", "accepted", "preparing", "ready", "completed", "cancelled"];
+        const validStatuses: readonly string[] = ORDER_STATUSES;
         const validFulfillment = ["pickup", "delivery"];
         if (
           typeof row.public_reference !== "string"
