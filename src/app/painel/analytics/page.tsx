@@ -76,13 +76,25 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   let analytics: Analytics | null = null;
   let loadError = false;
   if (!invalidRange) {
-    const { data, error } = await supabase.rpc("get_tenant_analytics", {
-      p_tenant_id: membership.tenant_id,
-      p_from: from,
-      p_to: to,
-    });
-    if (error) loadError = true;
-    else analytics = data as Analytics;
+    try {
+      const { data, error } = await supabase.rpc("get_tenant_analytics", {
+        p_tenant_id: membership.tenant_id,
+        p_from: from,
+        p_to: to,
+      });
+      if (error) {
+        console.error("Tenant analytics RPC failed:", error.code);
+        loadError = true;
+      } else if (data && typeof data === "object" && !Array.isArray(data)) {
+        analytics = data as Analytics;
+      } else {
+        console.error("Tenant analytics RPC returned an invalid payload");
+        loadError = true;
+      }
+    } catch (error) {
+      console.error("Tenant analytics RPC threw:", error instanceof Error ? error.name : "unknown");
+      loadError = true;
+    }
   }
 
   const emptySummary: Summary = { orders: 0, completed_orders: 0, cancelled_orders: 0, gross_minor: 0, discount_minor: 0, net_minor: 0, average_ticket_minor: 0 };
