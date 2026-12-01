@@ -34,7 +34,7 @@ test("M6 applies promotion validity, limits and discount calculation inside atom
 test("M6 checkout passes a validated promotion code and returns server-calculated discount", () => {
   assert.match(api, /promotionCode = text\(input\.promotionCode, 40\)\.toUpperCase\(\)/);
   assert.match(api, /p_promotion_code: promotionCode \|\| null/);
-  assert.match(api, /discountMinor: order\.discount_minor/);
+  assert.match(api, /discountMinor: Number\(candidate\.discount_minor\)/);
   assert.match(api, /promotion_customer_limit/);
   assert.match(checkout, /Código promocional/);
   assert.match(checkout, /discountMinor: data\.discountMinor/);

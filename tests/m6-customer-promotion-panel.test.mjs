@@ -13,7 +13,7 @@ test("M6 customer and promotion panel is restricted to owner/manager and scopes 
   assert.match(page, /from\("customers"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
   assert.match(page, /from\("promotions"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
   assert.match(page, /\.limit\(100\)/);
-  assert.match(workspace, /href="\/painel\/fidelizacao"/);
+  assert.match(workspace, /\/painel\/fidelizacao\?tenant=/);
 });
 
 test("M6 promotion mutations validate input server-side, scope by tenant, and default to inactive", () => {

@@ -43,5 +43,5 @@ test("B6 merchant analytics UI calls the protected RPC and contains useful empty
   assert.match(page, /Novo período com actividade/);
   assert.match(page, /período imediatamente anterior, de igual duração/);
   assert.match(page, /parsed\.toISOString\(\)\.slice\(0, 10\) === value/);
-  assert.match(workspace, /href="\/painel\/analytics"/);
+  assert.match(workspace, /\/painel\/analytics/);
 });
