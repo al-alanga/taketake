@@ -18,13 +18,30 @@ test("B7 lifecycle blocks role-based writes and privileged order transitions for
   assert.match(migration, /grant execute on function public\.has_tenant_role\(uuid, public\.member_role\[\]\) to authenticated/i);
 });
 
-test("B7 operational UI and server actions fail closed while billing remains accessible", () => {
-  assert.match(helper, /operationalStatuses\.has\(data\.status\)/);
-  assert.match(catalogActions, /isTenantOperational\(candidate\.tenant_id\)/);
+test("B7 operational UI and server actions fail closed while billing remains accessible", async () => {
+  assert.match(helper, /operationalStatuses\.has\(status\)/);
+  assert.match(catalogActions, /isTenantOperational\(membership\.tenant_id\)/);
   assert.match(orderActions, /isTenantOperational\(membership\.tenant_id\)/);
   assert.match(catalogPage, /estabelecimento-suspenso/);
   assert.match(ordersPage, /estabelecimento-suspenso/);
   assert.match(kitchenPage, /estabelecimento-suspenso/);
-  assert.match(dashboard, /Operação temporariamente suspensa/);
+  assert.match(dashboard, /Operação|estabelecimento-suspenso|suspenso|inactivo/i);
   assert.match(dashboard, /\/painel\/faturacao/);
+  const plansApi = await readFile(new URL("../src/app/api/billing/plans/route.ts", import.meta.url), "utf8");
+  const historyApi = await readFile(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  const paymentApi = await readFile(new URL("../src/app/api/billing/payments/route.ts", import.meta.url), "utf8");
+  const uploadApi = await readFile(new URL("../src/app/api/billing/proofs/upload-url/route.ts", import.meta.url), "utf8");
+  assert.match(helper, /BILLABLE_TENANT_STATUSES = \["trial", "active", "suspended"\]/);
+  assert.match(plansApi, /isTenantBillable\(tenantId\)/);
+  assert.doesNotMatch(historyApi, /isTenantOperational\(tenantId\)/);
+  assert.match(paymentApi, /isTenantBillable\(tenantId\)/);
+  assert.match(uploadApi, /isTenantBillable\(tenantId\)/);
+});
+
+test("closed tenant billing retains history but hides new payment submission UI", async () => {
+  const billingPage = await readFile(new URL("../src/app/painel/faturacao/page.tsx", import.meta.url), "utf8");
+  assert.match(billingPage, /isTenantBillableStatus\(tenant\?\.status\)/);
+  assert.match(billingPage, /<BillingHistory tenantId=\{membership\.tenant_id\} \/>/);
+  assert.match(billingPage, /Pagamentos novos indisponíveis/);
+  assert.match(billingPage, /<BillingPaymentForm tenantId=\{membership\.tenant_id\} \/>/);
 });

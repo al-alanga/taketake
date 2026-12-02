@@ -143,13 +143,13 @@ export async function POST(request: NextRequest) {
         promotion_customer_limit: "Este telefone já atingiu o limite de utilizações desta promoção.",
         promotion_discount_zero: "Esta promoção não gera desconto para este carrinho.",
       };
-      const reason = error.message.split(/[ :]/)[0];
+      const reason = (error.message ?? "").split(/[ :]/)[0] ?? "";
       return json({ error: promotionMessages[reason] ?? "Não foi possível aplicar a promoção." }, 400);
     }
     if (error.code === "22023" && error.message?.startsWith("idempotency_key_conflict")) {
       return json({ error: "Esta tentativa já foi utilizada com outra identidade. Reinicie o pedido antes de voltar a enviar." }, 409);
     }
-    if (["22023", "22003"].includes(error.code)) {
+    if (error.code && ["22023", "22003"].includes(error.code)) {
       return json({ error: "Verifique os dados da encomenda e as quantidades." }, 400);
     }
     if (error.code === "P0002") {

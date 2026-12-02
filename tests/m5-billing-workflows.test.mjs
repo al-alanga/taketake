@@ -17,6 +17,14 @@ test("billing submission is atomic, plan-priced, tenant-scoped and idempotent", 
   assert.match(submitRoute, /\["owner", "manager"\]/);
   assert.match(submitRoute, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(submitRoute, /payment_proof_not_found/);
+  assert.match(submitRoute, /storage\.from\("billing-proofs"\)\.download\(proofPath\)/);
+  assert.match(submitRoute, /hasExpectedFileSignature\(actualMimeType, signature\)/);
+  assert.match(submitRoute, /UUID filename directly under the tenant folder/);
+  assert.match(submitRoute, /\(\?:pdf\|jpg\|png\|webp\)/);
+  assert.match(submitRoute, /mimeType === "application\/pdf"/);
+  assert.match(submitRoute, /mimeType === "image\/jpeg"/);
+  assert.match(submitRoute, /mimeType === "image\/png"/);
+  assert.match(submitRoute, /mimeType === "image\/webp"/);
   assert.match(submitRoute, /p_submitted_by: user.id/);
 });
 test("payment review requires platform admin and only accepts terminal manual decisions", () => {
@@ -90,8 +98,9 @@ test("billing history refreshes immediately after a payment is submitted", () =>
 test("tenant billing history selects an authorised billing membership deterministically", () => {
   const historyApi = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
   assert.match(historyApi, /from\("memberships"\)[\s\S]*\.in\("role", \["owner", "manager"\]\)/);
-  assert.match(historyApi, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
-  assert.match(historyApi, /\.eq\("tenant_id",membership\.tenant_id\)/);
+  assert.match(historyApi, /const tenantId = new URL\(request\.url\)\.searchParams\.get\("tenantId"\)/);
+  assert.match(historyApi, /\.eq\("tenant_id", tenantId\)\.in\("role", \["owner", "manager"\]\)/);
+  assert.match(historyApi, /\.eq\("tenant_id",tenantId\)/);
 });
 
 test("billing plans and billing history resolve the same authorised tenant deterministically", () => {
@@ -99,7 +108,7 @@ test("billing plans and billing history resolve the same authorised tenant deter
   const historyApi = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
   for (const source of [plansApi, historyApi]) {
     assert.match(source, /\.in\("role", \["owner", "manager"\]\)/);
-    assert.match(source, /\.order\("tenant_id", \{ ascending: true \}\)\.limit\(1\)/);
+    assert.match(source, /\.eq\("tenant_id", tenantId\)/);
   }
 });
 
@@ -181,10 +190,11 @@ test("billing plans and billing page use deterministic authorised tenant resolut
   assert.match(plansApi, /function noStoreJson\(body: unknown, init\?: ResponseInit\)/);
   assert.match(plansApi, /headers\.set\("Cache-Control", "no-store, private"\)/);
   assert.equal((plansApi.match(/NextResponse\.json\(/g) ?? []).length, 1);
-  for (const source of [plansApi, page]) {
-    assert.match(source, /\.in\("role",\s*\["owner",\s*"manager"\]\)/);
-    assert.match(source, /\.order\("tenant_id",\s*\{\s*ascending:\s*true\s*\}\)\.limit\(1\)/);
-  }
+  assert.match(plansApi, /\.in\("role",\s*\["owner",\s*"manager"\]\)/);
+  assert.match(plansApi, /\.eq\("tenant_id", tenantId\)/);
+  assert.match(page, /\.in\("role",\s*\["owner",\s*"manager"\]\)/);
+  assert.match(page, /\.order\("tenant_id",\s*\{\s*ascending:\s*true\s*\}\)/);
+  assert.match(page, /params\.tenant \? memberships\.find/);
 });
 
 test("idempotency key is bound to tenant, plan, method, proof and submitter after lock", () => {

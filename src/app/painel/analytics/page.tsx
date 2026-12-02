@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../../acesso/actions";
 
-type Props = { searchParams: Promise<{ from?: string; to?: string }> };
+type Props = { searchParams: Promise<{ from?: string; to?: string; tenant?: string }> };
 type Summary = {
   orders: number;
   completed_orders: number;
@@ -43,6 +43,41 @@ const validDate = (value?: string) => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isSummary(value: unknown): value is Summary {
+  if (!isRecord(value)) return false;
+  return ["orders", "completed_orders", "cancelled_orders", "gross_minor", "discount_minor", "net_minor", "average_ticket_minor"]
+    .every((key) => isCount(value[key]));
+}
+
+function isAnalyticsPayload(value: unknown): value is Analytics {
+  if (!isRecord(value) || !isSummary(value.summary) || !isSummary(value.previous_period)
+    || typeof value.from !== "string" || !validDate(value.from)
+    || typeof value.to !== "string" || !validDate(value.to)
+    || !Array.isArray(value.daily) || !Array.isArray(value.top_products)
+    || !isRecord(value.promotions) || !isRecord(value.loyalty)) return false;
+
+  const dailyValid = value.daily.every((day) => isRecord(day)
+    && typeof day.date === "string" && validDate(day.date)
+    && isCount(day.orders) && isCount(day.completed_orders)
+    && isCount(day.cancelled_orders) && isCount(day.net_minor));
+  const productsValid = value.top_products.every((product) => isRecord(product)
+    && typeof product.name === "string" && product.name.length <= 200
+    && isCount(product.quantity) && isCount(product.revenue_minor));
+  const promotionsValid = isCount(value.promotions.redemptions)
+    && isCount(value.promotions.discount_minor) && isCount(value.promotions.distinct_promotions);
+  const loyaltyValid = isCount(value.loyalty.points_earned)
+    && isCount(value.loyalty.points_reversed) && isCount(value.loyalty.net_points);
+  return dailyValid && productsValid && promotionsValid && loyaltyValid;
+}
+
 export default async function AnalyticsPage({ searchParams }: Props) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -51,13 +86,20 @@ export default async function AnalyticsPage({ searchParams }: Props) {
 
   const { data: memberships, error: membershipError } = await supabase
     .from("memberships")
-    .select("tenant_id, role, tenants(name)")
+    .select("tenant_id, role, tenants(name,status)")
     .eq("user_id", user.id)
     .in("role", ["owner", "manager"])
-    .order("created_at", { ascending: true })
-    .limit(1);
-  const membership = memberships?.[0];
-  if (membershipError || !membership) redirect("/painel?erro=sem-permissao");
+    .order("created_at", { ascending: true });
+  if (membershipError || !memberships?.length) redirect("/painel?erro=sem-permissao");
+  const operationalMemberships = memberships.filter((item) => {
+    const related = Array.isArray(item.tenants) ? item.tenants[0] : item.tenants;
+    return Boolean(related && ["trial", "active"].includes(related.status));
+  });
+  const membership = params.tenant
+    ? operationalMemberships.find((item) => item.tenant_id === params.tenant)
+    : operationalMemberships[0];
+  if (!membership && params.tenant) redirect("/painel/analytics?erro=sem-permissao");
+  if (!membership) redirect("/painel?erro=estabelecimento-suspenso");
   const tenantValue = membership.tenants;
   const tenant = Array.isArray(tenantValue) ? tenantValue[0] : tenantValue;
 
@@ -69,13 +111,25 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   let analytics: Analytics | null = null;
   let loadError = false;
   if (!invalidRange) {
-    const { data, error } = await supabase.rpc("get_tenant_analytics", {
-      p_tenant_id: membership.tenant_id,
-      p_from: from,
-      p_to: to,
-    });
-    if (error) loadError = true;
-    else analytics = data as Analytics;
+    try {
+      const { data, error } = await supabase.rpc("get_tenant_analytics", {
+        p_tenant_id: membership.tenant_id,
+        p_from: from,
+        p_to: to,
+      });
+      if (error) {
+        console.error("Tenant analytics RPC failed:", error.code);
+        loadError = true;
+      } else if (isAnalyticsPayload(data)) {
+        analytics = data;
+      } else {
+        console.error("Tenant analytics RPC returned an invalid payload");
+        loadError = true;
+      }
+    } catch (error) {
+      console.error("Tenant analytics RPC threw:", error instanceof Error ? error.name : "unknown");
+      loadError = true;
+    }
   }
 
   const emptySummary: Summary = { orders: 0, completed_orders: 0, cancelled_orders: 0, gross_minor: 0, discount_minor: 0, net_minor: 0, average_ticket_minor: 0 };
@@ -92,7 +146,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
     <main className="workspace-page">
       <header className="workspace-top">
         <Link className="auth-brand" href="/">TakeTake<span>.</span></Link>
-        <nav className="operations-nav"><Link href="/painel">Painel</Link><Link href="/painel/encomendas">Encomendas</Link><Link href="/painel/catalogo">Catálogo</Link></nav>
+        <nav className="operations-nav"><Link href={"/painel?tenant=" + membership.tenant_id}>Painel</Link><Link href={"/painel/encomendas?tenant=" + membership.tenant_id}>Encomendas</Link><Link href={"/painel/catalogo?tenant=" + membership.tenant_id}>Catálogo</Link></nav>
         <form action={signOutAction}><button className="workspace-signout" type="submit">Terminar sessão</button></form>
       </header>
       <section className="workspace-welcome">
@@ -100,8 +154,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         <h1>Analytics</h1>
         <p>{tenant?.name ?? "O seu estabelecimento"} · vendas, encomendas, produtos e fidelização.</p>
       </section>
+      {operationalMemberships.length > 1 && <nav className="operations-nav catalog-tenant-switch" aria-label="Seleccionar estabelecimento">{operationalMemberships.map((item) => { const related = Array.isArray(item.tenants) ? item.tenants[0] : item.tenants; return <Link key={item.tenant_id} aria-current={item.tenant_id === membership.tenant_id ? "page" : undefined} href={"/painel/analytics?tenant=" + item.tenant_id + "&from=" + from + "&to=" + to}>{related?.name ?? "Estabelecimento"}{item.tenant_id === membership.tenant_id ? " · seleccionado" : ""}</Link>; })}</nav>}
       <section className="workspace-card" style={{ marginBottom: 20 }}>
         <form method="get" className="analytics-filter">
+          <input type="hidden" name="tenant" value={membership.tenant_id}/>
           <label>De <input type="date" name="from" defaultValue={from} required /></label>
           <label>Até <input type="date" name="to" defaultValue={to} required /></label>
           <button className="btn btn-primary" type="submit">Aplicar período</button>

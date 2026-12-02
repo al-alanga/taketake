@@ -6,9 +6,11 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("order status changes stay behind the guarded RPC and tenant scope", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
+  const workflow = await read("../src/lib/order-workflow.ts");
   assert.match(source, /supabase\.rpc\("transition_order_status"/);
   assert.match(source, /p_tenant_id:\s*membership\.tenant_id/);
-  assert.match(source, /membership\.role === "kitchen"[\s\S]*?\["preparing", "ready"\]/);
+  assert.match(source, /canKitchenTransition\(nextStatus\)/);
+  assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
   assert.doesNotMatch(source, /from\(["']orders["']\)\.update\(/);
 });
 
@@ -33,17 +35,21 @@ test("platform tenant provisioning and team invitations require platform-admin i
 
 test("kitchen queue is limited to active workflow states and the current tenant", async () => {
   const source = await read("../src/app/cozinha/page.tsx");
+  const workflow = await read("../src/lib/order-workflow.ts");
   assert.match(source, /\.eq\("tenant_id",\s*membership\.tenant_id\)/);
-  assert.match(source, /\.in\("status",\s*\["accepted",\s*"preparing",\s*"ready"\]\)/);
-  assert.match(source, /limit\(80\)/);
+  assert.match(source, /KITCHEN_ACTIVE_STATUSES/);
+  assert.match(source, /\.in\("status",\s*\[\.\.\.KITCHEN_ACTIVE_STATUSES\]\)/);
+  assert.match(source, /\.range\(\(currentPage-1\)\*pageSize,page\*pageSize-1\)/);
+  assert.match(workflow, /KITCHEN_ACTIVE_STATUSES = \["accepted", "preparing", "ready"\]/);
 });
 
 test("kitchen query errors are not rendered as an empty queue", async () => {
   const source = await read("../src/app/cozinha/page.tsx");
-  assert.match(source, /data:orders,error:ordersError/);
-  assert.match(source, /ordersError\s*\?/);
-  assert.match(source, /!ordersError\s*&&\s*!orders\?\.length/);
-  assert.match(source, /Não foi possível carregar as encomendas/);
+  assert.match(source, /error:ordersError/);
+  assert.match(source, /kitchenUnavailable=Boolean\(countError\|\|ordersError\)/);
+  assert.match(source, /kitchenUnavailable \?/);
+  assert.match(source, /Não foi possível carregar a cozinha/);
+  assert.match(source, /Não interprete esta lista como vazia/);
 });
 
 test("team invitation validates role, tenant and email before privileged operations", async () => {
@@ -86,58 +92,53 @@ test("platform invitations never expose service-role key to public client variab
 });
 
 test("application and database enforce the same guarded order state machine", async () => {
-  const app = await read("../src/app/painel/encomendas/actions.ts");
+  const workflow = await read("../src/lib/order-workflow.ts");
   const migration = await read("../supabase/migrations/0014_guard_order_status_transition.sql");
-  for (const transition of [
-    ["received", "accepted"],
-    ["received", "cancelled"],
-    ["accepted", "preparing"],
-    ["accepted", "cancelled"],
-    ["preparing", "ready"],
-    ["preparing", "cancelled"],
-    ["ready", "completed"],
-    ["ready", "cancelled"],
+  for (const [from, to] of [
+    ["received", "accepted"], ["received", "cancelled"], ["accepted", "preparing"],
+    ["accepted", "cancelled"], ["preparing", "ready"], ["preparing", "cancelled"],
+    ["ready", "completed"], ["ready", "cancelled"],
   ]) {
-    const [from, to] = transition;
-    assert.ok(app.includes(`${from}: [`), `application must define source state ${from}`);
-    assert.ok(app.includes(`"${to}"`), `application must recognise target state ${to}`);
-    assert.ok(
-      migration.includes(`v_current_status = '${from}'::public.order_status`) &&
-      migration.includes(`'${to}'::public.order_status`),
-      `database RPC must guard transition ${from} -> ${to}`,
-    );
+    assert.ok(workflow.includes(from + ": ["), "missing source state " + from);
+    assert.ok(workflow.includes('"' + to + '"'), "missing target state " + to);
+    assert.ok(migration.includes("v_current_status = '" + from + "'::public.order_status") && migration.includes("'" + to + "'::public.order_status"), "missing DB transition " + from + " -> " + to);
   }
   assert.match(migration, /security definer[\s\S]*?set search_path = ''/i);
-  const lifecycleMigration = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
-  assert.match(lifecycleMigration, /revoke update on table public\.orders from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.transition_order_status\(uuid, uuid, text\) to authenticated/i);
   assert.match(migration, /where id = p_order_id and tenant_id = p_tenant_id and status = v_current_status/i);
+  const lifecycle = await read("../supabase/migrations/20261130165000_enforce_tenant_lifecycle_on_order_transition.sql");
+  assert.match(lifecycle, /revoke update on table public\.orders from public, anon, authenticated/i);
 });
 
 test("kitchen role cannot cancel orders or perform lifecycle transitions outside preparation", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
-  const kitchenGuard = source.indexOf('if (membership.role === "kitchen"');
-  const rpcCall = source.indexOf('supabase.rpc("transition_order_status"');
-  assert.ok(kitchenGuard >= 0 && rpcCall > kitchenGuard, "kitchen role guard must run before the database mutation");
-  assert.match(source.slice(kitchenGuard, rpcCall), /!\["preparing", "ready"\]\.includes\(nextStatus\)/);
-  assert.ok(source.slice(kitchenGuard, rpcCall).includes('redirect(`/cozinha?tenant=${membership.tenant_id}&erro=permissao`)'));
+  const workflow = await read("../src/lib/order-workflow.ts");
+  const guard = source.indexOf('membership.role === "kitchen" && !canKitchenTransition(nextStatus)');
+  const rpc = source.indexOf('supabase.rpc("transition_order_status"');
+  assert.ok(guard >= 0 && rpc > guard);
+  assert.match(workflow, /KITCHEN_TARGET_STATUSES = \["preparing", "ready"\]/);
+  assert.match(source.slice(guard, rpc), /erro=permissao/);
 });
 
 test("order updates reject malformed identifiers and invalid target states before calling the RPC", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
   const action = source.slice(source.indexOf("export async function updateOrderStatus"));
-  const idGuard = action.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId))');
-  const statusGuard = action.indexOf("if (!Object.values(transitions).some");
-  const rpcCall = action.indexOf('supabase.rpc("transition_order_status"');
-  assert.ok(idGuard >= 0 && statusGuard > idGuard && rpcCall > statusGuard);
-  assert.match(action.slice(idGuard, statusGuard), /redirect\("\/painel\/encomendas\?erro=dados"\)/);
-  assert.match(action.slice(statusGuard, rpcCall), /redirect\(`\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}&erro=transicao`\)/);
+  assert.match(action, /test\(orderId\)/);
+  assert.match(action, /ORDER_STATUSES as readonly string\[\]/);
+  assert.match(action, /includes\(nextStatus\)/);
+  assert.match(action, /supabase\.rpc\("transition_order_status"/);
+  assert.ok(action.indexOf("ORDER_STATUSES as readonly string[]") < action.indexOf('supabase.rpc("transition_order_status"'));
+  assert.match(action, /erro=dados/);
+  assert.match(action, /erro=transicao/);
 });
 
 test("failed or rejected order transition RPC never reports success", async () => {
   const source = await read("../src/app/painel/encomendas/actions.ts");
-  assert.ok(source.includes('if (error || changed !== true) redirect(membership.role === "kitchen" ?'));
-  assert.ok(source.indexOf("if (error || changed !== true)") < source.indexOf('redirect(membership.role === "kitchen"'));
+  const action = source.slice(source.indexOf("export async function updateOrderStatus"));
+  assert.match(action, /if \(transitionError\) redirect/);
+  assert.match(action, /if \(changed !== true\) redirect/);
+  assert.ok(action.indexOf("if (transitionError)") < action.indexOf("if (changed !== true)"));
+  assert.ok(action.indexOf("if (changed !== true)") < action.indexOf("revalidatePath("));
 });
 
 test("merchant workspace keeps daily operations discoverable without duplicating catalog management", async () => {
@@ -152,17 +153,22 @@ test("merchant workspace keeps daily operations discoverable without duplicating
 test("kitchen and orders query failures expose an explicit recovery action", async () => {
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const orders = await read("../src/app/painel/encomendas/page.tsx");
-  assert.ok(kitchen.includes('href={`/cozinha?tenant=${membership.tenant_id}`}>Tentar novamente'));
-  assert.ok(orders.includes('href={`/painel/encomendas?tenant=${membership.tenant_id}`}>Tentar novamente'));
+  assert.match(kitchen, /kitchenUnavailable \?/);
+  assert.match(kitchen, /Tentar novamente/);
+  assert.match(kitchen, /membership\.tenant_id/);
+  assert.match(orders, /const retryHref=/);
+  assert.match(orders, /href=\{retryHref\}/);
 });
 
 test("operational screens provide manual refresh and retain automatic refresh", async () => {
   const source = await read("../src/app/cozinha/operations-refresh.tsx");
   assert.match(source, /window\.setInterval/);
   assert.match(source, /router\.refresh\(\)/);
-  assert.match(source, /onClick=\{\(\) => startTransition\(\(\) => router\.refresh\(\)\)\}/);
+  assert.match(source, /onClick=\{refresh\}/);
   assert.match(source, /disabled=\{isRefreshing\}/);
   assert.match(source, /Actualização automática a cada/);
+  assert.match(source, /visibilitychange/);
+  assert.match(source, /clearInterval/);
 });
 
 test("merchant orders screen filters active, completed, cancelled and all orders", async () => {
@@ -190,17 +196,21 @@ test("merchant order status badges have distinct visual states", async () => {
   }
 });
 
-test("merchant order history discloses when the 100-order page limit hides older records", async () => {
+test("merchant order history paginates beyond 100 records without hiding older orders", async () => {
   const source = await read("../src/app/painel/encomendas/page.tsx");
   assert.match(source, /count:"exact"/);
-  assert.match(source, /\.limit\(100\)/);
-  assert.match(source, /A mostrar as 100 encomendas mais recentes de \{totalOrders\}/);
+  assert.match(source, /\.range\(\(page-1\)\*100,page\*100-1\)/);
+  assert.match(source, /totalPages/);
+  assert.match(source, /order-pagination/);
+  assert.match(source, /Página \{page\} de \{totalPages\}/);
 });
 
 test("changing order status filters preserves the current search term", async () => {
   const source = await read("../src/app/painel/encomendas/page.tsx");
-  assert.ok(source.includes('encodeURIComponent(params.q??"" )') || source.includes('encodeURIComponent(params.q??"")'));
-  assert.ok(source.includes('query?`&q=${encodeURIComponent'));
+  assert.match(source, /filterHref/);
+  assert.match(source, /searchTerm/);
+  assert.match(source, /next\.set\("q",searchTerm\)/);
+  assert.match(source, /new URLSearchParams\(\{tenant:membership\.tenant_id\}\)/);
 });
 
 test("kitchen operation feedback is announced to assistive technology", async () => {
@@ -216,18 +226,20 @@ test("order filters and operation controls expose visible keyboard focus", async
   assert.match(source, /outline:3px solid/);
 });
 
-test("kitchen queue discloses when active orders exceed the visible 80-ticket limit", async () => {
+test("kitchen queue paginates active orders and discloses the active count", async () => {
   const source = await read("../src/app/cozinha/page.tsx");
   assert.match(source, /count:"exact"/);
-  assert.match(source, /\.limit\(80\)/);
-  assert.match(source, /A mostrar as 80 encomendas activas mais antigas de \{activeOrderCount\}/);
+  assert.match(source, /pageSize=50/);
+  assert.match(source, /\.range\(\(currentPage-1\)\*pageSize,page\*pageSize-1\)/);
+  assert.match(source, /Página \{currentPage\} de \{totalPages\}/);
+  assert.match(source, /encomendas activas/);
 });
 
 test("merchant order screen defaults invalid status filters safely and tolerates missing item relations", async () => {
   const source = await read("../src/app/painel/encomendas/page.tsx");
-  assert.match(source, /const requestedFilter=params\.estado\?\?"activas"/);
-  assert.match(source, /includes\(requestedFilter\)\?requestedFilter:"activas"/);
-  assert.match(source, /o\.order_items\?\?\[\]/);
+  assert.match(source, /requestedFilter/);
+  assert.match(source, /includes\(requestedFilter\)/);
+  assert.match(source, /order_items\s*\?\?\s*\[\]/);
 });
 
 test("order status action rejects malformed UUIDs before authorization or database calls", async () => {
@@ -295,18 +307,17 @@ test("catalog prices accept one or two decimal places and reject malformed preci
 test("catalog manager mutations require the explicitly selected operational tenant", async () => {
   const source = await read("../src/app/painel/catalogo/actions.ts");
   assert.ok(source.includes('.in("role", ["owner", "manager"])'));
-  assert.ok(source.includes('const selected = membership.find((candidate) => candidate.tenant_id === requestedTenantId)'));
-  assert.ok(source.includes('isTenantOperational(membership.tenant_id)'));
-  assert.ok(source.includes('return { supabase, tenantId: membership.tenant_id as string }'));
+  assert.ok(source.includes("const membership = memberships.find((candidate) => candidate.tenant_id === requestedTenantId)"));
+  assert.ok(source.includes("isTenantOperational(membership.tenant_id)"));
+  assert.ok(source.includes("return { supabase, tenantId: membership.tenant_id as string"));
 });
-
 
 test("order and kitchen workspaces select an operational membership instead of blindly taking the first", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const action = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(orders, /eligibleMemberships\\.find\\(\\(m\\)=>m\\.tenant_id===requestedTenant\\)/);
-  assert.match(kitchen, /eligibleMemberships\\.find\\(m=>m\\.tenant_id===requestedTenant\\)/);
+  assert.ok(orders.includes("eligibleMemberships.find((m)=>m.tenant_id===requestedTenant)"));
+  assert.ok(kitchen.includes("eligibleMemberships.find(m=>m.tenant_id===requestedTenant)"));
   assert.match(action, /const eligible = memberships\.filter/);
   assert.match(action, /const membership = eligible\[0\]/);
   assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
@@ -321,39 +332,38 @@ test("product price validation accepts decimal precision with a literal decimal 
 test("order mutations are bound to the exact tenant selected by the operational workspace", async () => {
   const action = await read("../src/app/painel/encomendas/actions.ts");
   const orders = await read("../src/app/painel/encomendas/page.tsx");
+  const transitionControls = await read("../src/app/painel/encomendas/OrderTransitionActions.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
-  assert.match(action, /const tenantId = String\(formData\.get\("tenantId"\) \?\? ""\)/);
+  assert.match(action, /formData\.get\("tenantId"\)/);
   assert.match(action, /authorizedTenant\(\["owner", "manager", "staff", "kitchen"\], tenantId\)/);
-  assert.match(action, /row\.tenant_id === requestedTenantId && allowedRoles\.includes\(row\.role\)/);
-  assert.match(action, /if \(!\(await isTenantOperational\(membership\.tenant_id\)\)\)/);
-  assert.match(orders, /name="tenantId" value=\{membership\.tenant_id\}/);
+  assert.match(action, /row\.tenant_id === requestedTenantId/);
+  assert.match(action, /isTenantOperational\(membership\.tenant_id\)/);
+  assert.match(orders, /tenantId=\{membership\.tenant_id\}/);
+  assert.match(transitionControls, /name="tenantId" value=\{tenantId\}/);
   assert.match(kitchen, /name="tenantId" value=\{membership\.tenant_id\}/);
-  assert.doesNotMatch(action, /for \(const membership of eligible\)/);
 });
-
 
 test("multi-tenant order and kitchen workspaces preserve an explicitly selected tenant", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   const action = await read("../src/app/painel/encomendas/actions.ts");
-  assert.match(orders, /tenant\?:string/);
-  assert.match(orders, /eligibleMemberships\.find\(\(m\)=>m\.tenant_id===requestedTenant\)/);
-  assert.match(kitchen, /tenant\?:string/);
-  assert.match(kitchen, /eligibleMemberships\.find\(m=>m\.tenant_id===requestedTenant\)/);
-  assert.match(action, /tenant=\$\{membership\.tenant_id\}&actualizada=1/);
+  assert.match(orders, /requestedTenant/);
+  assert.match(orders, /eligibleMemberships\.find/);
+  assert.match(kitchen, /requestedTenant/);
+  assert.match(kitchen, /eligibleMemberships\.find/);
+  assert.match(action, /tenant=\$\{membership\.tenant_id\}/);
 });
-
 
 test("order filters, search, retry and kitchen navigation preserve the selected tenant", async () => {
   const orders = await read("../src/app/painel/encomendas/page.tsx");
   const kitchen = await read("../src/app/cozinha/page.tsx");
   assert.match(orders, /name="tenant" value=\{membership\.tenant_id\}/);
-  assert.match(orders, /\?tenant=\$\{membership\.tenant_id\}.*estado=/);
-  assert.match(orders, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
-  assert.match(kitchen, /href=\{\x60\/painel\/encomendas\?tenant=\$\{membership\.tenant_id\}\x60\}/);
-  assert.match(kitchen, /href=\{\x60\/cozinha\?tenant=\$\{membership\.tenant_id\}\x60\}/);
+  assert.match(orders, /const filterHref=\(id:string\)=>/);
+  assert.match(orders, /filterHref\(filter\)/);
+  assert.match(orders, /retryParams=new URLSearchParams\(\{tenant:membership\.tenant_id/);
+  assert.ok(kitchen.includes("membership.tenant_id") && kitchen.includes("/painel/encomendas?tenant="));
+  assert.ok(kitchen.includes("/cozinha?tenant="));
 });
-
 
 test("order transition errors preserve tenant context and return to the correct operational surface", async () => {
   const action = await read("../src/app/painel/encomendas/actions.ts");

@@ -13,7 +13,7 @@ test("M6 customer and promotion panel is restricted to owner/manager and scopes 
   assert.match(page, /from\("customers"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
   assert.match(page, /from\("promotions"\)[\s\S]*?eq\("tenant_id", membership\.tenant_id\)/);
   assert.match(page, /\.limit\(100\)/);
-  assert.match(workspace, /href="\/painel\/fidelizacao"/);
+  assert.match(workspace, /\/painel\/fidelizacao\?tenant=/);
 });
 
 test("M6 promotion mutations validate input server-side, scope by tenant, and default to inactive", () => {
@@ -29,4 +29,19 @@ test("M6 promotion mutations validate input server-side, scope by tenant, and de
 test("M6 customer aggregate and loyalty ledger cannot be edited by browser clients", () => {
   assert.match(migration, /revoke insert, update, delete on public\.customers from public, anon, authenticated/i);
   assert.match(migration, /revoke insert, update, delete on public\.loyalty_points_ledger from public, anon, authenticated/i);
+  assert.match(actions, /Keep numeric input intact until validation/);
+  assert.ok(actions.includes(String.raw`const usageLimit = limitText ? (/^\d{1,10}$/.test(limitText)`));
+  assert.ok(actions.includes(String.raw`const perCustomer = perCustomerText ? (/^\d{1,3}$/.test(perCustomerText)`));
+  assert.match(actions, /usageLimit > 2147483647/);
+  assert.match(actions, /perCustomer > 100/);
+  assert.match(actions, /eq\("usage_count", promotion\.usage_count\)/);
+});
+
+test("M2 promotion creation and activation recover from persistence exceptions without leaking details", () => {
+  assert.match(actions, /Promotion creation threw:/);
+  assert.match(actions, /Promotion lookup threw:/);
+  assert.match(actions, /Promotion status update threw:/);
+  assert.match(actions, /&erro=guardar/);
+  assert.match(actions, /\.eq\("tenant_id", tenantId\)/);
+  assert.match(actions, /\.eq\("usage_count", promotion\.usage_count\)/);
 });

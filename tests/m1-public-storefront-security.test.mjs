@@ -20,5 +20,6 @@ test("M1 public storefront RLS excludes categories and products owned by non-pro
 
 test("M1 storefront page continues to require an eligible tenant before loading catalogue data", () => {
   assert.match(storefront, /\.in\("status", \["trial", "active"\]\)/);
-  assert.match(storefront, /if \(error \|\| !tenant\) notFound\(\)/);
+  assert.match(storefront, /if \(error\) \{/);
+  assert.match(storefront, /if \(!tenant\) notFound\(\)/);
 });
