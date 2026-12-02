@@ -18,9 +18,23 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
   const admin = createSupabaseClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
-  const { data: payment, error: paymentError } = await admin.from("billing_payments").select("proof_storage_path").eq("id",id).maybeSingle();
-  if (paymentError || !payment?.proof_storage_path) return noStoreJson({ error: "payment_proof_not_found" }, { status: 404 });
-  const { data, error: signError } = await admin.storage.from("billing-proofs").createSignedUrl(payment.proof_storage_path, 60);
-  if (signError || !data?.signedUrl) return noStoreJson({ error: "payment_proof_unavailable" }, { status: 500 });
-  return noStoreJson({ url:data.signedUrl },{headers:{"Cache-Control":"no-store"}});
+  try {
+    const { data: payment, error: paymentError } = await admin.from("billing_payments")
+      .select("proof_storage_path").eq("id", id).maybeSingle();
+    if (paymentError) {
+      console.error("Billing proof lookup failed:", paymentError.code);
+      return noStoreJson({ error: "payment_proof_unavailable" }, { status: 503 });
+    }
+    if (!payment?.proof_storage_path) return noStoreJson({ error: "payment_proof_not_found" }, { status: 404 });
+    const { data, error: signError } = await admin.storage.from("billing-proofs")
+      .createSignedUrl(payment.proof_storage_path, 60);
+    if (signError || !data?.signedUrl) {
+      console.error("Billing proof signing failed:", signError?.name ?? "unknown");
+      return noStoreJson({ error: "payment_proof_unavailable" }, { status: 503 });
+    }
+    return noStoreJson({ url: data.signedUrl }, { headers: { "Cache-Control": "no-store" } });
+  } catch (cause) {
+    console.error("Billing proof retrieval threw:", cause instanceof Error ? cause.name : "unknown");
+    return noStoreJson({ error: "payment_proof_unavailable" }, { status: 503 });
+  }
 }
