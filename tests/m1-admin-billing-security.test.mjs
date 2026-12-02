@@ -47,3 +47,10 @@ test("M2 payment review rejects malformed failure codes and converts unexpected 
   assert.match(reviewRoute, /status: 503/);
   assert.match(reviewRoute, /console\.error\("Billing payment review RPC threw:/);
 });
+
+test("M2 billing review maps database validation, conflict and infrastructure errors distinctly", () => {
+  assert.match(reviewRoute, /invalid_payment_review/);
+  assert.match(reviewRoute, /payment_review_unavailable/);
+  assert.match(reviewRoute, /error\?\.code === "22023" \? 400/);
+  assert.match(reviewRoute, /error\?\.code === "55000" \? 409/);
+});
