@@ -27,7 +27,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const input = body as Record<string, unknown>;
   const decision = input.decision;
   const rawFailureCode = typeof input.failureCode === "string" ? input.failureCode.trim() : "";
-  if (rawFailureCode.length > 80 || (rawFailureCode && !/^[a-z0-9][a-z0-9_:-]{0,79}$/i.test(rawFailureCode))) {
+  // The admin UI accepts a human-readable rejection reason. Keep it useful for
+  // audit history while rejecting control characters and oversized payloads.
+  if (rawFailureCode.length > 80 || /[\\u0000-\\u001f\\u007f]/.test(rawFailureCode)) {
     return noStoreJson({ error: "invalid_failure_code" }, { status: 400 });
   }
   const failureCode = rawFailureCode || null;
