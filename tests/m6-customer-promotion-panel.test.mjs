@@ -34,4 +34,5 @@ test("M6 customer aggregate and loyalty ledger cannot be edited by browser clien
   assert.match(actions, /\\^\\\\d\\{1,3\\}\\\$/);
   assert.match(actions, /usageLimit > 2147483647/);
   assert.match(actions, /perCustomer > 100/);
+  assert.match(actions, /eq\("usage_count", promotion\.usage_count\)/);
 });
