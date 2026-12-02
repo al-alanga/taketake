@@ -47,8 +47,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return noStoreJson({ error: "payment_review_unavailable" }, { status: 503 });
   }
   if (error || !data) {
-    const status = error?.code === "P0002" ? 404 : error?.code === "55000" ? 409 : 400;
-    return noStoreJson({ error: error?.code === "P0002" ? "payment_not_found" : error?.code === "55000" ? "payment_not_reviewable" : "payment_review_failed" }, { status });
+    const status = error?.code === "P0002" ? 404
+      : error?.code === "55000" ? 409
+      : error?.code === "22023" ? 400
+      : 503;
+    const code = error?.code === "P0002" ? "payment_not_found"
+      : error?.code === "55000" ? "payment_not_reviewable"
+      : error?.code === "22023" ? "invalid_payment_review"
+      : "payment_review_unavailable";
+    if (status === 503) console.error("Billing payment review failed:", error?.code ?? "empty_result");
+    return noStoreJson({ error: code }, { status });
   }
   return noStoreJson({ paymentId: id, status: decision });
 }
