@@ -38,3 +38,12 @@ test("M1 payment review validates the decision and delegates state transition to
   assert.match(reviewRoute, /rpc\("review_billing_payment"/);
   assert.match(reviewRoute, /payment_not_reviewable/);
 });
+
+test("M2 payment review rejects malformed failure codes and converts unexpected RPC throws into a safe 503", () => {
+  assert.match(reviewRoute, /rawFailureCode\.length > 80/);
+  assert.match(reviewRoute, /invalid_failure_code/);
+  assert.match(reviewRoute, /try \{[\s\S]*?admin\.rpc\("review_billing_payment"/);
+  assert.match(reviewRoute, /payment_review_unavailable/);
+  assert.match(reviewRoute, /status: 503/);
+  assert.match(reviewRoute, /console\.error\("Billing payment review RPC threw:/);
+});
