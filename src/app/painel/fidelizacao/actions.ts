@@ -71,15 +71,22 @@ export async function createPromotionAction(formData: FormData) {
     backToForm("promocao");
   }
   const { supabase, tenantId } = await getManager(requestedTenantId);
-  const { error } = await supabase.from("promotions").insert({
-    tenant_id: tenantId, code, name, description, discount_type: type,
-    discount_value: type === "fixed" ? moneyToMinor(value) : value,
-    minimum_subtotal_minor: moneyToMinor(minimum),
-    usage_limit: usageLimit, per_customer_limit: perCustomer,
-    starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null,
-    is_active: false,
-  });
-  if (error) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=" + (error.code === "23505" ? "codigo-duplicado" : "guardar"));
+  let insertError: { code?: string } | null = null;
+  try {
+    const result = await supabase.from("promotions").insert({
+      tenant_id: tenantId, code, name, description, discount_type: type,
+      discount_value: type === "fixed" ? moneyToMinor(value) : value,
+      minimum_subtotal_minor: moneyToMinor(minimum),
+      usage_limit: usageLimit, per_customer_limit: perCustomer,
+      starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null,
+      is_active: false,
+    });
+    insertError = result.error;
+  } catch (cause) {
+    console.error("Promotion creation threw:", cause instanceof Error ? cause.name : "unknown");
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
+  }
+  if (insertError) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=" + (insertError.code === "23505" ? "codigo-duplicado" : "guardar"));
   revalidatePath("/painel/fidelizacao");
   redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=promocao");
 }
@@ -92,11 +99,20 @@ export async function setPromotionStatusAction(formData: FormData) {
   }
   const requestedTenantId = field(formData, "tenantId", 36);
   const { supabase, tenantId } = await getManager(requestedTenantId);
-  const { data: promotion, error: promotionError } = await supabase.from("promotions")
-    .select("id,is_active,starts_at,ends_at,usage_limit,usage_count")
-    .eq("id", id)
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
+  let promotion: { id: string; is_active: boolean; starts_at: string; ends_at: string | null; usage_limit: number | null; usage_count: number } | null = null;
+  let promotionError: { code?: string } | null = null;
+  try {
+    const result = await supabase.from("promotions")
+      .select("id,is_active,starts_at,ends_at,usage_limit,usage_count")
+      .eq("id", id)
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    promotion = result.data;
+    promotionError = result.error;
+  } catch (cause) {
+    console.error("Promotion lookup threw:", cause instanceof Error ? cause.name : "unknown");
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
+  }
   if (promotionError || !promotion) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   const shouldActivate = active === "true";
   const now = Date.now();
@@ -108,8 +124,19 @@ export async function setPromotionStatusAction(formData: FormData) {
     redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=promocao-fora-validade");
   }
   if (shouldActivate === promotion.is_active) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
-  const { data: updated, error } = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId).eq("is_active", promotion.is_active).eq("usage_count", promotion.usage_count).select("id").maybeSingle();
-  if (error || !updated) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
+  let updated: { id: string } | null = null;
+  let updateError: { code?: string } | null = null;
+  try {
+    const result = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("tenant_id", tenantId).eq("is_active", promotion.is_active)
+      .eq("usage_count", promotion.usage_count).select("id").maybeSingle();
+    updated = result.data;
+    updateError = result.error;
+  } catch (cause) {
+    console.error("Promotion status update threw:", cause instanceof Error ? cause.name : "unknown");
+    redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
+  }
+  if (updateError || !updated) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   revalidatePath("/painel/fidelizacao");
   redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
 }
