@@ -37,3 +37,11 @@ test("B7 operational UI and server actions fail closed while billing remains acc
   assert.match(paymentApi, /isTenantBillable\(tenantId\)/);
   assert.match(uploadApi, /isTenantBillable\(tenantId\)/);
 });
+
+test("closed tenant billing retains history but hides new payment submission UI", async () => {
+  const billingPage = await readFile(new URL("../src/app/painel/faturacao/page.tsx", import.meta.url), "utf8");
+  assert.match(billingPage, /isTenantBillableStatus\(tenant\?\.status\)/);
+  assert.match(billingPage, /<BillingHistory tenantId=\{membership\.tenant_id\} \/>/);
+  assert.match(billingPage, /Pagamentos novos indisponíveis/);
+  assert.match(billingPage, /<BillingPaymentForm tenantId=\{membership\.tenant_id\} \/>/);
+});
