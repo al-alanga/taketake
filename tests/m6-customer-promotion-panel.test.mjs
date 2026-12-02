@@ -30,8 +30,8 @@ test("M6 customer aggregate and loyalty ledger cannot be edited by browser clien
   assert.match(migration, /revoke insert, update, delete on public\.customers from public, anon, authenticated/i);
   assert.match(migration, /revoke insert, update, delete on public\.loyalty_points_ledger from public, anon, authenticated/i);
   assert.match(actions, /Keep numeric input intact until validation/);
-  assert.match(actions, /const usageLimit = limitText \? \(\/\^\\\\d\{1,10\}\$\/\.test\(limitText\)/);
-  assert.match(actions, /const perCustomer = perCustomerText \? \(\/\^\\\\d\{1,3\}\$\/\.test\(perCustomerText\)/);
+  assert.ok(actions.includes(String.raw`const usageLimit = limitText ? (/^\d{1,10}$/.test(limitText)`));
+  assert.ok(actions.includes(String.raw`const perCustomer = perCustomerText ? (/^\d{1,3}$/.test(perCustomerText)`));
   assert.match(actions, /usageLimit > 2147483647/);
   assert.match(actions, /perCustomer > 100/);
   assert.match(actions, /eq\("usage_count", promotion\.usage_count\)/);
