@@ -26,13 +26,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!body || typeof body !== "object") return noStoreJson({ error: "invalid_request" }, { status: 400 });
   const input = body as Record<string, unknown>;
   const decision = input.decision;
-  const failureCode = typeof input.failureCode === "string" ? input.failureCode.slice(0, 80) : null;
+  const rawFailureCode = typeof input.failureCode === "string" ? input.failureCode.trim() : "";
+  if (rawFailureCode.length > 80 || (rawFailureCode && !/^[a-z0-9][a-z0-9_:-]{0,79}$/i.test(rawFailureCode))) {
+    return noStoreJson({ error: "invalid_failure_code" }, { status: 400 });
+  }
+  const failureCode = rawFailureCode || null;
   if (decision !== "confirmed" && decision !== "rejected") return noStoreJson({ error: "invalid_review_decision" }, { status: 400 });
   const admin = getAdminClient();
   if (!admin) return noStoreJson({ error: "billing_not_configured" }, { status: 503 });
-  const { data, error } = await admin.rpc("review_billing_payment", {
-    p_payment_id: id, p_decision: decision, p_failure_code: failureCode, p_reviewed_by: user.id,
-  });
+  let data: unknown = null;
+  let error: { code?: string } | null = null;
+  try {
+    const result = await admin.rpc("review_billing_payment", {
+      p_payment_id: id, p_decision: decision, p_failure_code: failureCode, p_reviewed_by: user.id,
+    });
+    data = result.data;
+    error = result.error;
+  } catch (cause) {
+    console.error("Billing payment review RPC threw:", cause instanceof Error ? cause.name : "unknown");
+    return noStoreJson({ error: "payment_review_unavailable" }, { status: 503 });
+  }
   if (error || !data) {
     const status = error?.code === "P0002" ? 404 : error?.code === "55000" ? 409 : 400;
     return noStoreJson({ error: error?.code === "P0002" ? "payment_not_found" : error?.code === "55000" ? "payment_not_reviewable" : "payment_review_failed" }, { status });
