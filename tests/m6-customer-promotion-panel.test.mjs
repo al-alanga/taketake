@@ -29,4 +29,9 @@ test("M6 promotion mutations validate input server-side, scope by tenant, and de
 test("M6 customer aggregate and loyalty ledger cannot be edited by browser clients", () => {
   assert.match(migration, /revoke insert, update, delete on public\.customers from public, anon, authenticated/i);
   assert.match(migration, /revoke insert, update, delete on public\.loyalty_points_ledger from public, anon, authenticated/i);
+  assert.match(actions, /Keep numeric input intact until validation/);
+  assert.match(actions, /\\^\\\\d\\{1,10\\}\\\$/);
+  assert.match(actions, /\\^\\\\d\\{1,3\\}\\\$/);
+  assert.match(actions, /usageLimit > 2147483647/);
+  assert.match(actions, /perCustomer > 100/);
 });
