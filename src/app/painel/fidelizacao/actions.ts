@@ -108,7 +108,7 @@ export async function setPromotionStatusAction(formData: FormData) {
     redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=promocao-fora-validade");
   }
   if (shouldActivate === promotion.is_active) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
-  const { data: updated, error } = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId).eq("is_active", promotion.is_active).select("id").maybeSingle();
+  const { data: updated, error } = await supabase.from("promotions").update({ is_active: shouldActivate, updated_at: new Date().toISOString() }).eq("id", id).eq("tenant_id", tenantId).eq("is_active", promotion.is_active).eq("usage_count", promotion.usage_count).select("id").maybeSingle();
   if (error || !updated) redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&erro=guardar");
   revalidatePath("/painel/fidelizacao");
   redirect("/painel/fidelizacao?tenant=" + encodeURIComponent(tenantId) + "&sucesso=estado");
