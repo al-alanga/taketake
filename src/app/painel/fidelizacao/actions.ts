@@ -57,8 +57,8 @@ export async function createPromotionAction(formData: FormData) {
   const requestedTenantId = field(formData, "tenantId", 36);
   const value = parseMoney(valueText, Number.NaN);
   const minimum = parseMoney(minimumText, 0);
-  const usageLimit = limitText ? (/^\\d{1,10}$/.test(limitText) ? Number(limitText) : Number.NaN) : null;
-  const perCustomer = perCustomerText ? (/^\\d{1,3}$/.test(perCustomerText) ? Number(perCustomerText) : Number.NaN) : 1;
+  const usageLimit = limitText ? (/^\d{1,10}$/.test(limitText) ? Number(limitText) : Number.NaN) : null;
+  const perCustomer = perCustomerText ? (/^\d{1,3}$/.test(perCustomerText) ? Number(perCustomerText) : Number.NaN) : 1;
   const startsAt = maputoDate(startsAtText);
   const endsAt = endsAtText ? maputoDate(endsAtText) : null;
   const moneyToMinor = (amount: number) => Math.round(amount * 100);
