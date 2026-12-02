@@ -68,7 +68,7 @@ test("payment review validates identity and decision before invoking the audited
 test("payment proof endpoint requires platform admin and returns short-lived signed URL only", () => {
   assert.match(proofApi, /platform_admin_required/);
   assert.match(proofApi, /invalid_payment_id/);
-  assert.match(proofApi, /from\("billing-proofs"\)\.createSignedUrl\(payment\.proof_storage_path, 60\)/);
+  assert.match(proofApi, /from\("billing-proofs"\)\s*\.createSignedUrl\(payment\.proof_storage_path, 60\)/);
   assert.match(proofApi, /Cache-Control/);
   assert.doesNotMatch(proofApi, /download\(/);
 });
