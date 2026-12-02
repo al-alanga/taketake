@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const objectName = proofPath.slice(tenantId.length + 1);
   // Upload URLs only create a UUID filename directly under the tenant folder.
   // Reject nested paths and alternate names before using the service-role client.
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:pdf|jpg|png|webp)$/i.test(objectName)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:pdf|jpg|png|webp)$/i.test(objectName)) {
     return noStoreJson({ error: "invalid_proof_path" }, { status: 400 });
   }
   let proofFiles: { name: string; metadata?: { mimetype?: string; size?: number } | null }[] | null = null;
