@@ -24,8 +24,10 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Automated regression tests
+        if: always()
         run: npm test
       - name: Validate authenticated integration configuration
+        id: validate_integration_config
         shell: bash
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL || vars.SUPABASE_URL }}
@@ -55,6 +57,7 @@ jobs:
           fi
           echo "All required integration variables are present; tenant IDs are distinct. Secret values are not printed."
       - name: Multi-tenant authenticated integration tests
+        if: steps.validate_integration_config.outcome == 'success'
         shell: bash
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL || vars.SUPABASE_URL }}
@@ -66,6 +69,7 @@ jobs:
           M4_TENANT_B_EMAIL: ${{ secrets.M4_TENANT_B_EMAIL }}
           M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
           CI: "true"
+          M4_REQUIRE_INTEGRATION_CONFIG: "true"
         run: |
           mkdir -p test-results
           set -o pipefail
@@ -79,10 +83,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: ESLint
+        if: always()
         run: npm run lint
       - name: TypeScript
+        if: always()
         run: npm run typecheck
       - name: Production build
+        if: always()
         run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
