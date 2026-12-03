@@ -2,7 +2,7 @@ name: M2 parallel quality gates
 
 on:
   push:
-    branches: [m2-functional-work]
+    branches: [main, m2-functional-work]
   workflow_dispatch:
 
 permissions:
