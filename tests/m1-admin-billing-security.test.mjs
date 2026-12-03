@@ -54,3 +54,12 @@ test("M2 billing review maps database validation, conflict and infrastructure er
   assert.match(reviewRoute, /error\?\.code === "22023" \? 400/);
   assert.match(reviewRoute, /error\?\.code === "55000" \? 409/);
 });
+
+test("M2 billing rejection reason rejects actual control characters rather than literal escape text", () => {
+  const controlCharacterPattern = new RegExp("[\\\\u0000-\\\\u001f\\\\u007f]");
+  assert.equal(controlCharacterPattern.test("invalid\\nreason"), true);
+  assert.equal(controlCharacterPattern.test("invalid\\u0000reason"), false);
+  assert.equal(controlCharacterPattern.test("Customer requested refund"), false);
+  assert.ok(reviewRoute.includes(String.raw`/[\\u0000-\\u001f\\u007f]/`),
+    "route must use the correctly escaped control-character regex literal");
+});
