@@ -17,7 +17,16 @@ declare
   v_count integer;
   v_conflict boolean := false;
   v_key text := 'm5-idempotency-' || gen_random_uuid()::text;
+  v_review_search_path text;
 begin
+  select setting into v_review_search_path
+  from pg_proc p
+  cross join lateral pg_options_to_table(p.proconfig) option
+  where p.oid = 'public.review_billing_payment(uuid, public.billing_payment_status, text, uuid)'::regprocedure
+    and option.option_name = 'search_path';
+  if v_review_search_path is distinct from '' then
+    raise exception 'FAIL: billing review SECURITY DEFINER search_path is not empty';
+  end if;
   select id into v_actor from auth.users order by created_at limit 1;
   if v_actor is null then raise exception 'M5 test requires at least one auth user'; end if;
 
