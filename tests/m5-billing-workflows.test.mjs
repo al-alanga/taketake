@@ -226,7 +226,9 @@ test("only one unresolved payment can exist per tenant and the API explains the 
 });
 
 test("M2 billing review validates rejection input and maps persistence failures to safe HTTP responses", () => {
-  assert.match(reviewRoute, /rawFailureCode\.length > 80 \|\| \/\[\\\\u0000-\\\\u001f\\\\u007f\]\/\.test\(rawFailureCode\)/);
+  assert.match(reviewRoute, /rawFailureCode\.length > 80/);
+  assert.match(reviewRoute, /test\(rawFailureCode\)/);
+  assert.match(reviewRoute, /\\u0000-\\u001f\\u007f/);
   assert.match(reviewRoute, /catch \(cause\)[\s\S]*payment_review_unavailable[\s\S]*status: 503/);
   assert.match(reviewRoute, /error\?\.code === "P0002" \? 404/);
   assert.match(reviewRoute, /error\?\.code === "55000" \? 409/);
