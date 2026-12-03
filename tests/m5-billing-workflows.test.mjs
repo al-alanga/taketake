@@ -258,9 +258,9 @@ test("M2 billing review SECURITY DEFINER pins an empty search_path", () => {
   const hardening = readFileSync(new URL("../supabase/migrations/20261203100000_harden_billing_review_search_path.sql", import.meta.url), "utf8");
   const latest = readFileSync(new URL("../supabase/migrations/20261128210000_m5_no_subscription_before_payment_confirmation.sql", import.meta.url), "utf8");
   const reviewFunction = latest.slice(latest.indexOf("create or replace function public.review_billing_payment"), latest.indexOf("revoke all on function public.submit_billing_payment"));
-  assert.match(hardening, /alter function public\\.review_billing_payment\\(uuid, public\\.billing_payment_status, text, uuid\\)[\\s\\S]*set search_path = ''/i);
-  assert.match(reviewFunction, /auth\\.role\\(\\)/);
-  assert.match(reviewFunction, /from public\\.billing_payments/i);
-  assert.match(reviewFunction, /update public\\.billing_payments/i);
-  assert.match(reviewFunction, /insert into public\\.audit_logs/i);
+  assert.match(hardening, /alter function public\.review_billing_payment\(uuid, public\.billing_payment_status, text, uuid\)[\s\S]*set search_path = ''/i);
+  assert.match(reviewFunction, /auth\.role\(\)/);
+  assert.match(reviewFunction, /from public\.billing_payments/i);
+  assert.match(reviewFunction, /update public\.billing_payments/i);
+  assert.match(reviewFunction, /insert into public\.audit_logs/i);
 });
