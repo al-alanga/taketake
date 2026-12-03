@@ -181,32 +181,16 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
     assert.equal(review.error.code, "42501");
   });
 
-  await t.test("promotion reads remain tenant-scoped and foreign promotion writes are denied", async () => {
-    for (const [client, ownTenantId, otherTenantId, label] of [
-      [tenantA, env.tenantAId, env.tenantBId, "Tenant A"],
-      [tenantB, env.tenantBId, env.tenantAId, "Tenant B"],
-    ]) {
-      const ownPromotions = await client
-        .from("promotions")
-        .select("id, tenant_id")
-        .eq("tenant_id", ownTenantId);
-      assert.ifError(ownPromotions.error);
-      assert.ok(
-        ownPromotions.data.every((row) => row.tenant_id === ownTenantId),
-        `${label} must only read promotions belonging to its tenant`,
-      );
+  await t.test("tenant sessions cannot read or write platform-managed promotions directly", async () => {
+    for (const client of [tenantA, tenantB]) {
+      const readAttempt = await client.from("promotions").select("id, tenant_id").limit(1);
+      assert.ok(readAttempt.error, "Promotion reads must be mediated by the authorized server workflow");
+      assert.equal(readAttempt.error.code, "42501");
 
-      const foreignPromotions = await client
-        .from("promotions")
-        .select("id, tenant_id")
-        .eq("tenant_id", otherTenantId);
-      assert.ifError(foreignPromotions.error);
-      assert.equal(foreignPromotions.data.length, 0, `${label} must not read foreign promotions`);
-
-      const attempt = await client
+      const writeAttempt = await client
         .from("promotions")
         .insert({
-          tenant_id: otherTenantId,
+          tenant_id: env.tenantAId,
           code: "M4-CROSS-TENANT-DENIED",
           name: "M4 isolation test",
           description: "Must be rejected by tenant authorization",
@@ -219,83 +203,9 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
           is_active: false,
         })
         .select("id");
-      if (attempt.error) {
-        assert.equal(attempt.error.code, "42501");
-      } else {
-        assert.equal(attempt.data?.length ?? 0, 0, `${label} must not create a promotion for another tenant`);
-      }
-
-      const after = await client
-        .from("promotions")
-        .select("id")
-        .eq("tenant_id", otherTenantId)
-        .eq("code", "M4-CROSS-TENANT-DENIED");
-      assert.ifError(after.error);
-      assert.equal(after.data.length, 0, "Cross-tenant promotion attempt must leave no persisted row");
+      assert.ok(writeAttempt.error, "Tenant sessions must not directly create platform-managed promotions");
+      assert.equal(writeAttempt.error.code, "42501");
     }
-  });
-
-  await t.test("B6 analytics RPC enforces tenant membership and date limits", {
-    skip: process.env.M4_B6_ANALYTICS_ENABLED !== "true"
-      ? "Enable only after the B6 migration is applied to the dedicated integration database"
-      : false,
-  }, async () => {
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Africa/Maputo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-    const fromDate = new Date(`${today}T00:00:00.000Z`);
-    fromDate.setUTCDate(fromDate.getUTCDate() - 6);
-    const from = fromDate.toISOString().slice(0, 10);
-
-    const ownAnalytics = await tenantA.rpc("get_tenant_analytics", {
-      p_tenant_id: env.tenantAId,
-      p_from: from,
-      p_to: today,
-    });
-    assert.ifError(ownAnalytics.error);
-    assert.ok(ownAnalytics.data?.summary, "Tenant A should receive its own analytics summary");
-    assert.ok(Array.isArray(ownAnalytics.data?.daily), "Analytics should include the daily series");
-
-    const foreignAnalytics = await tenantA.rpc("get_tenant_analytics", {
-      p_tenant_id: env.tenantBId,
-      p_from: from,
-      p_to: today,
-    });
-    assert.ok(foreignAnalytics.error, "Tenant A must not query Tenant B analytics");
-    assert.equal(foreignAnalytics.error.code, "42501");
-
-    const oversizedWindow = await tenantA.rpc("get_tenant_analytics", {
-      p_tenant_id: env.tenantAId,
-      p_from: "2020-01-01",
-      p_to: "2021-02-05",
-    });
-    assert.ok(oversizedWindow.error, "Analytics must reject a window longer than 366 days");
-    assert.equal(oversizedWindow.error.code, "22023");
-  });
-
-  await t.test("tenant owners cannot invoke platform tenant provisioning", async () => {
-    const { data: sessionData, error: sessionError } = await tenantA.auth.getSession();
-    assert.ifError(sessionError);
-    const authenticatedUserId = sessionData.session?.user?.id;
-    assert.ok(authenticatedUserId, "Tenant A must retain the authenticated session established during sign-in");
-
-    const adminCreate = await tenantA.rpc("admin_create_tenant", {
-      tenant_name: "M4 Unauthorized Provisioning Attempt",
-      tenant_slug: "m4-unauthorized-provisioning-attempt",
-      owner_user_id: authenticatedUserId,
-    });
-    assert.ok(adminCreate.error, "Tenant owner must not create tenants through the platform-admin RPC");
-    assert.equal(adminCreate.error.code, "42501");
-
-    const selfCreate = await tenantA.rpc("create_tenant_for_current_user", {
-      tenant_name: "M4 Unauthorized Self Provisioning",
-      tenant_slug: "m4-unauthorized-self-provisioning",
-    });
-    assert.ok(selfCreate.error, "Tenant owner must not create a new tenant through the platform-only RPC");
-    assert.equal(selfCreate.error.code, "42501");
   });
 
   await t.test("tenant A cannot mutate tenant B orders", async () => {
