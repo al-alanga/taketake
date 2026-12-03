@@ -249,6 +249,6 @@ test("M2 tenant billing history requires owner/manager membership and fails clos
   const historyRoute = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
   assert.match(historyRoute, /\.in\("role", \["owner", "manager"\]\)/);
   assert.match(historyRoute, /\.eq\("tenant_id",tenantId\)/);
-  assert.match(historyRoute, /catch \(error\)[\s\S]*billing_history_unavailable[\s\S]*status: 503/);
+  assert.match(historyRoute, /catch \(error\)[\s\S]*billing_history_unavailable[\s\S]*status:\s*503/);
   assert.match(historyRoute, /if \(paymentsError \|\| subscriptionsError\) return noStoreJson\(\{error:"billing_history_unavailable"\},\{status:503\}\)/);
 });
