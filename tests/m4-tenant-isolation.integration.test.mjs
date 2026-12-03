@@ -141,6 +141,100 @@ integration("M4 authenticated tenant isolation (opt-in integration)", {
   await checkIsolation(tenantA, env.tenantAId, env.tenantBId, "Tenant A user");
   await checkIsolation(tenantB, env.tenantBId, env.tenantAId, "Tenant B user");
 
+  await t.test("billing history and subscription records are not directly readable by tenant sessions", async () => {
+    for (const client of [tenantA, tenantB]) {
+      for (const table of ["billing_payments", "tenant_subscriptions"]) {
+        const result = await client.from(table).select("tenant_id").limit(1);
+        assert.ok(
+          result.error,
+          `Authenticated sessions must not directly read platform-managed ${table}`,
+        );
+        assert.equal(result.error.code, "42501");
+      }
+    }
+  });
+
+  await t.test("tenant sessions cannot invoke platform billing submission or review RPCs", async () => {
+    const { data: sessionData, error: sessionError } = await tenantA.auth.getSession();
+    assert.ifError(sessionError);
+    const userId = sessionData.session?.user?.id;
+    assert.ok(userId, "Tenant A must have an authenticated user id");
+
+    const submission = await tenantA.rpc("submit_billing_payment", {
+      p_tenant_id: env.tenantBId,
+      p_plan_code: "m4-forbidden-test-plan",
+      p_method: "bank_transfer",
+      p_idempotency_key: "m4-forbidden-billing-rpc-attempt",
+      p_proof_storage_path: null,
+      p_submitted_by: userId,
+    });
+    assert.ok(submission.error, "Tenant owner must not invoke the privileged billing submission RPC");
+    assert.equal(submission.error.code, "42501");
+
+    const review = await tenantA.rpc("review_billing_payment", {
+      p_payment_id: "00000000-0000-4000-8000-000000000001",
+      p_decision: "rejected",
+      p_failure_code: "m4_forbidden_test",
+      p_reviewed_by: userId,
+    });
+    assert.ok(review.error, "Tenant owner must not invoke the platform billing review RPC");
+    assert.equal(review.error.code, "42501");
+  });
+
+  await t.test("promotion reads remain tenant-scoped and foreign promotion writes are denied", async () => {
+    for (const [client, ownTenantId, otherTenantId, label] of [
+      [tenantA, env.tenantAId, env.tenantBId, "Tenant A"],
+      [tenantB, env.tenantBId, env.tenantAId, "Tenant B"],
+    ]) {
+      const ownPromotions = await client
+        .from("promotions")
+        .select("id, tenant_id")
+        .eq("tenant_id", ownTenantId);
+      assert.ifError(ownPromotions.error);
+      assert.ok(
+        ownPromotions.data.every((row) => row.tenant_id === ownTenantId),
+        `${label} must only read promotions belonging to its tenant`,
+      );
+
+      const foreignPromotions = await client
+        .from("promotions")
+        .select("id, tenant_id")
+        .eq("tenant_id", otherTenantId);
+      assert.ifError(foreignPromotions.error);
+      assert.equal(foreignPromotions.data.length, 0, `${label} must not read foreign promotions`);
+
+      const attempt = await client
+        .from("promotions")
+        .insert({
+          tenant_id: otherTenantId,
+          code: "M4-CROSS-TENANT-DENIED",
+          name: "M4 isolation test",
+          description: "Must be rejected by tenant authorization",
+          discount_type: "fixed",
+          discount_value: 100,
+          minimum_subtotal_minor: 0,
+          starts_at: new Date().toISOString(),
+          usage_count: 0,
+          per_customer_limit: 1,
+          is_active: false,
+        })
+        .select("id");
+      if (attempt.error) {
+        assert.equal(attempt.error.code, "42501");
+      } else {
+        assert.equal(attempt.data?.length ?? 0, 0, `${label} must not create a promotion for another tenant`);
+      }
+
+      const after = await client
+        .from("promotions")
+        .select("id")
+        .eq("tenant_id", otherTenantId)
+        .eq("code", "M4-CROSS-TENANT-DENIED");
+      assert.ifError(after.error);
+      assert.equal(after.data.length, 0, "Cross-tenant promotion attempt must leave no persisted row");
+    }
+  });
+
   await t.test("B6 analytics RPC enforces tenant membership and date limits", {
     skip: process.env.M4_B6_ANALYTICS_ENABLED !== "true"
       ? "Enable only after the B6 migration is applied to the dedicated integration database"
