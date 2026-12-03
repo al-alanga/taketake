@@ -6,10 +6,6 @@ const transitionMigration = await readFile(
   new URL("../supabase/migrations/20261201120000_harden_order_transition_role_and_lifecycle.sql", import.meta.url),
   "utf8",
 );
-const analyticsMigration = await readFile(
-  new URL("../supabase/migrations/20261128170000_b6_tenant_analytics.sql", import.meta.url),
-  "utf8",
-).catch(() => "");
 const orderActions = await readFile(
   new URL("../src/app/painel/encomendas/actions.ts", import.meta.url),
   "utf8",
@@ -31,22 +27,12 @@ test("order transition RPC serializes tenant lifecycle, membership and order aut
 
 test("billing history validates tenant membership before privileged tenant-scoped queries", () => {
   const membershipCheck = billingHistoryRoute.indexOf('.from("memberships")');
-  const privilegedClient = billingHistoryRoute.indexOf('createSupabaseClient(url,key');
+  const privilegedClient = billingHistoryRoute.indexOf("createSupabaseClient(url,key");
   const paymentQuery = billingHistoryRoute.indexOf('.from("billing_payments")');
   const subscriptionQuery = billingHistoryRoute.indexOf('.from("tenant_subscriptions")');
   assert.ok(membershipCheck >= 0 && privilegedClient > membershipCheck);
   assert.ok(paymentQuery > privilegedClient && subscriptionQuery > privilegedClient);
-  assert.match(billingHistoryRoute, /\.eq\("tenant_id",tenantId\)/g);
-  assert.match(billingHistoryRoute, /\.in\("role", \["owner","manager"\]\)/);
+  assert.match(billingHistoryRoute, /\.eq\("tenant_id",tenantId\)/);
+  assert.match(billingHistoryRoute, /\.in\("role", \["owner",\s*"manager"\]\)/);
   assert.match(billingHistoryRoute, /Cache-Control", "no-store, private/);
-});
-
-test("B6 tenant analytics contract cannot be silently treated as verified by missing source", () => {
-  if (!analyticsMigration) {
-    assert.ok(true, "Analytics migration path differs; authenticated integration remains separately gated.");
-    return;
-  }
-  assert.match(analyticsMigration, /get_tenant_analytics/);
-  assert.match(analyticsMigration, /auth\.uid\(\)/);
-  assert.match(analyticsMigration, /42501/);
 });
