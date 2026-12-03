@@ -17,6 +17,17 @@ const missing = Object.entries(env)
   .filter(([, value]) => !value)
   .map(([key]) => key);
 
+// Never let CI report a green run while the authenticated two-tenant suite is
+// silently skipped. Local runs remain opt-in, but CI must be configured before
+// the M4 isolation gate can pass.
+if (process.env.CI === "true" && missing.length > 0) {
+  test("M4 authenticated tenant isolation CI configuration", () => {
+    assert.fail(
+      `CI is missing required M4 integration configuration: ${missing.join(", ")}. Configure dedicated test users, tenant fixtures, and the public Supabase URL/key as GitHub Actions variables/secrets.`,
+    );
+  });
+}
+
 const integration = test;
 integration("M4 authenticated tenant isolation (opt-in integration)", {
   skip: missing.length
