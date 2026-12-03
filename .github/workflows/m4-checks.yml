@@ -25,17 +25,59 @@ jobs:
         run: npm install
       - name: Automated regression tests
         run: npm test
-      - name: Multi-tenant integration tests (when dedicated credentials are configured)
-        run: npm run test:integration
+      - name: Validate authenticated integration configuration
+        shell: bash
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.M4_SUPABASE_ANON_KEY }}
-          M4_TENANT_A_ID: ${{ secrets.M4_TENANT_A_ID }}
-          M4_TENANT_B_ID: ${{ secrets.M4_TENANT_B_ID }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL || vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.M4_SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+          M4_TENANT_A_ID: ${{ secrets.M4_TENANT_A_ID || vars.M4_TENANT_A_ID }}
+          M4_TENANT_B_ID: ${{ secrets.M4_TENANT_B_ID || vars.M4_TENANT_B_ID }}
           M4_TENANT_A_EMAIL: ${{ secrets.M4_TENANT_A_EMAIL }}
           M4_TENANT_A_PASSWORD: ${{ secrets.M4_TENANT_A_PASSWORD }}
           M4_TENANT_B_EMAIL: ${{ secrets.M4_TENANT_B_EMAIL }}
           M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
+        run: |
+          missing=()
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY M4_TENANT_A_ID M4_TENANT_B_ID M4_TENANT_A_EMAIL M4_TENANT_A_PASSWORD M4_TENANT_B_EMAIL M4_TENANT_B_PASSWORD; do
+            if [[ -z "${!name}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            printf '::error::Missing authenticated M4 integration configuration: %s\n' "${missing[*]}"
+            exit 1
+          fi
+          if [[ "$NEXT_PUBLIC_SUPABASE_URL" != https://*.supabase.co ]]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_URL must be the HTTPS URL of the dedicated Supabase test project."
+            exit 1
+          fi
+          if [[ "$M4_TENANT_A_ID" == "$M4_TENANT_B_ID" ]]; then
+            echo "::error::M4 tenant A and tenant B IDs must be different."
+            exit 1
+          fi
+          echo "All required integration variables are present; tenant IDs are distinct. Secret values are not printed."
+      - name: Multi-tenant authenticated integration tests
+        shell: bash
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.M4_SUPABASE_URL || vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.M4_SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+          M4_TENANT_A_ID: ${{ secrets.M4_TENANT_A_ID || vars.M4_TENANT_A_ID }}
+          M4_TENANT_B_ID: ${{ secrets.M4_TENANT_B_ID || vars.M4_TENANT_B_ID }}
+          M4_TENANT_A_EMAIL: ${{ secrets.M4_TENANT_A_EMAIL }}
+          M4_TENANT_A_PASSWORD: ${{ secrets.M4_TENANT_A_PASSWORD }}
+          M4_TENANT_B_EMAIL: ${{ secrets.M4_TENANT_B_EMAIL }}
+          M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
+          CI: "true"
+        run: |
+          mkdir -p test-results
+          set -o pipefail
+          npm run test:integration 2>&1 | tee test-results/m4-tenant-isolation.log
+      - name: Upload authenticated integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4-tenant-isolation-evidence-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
       - name: ESLint
         run: npm run lint
       - name: TypeScript
