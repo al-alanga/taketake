@@ -70,6 +70,7 @@ jobs:
           M4_TENANT_B_PASSWORD: ${{ secrets.M4_TENANT_B_PASSWORD }}
           CI: "true"
           M4_REQUIRE_INTEGRATION_CONFIG: "true"
+          M4_B6_ANALYTICS_ENABLED: "true"
         run: |
           mkdir -p test-results
           set -o pipefail
