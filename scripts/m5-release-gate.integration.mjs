@@ -66,7 +66,7 @@ test("M5 cross-tenant isolation denies owner A proof upload for tenant B", async
 });
 
 test("M5 authenticated payment submission, private proof upload and idempotent retry work end-to-end", async () => {
-  const proofBytes = Buffer.from("%PDF-1.4\\nTekateka M2 billing integration fixture\\n%%EOF\\n");
+  const proofBytes = Buffer.from("%PDF-1.4\nTekateka M5 billing integration fixture\n%%EOF\n");
   const uploadUrlResponse = await api(ownerA.cookie, "/api/billing/proofs/upload-url", {
     method: "POST", body: JSON.stringify({ tenantId: tenantA, contentType: "application/pdf", size: proofBytes.byteLength }),
   });
