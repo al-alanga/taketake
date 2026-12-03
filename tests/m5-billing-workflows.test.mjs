@@ -224,3 +224,29 @@ test("only one unresolved payment can exist per tenant and the API explains the 
   const transactionalTest = readFileSync(new URL("../supabase/tests/m5_billing_lifecycle.sql", import.meta.url), "utf8");
   assert.match(transactionalTest, /second pending payment was accepted/i);
 });
+
+test("M2 billing review validates rejection input and maps persistence failures to safe HTTP responses", () => {
+  assert.match(reviewRoute, /rawFailureCode\.length > 80 \|\| \/\[\\\\u0000-\\\\u001f\\\\u007f\]\/\.test\(rawFailureCode\)/);
+  assert.match(reviewRoute, /catch \(cause\)[\s\S]*payment_review_unavailable[\s\S]*status: 503/);
+  assert.match(reviewRoute, /error\?\.code === "P0002" \? 404/);
+  assert.match(reviewRoute, /error\?\.code === "55000" \? 409/);
+  assert.match(reviewRoute, /error\?\.code === "22023" \? 400/);
+  assert.match(reviewRoute, /Cache-Control", "no-store, private"/);
+});
+
+test("M2 admin proof retrieval limits URL lifetime and fails closed on storage errors", () => {
+  const proofRoute = readFileSync(new URL("../src/app/api/admin/billing-payments/[id]/proof/route.ts", import.meta.url), "utf8");
+  assert.match(proofRoute, /from\("platform_admins"\)/);
+  assert.match(proofRoute, /createSignedUrl\(payment\.proof_storage_path, 60\)/);
+  assert.match(proofRoute, /if \(signError \|\| !data\?\.signedUrl\)/);
+  assert.match(proofRoute, /catch \(cause\)[\s\S]*payment_proof_unavailable[\s\S]*status: 503/);
+  assert.match(proofRoute, /Cache-Control", "no-store, private"/);
+});
+
+test("M2 tenant billing history requires owner/manager membership and fails closed on either query error", () => {
+  const historyRoute = readFileSync(new URL("../src/app/api/billing/payments/mine/route.ts", import.meta.url), "utf8");
+  assert.match(historyRoute, /\.in\("role", \["owner", "manager"\]\)/);
+  assert.match(historyRoute, /\.eq\("tenant_id",tenantId\)/);
+  assert.match(historyRoute, /catch \(error\)[\s\S]*billing_history_unavailable[\s\S]*status: 503/);
+  assert.match(historyRoute, /if \(paymentsError \|\| subscriptionsError\) return noStoreJson\(\{error:"billing_history_unavailable"\},\{status:503\}\)/);
+});
